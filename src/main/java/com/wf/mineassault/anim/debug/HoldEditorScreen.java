@@ -2,93 +2,138 @@ package com.wf.mineassault.anim.debug;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.wf.gemrender.gltf.NodeTable;
+import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.HoldEdits;
-import com.wf.mineassault.gun.client.GunKeys;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.view.GunModels;
 import com.wf.mineassault.view.NodePoints;
+import com.wf.mineassault.view.PoseOverrides;
+import imgui.ImGui;
+import imgui.ImVec2;
+import imgui.flag.ImGuiCond;
+import imgui.flag.ImGuiTreeNodeFlags;
+import imgui.type.ImString;
 import java.io.IOException;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
+import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Hold editor (dev tool): move / rotate / scale any node of the held gun's model live ({@link HoldEdits}). The game
- * keeps running behind the panels, so the first-person gun, its hands and the node points can be watched while editing.
- * Left: node list (hand anchors, trigger, slide highlighted; edited nodes marked). Right: the selected node's
- * translation (model units, parent space), rotation (degrees about its own axes) and scale as sliders, +/- steps and
- * typed values. Ctrl+Z / Ctrl+Y undo, Save writes {@code config/mineassault/hold_edits.json} (also on close).
+ * Hold editor (dev tool): move / rotate / scale any node of the held gun's model live ({@link HoldEdits}), in a Dear
+ * ImGui panel layout drawn over the game (the world and first-person gun stay visible). Besides the value fields the
+ * anchors can be dragged in the view itself ({@link HoldGizmo}): hand grips, trigger, slide, mag points show as dots
+ * on the gun; drag one to move it (hold X / Y / Z to lock to a parent axis, Shift for fine). Edits are scoped (all
+ * poses, idle hold only, or one clip), undoable with a clickable history, comparable against the unedited gun, and can be
+ * copied to other guns. Save writes {@code config/mineassault/hold_edits.json} (also on close).
  */
 public final class HoldEditorScreen extends Screen {
     static final KeyMapping OPEN = new KeyMapping("key.mineassault.hold_editor",
             net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_RIGHT_BRACKET, "key.categories.mineassault");
 
-    private static final int PANEL = 0xC0101418, ACCENT = 0xFFE8B04A, DIM = 0xFF8A94A0, EDITED = 0xFF6FD66F;
+    private static final String[] SCOPES = {"", "hold", "reloadTactical", "reloadEmpty", "draw", "inspect", "unload"};
+    private static final String[] SCOPE_NAMES = {"All poses", "Hold only", "reloadTactical only", "reloadEmpty only", "draw only",
+            "inspect only", "unload only"};
     private static final float[] STEP = {0.2F, 1F, 5F};
     private static final String[] STEP_NAME = {"fine", "normal", "coarse"};
+    private static final int ACCENT = 0xFF4AB0E8, WHITE = 0xFFFFFFFF, EDITED = 0xFF6FD66F, SHADOW = 0xC0000000;
 
     private final GunDef def;
     private final ResourceLocation gun;
     private final NodeTable table;
-    private final Deque<Map<String, HoldEdits.NodeEdit>> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
-    private final List<Row> rows = new ArrayList<>();
+    private final List<String> nodeNames = new ArrayList<>();
+    private final ImString filter = new ImString(64), copyFilter = new ImString(64), markName = new ImString(24);
+    private final List<Snap> history = new ArrayList<>();
+    private int cursor;
     private String selected;
-    /** Scope the edit rows write to: "" = every pose, "hold" = idle hold only, else one clip's action key. */
-    private String scope = "";
-    private Button scopeButton;
+    private int scope;
     private int stepIdx = 1;
-    private NodeList list;
-    private EditBox filter;
-    private Button stepButton, pointsButton;
-    private String status = "";
-    private int leftW, rightX, rightW, hipY;
     private GunAction previewAction;
     private boolean loop;
-    private Button loopButton, pauseButton;
-    private Row timeRow;
-    private int cueY;
-    private final List<AbstractWidget> cueButtons = new ArrayList<>();
+    private boolean showOriginal;
+    private boolean markersOn = true;
+    private String status = "";
+    private final float[] timeBuf = new float[1];
+    private final Map<GunAction, List<Mark>> marks = new HashMap<>();
+    private int copyTarget;
+    private List<GunDef> copyCandidates = List.of();
+    /** In-view drag state: the node being dragged, last mouse position (window px), and whether anything moved. */
+    private String dragNode;
+    private double lastX, lastY;
+    private boolean dragMoved;
+
+    private record Snap(String label, Map<String, HoldEdits.NodeEdit> edits) { }
+
+    private record Mark(String label, float t) { }
 
     public HoldEditorScreen(GunDef def) {
         super(Component.literal("Hold editor"));
         this.def = def;
         this.gun = def.id();
         this.table = GunModels.skeleton(def.display().model()).layout().nodeTable();
+        for (int i = 0; i < table.nodeCount(); i++) {
+            nodeNames.add(table.nodeName(i));
+        }
         this.selected = roleNode(RigRole.GRIP_RIGHT);
         if (selected == null) {
             selected = table.nodeName(0);
         }
+        history.add(new Snap("opened", HoldEdits.snapshot(gun)));
     }
 
     public static void open(GunDef def) {
+        if (!ImGuiHost.ready()) {
+            Minecraft.getInstance().gui.getChat().addMessage(Component.literal("hold editor: ImGui unavailable: " + ImGuiHost.failure));
+            return;
+        }
         try {
             Minecraft.getInstance().setScreen(new HoldEditorScreen(def));
         } catch (RuntimeException e) {
             Minecraft.getInstance().gui.getChat().addMessage(Component.literal("hold editor: " + e));
         }
     }
+
+    @Override
+    protected void init() {
+        HoldGizmo.enable(true);
+        HoldGizmo.select(selected);
+    }
+
+    @Override
+    public void removed() {
+        HoldGizmo.enable(false);
+        HoldEdits.bypass(false);
+        ImGuiHost.release();
+        LocalGun.previewHold(false);
+        save();
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
+        // the world and the first-person gun stay visible
+    }
+
+    // ---- state --------------------------------------------------------------------------------------------------
 
     private String roleNode(RigRole role) {
         try {
@@ -99,158 +144,68 @@ public final class HoldEditorScreen extends Screen {
         }
     }
 
-    // ---- layout -------------------------------------------------------------------------------------------------
-
-    @Override
-    protected void init() {
-        rows.clear();
-        leftW = Mth.clamp(width / 5, 110, 150);
-        rightW = Mth.clamp(width / 3, 190, 230);
-        rightX = width - rightW - 4;
-
-        filter = new EditBox(font, 8, 22, leftW - 8, 12, Component.literal("filter"));
-        filter.setHint(Component.literal("filter nodes").withStyle(s -> s.withColor(DIM & 0xFFFFFF)));
-        filter.setResponder(t -> list.refilter(t));
-        addRenderableWidget(filter);
-        list = new NodeList(8, 38, leftW - 8, height - 38 - 10);
-        addRenderableWidget(list);
-
-        int y = 22;
-        int bw = (rightW - 8) / 3;
-        addRenderableWidget(roleButton("R grip", RigRole.GRIP_RIGHT, rightX + 4, y, bw));
-        addRenderableWidget(roleButton("L grip", RigRole.GRIP_LEFT, rightX + 4 + bw, y, bw));
-        addRenderableWidget(roleButton("Trigger", RigRole.TRIGGER, rightX + 4 + 2 * bw, y, bw));
-        y += 18;
-        addRenderableWidget(roleButton("Muzzle", RigRole.MUZZLE, rightX + 4, y, bw));
-        addRenderableWidget(roleButton("Root", RigRole.ROOT, rightX + 4 + bw, y, bw));
-        stepButton = addRenderableWidget(Button.builder(Component.literal("Step: normal"), b -> {
-            stepIdx = (stepIdx + 1) % STEP.length;
-            b.setMessage(Component.literal("Step: " + STEP_NAME[stepIdx]));
-        }).bounds(rightX + 4 + 2 * bw, y, bw, 16).tooltip(Tooltip.create(Component.literal("Size of the +/- buttons and the mouse wheel"))).build());
-        y += 18;
-        addRenderableWidget(roleButton("Mag seat", RigRole.MAG_SOCKET, rightX + 4, y, bw));
-        addRenderableWidget(roleButton("Mag drop", RigRole.MAG_DROP, rightX + 4 + bw, y, bw));
-        addRenderableWidget(roleButton("Slide", RigRole.SLIDE, rightX + 4 + 2 * bw, y, bw));
-        y += 18;
-        scopeButton = addRenderableWidget(Button.builder(Component.literal("Scope: " + scopeName(scope)), b -> {
-            int i = java.util.Arrays.asList(SCOPES).indexOf(scope);
-            setScope(SCOPES[(i + 1) % SCOPES.length]);
-        }).bounds(rightX + 4, y, rightW - 8, 16).tooltip(Tooltip.create(Component.literal(
-                "Which poses the edit below applies to. Hold only = while no clip plays; a clip name = only while that clip plays; "
-                        + "All = everything (the grips are shared, so an All edit moves the hold and every clip)."))).build());
-
-        y += 26;
-        // translation (model units), rotation (deg), scale
-        String[] ax = {"X", "Y", "Z"};
-        for (int i = 0; i < 3; i++) {
-            final int k = i;
-            rows.add(addRow("T" + ax[i], y, -8, 8, 0.05F, 3, () -> t(k), v -> setT(k, v)));
-            y += 20;
-        }
-        y += 4;
-        for (int i = 0; i < 3; i++) {
-            final int k = i;
-            rows.add(addRow("R" + ax[i], y, -180, 180, 0.5F, 1, () -> r(k), v -> setR(k, v)));
-            y += 20;
-        }
-        y += 4;
-        rows.add(addRow("Sc", y, 0.25F, 3F, 0.01F, 3, () -> peek().scale, v -> edit(e -> e.scale = v)));
-        y += 22;
-        // hip offset (view mm: +x right, +y up, +z back), the gun + arms against the camera; capped at +-100 mm
-        hipY = y;
-        y += 12;
-        for (int i = 0; i < 3; i++) {
-            final int k = i;
-            rows.add(addRow("H" + ax[i].toLowerCase(Locale.ROOT), y, -100, 100, 1F, 1, () -> hip(k), v -> setHip(k, v)));
-            y += 20;
-        }
-        y += 6;
-
-        int half = (rightW - 12) / 2;
-        int x0 = rightX + 4, x1 = x0 + half + 4;
-        addRenderableWidget(small("Undo", x0, y, half, b -> undo()));
-        addRenderableWidget(small("Redo", x1, y, half, b -> redo()));
-        y += 18;
-        addRenderableWidget(small("Reset node", x0, y, half, b -> { push(); HoldEdits.replace(gun, without(key())); sync(); }));
-        addRenderableWidget(small("Reset all", x1, y, half, b -> { push(); HoldEdits.replace(gun, null); com.wf.mineassault.view.PoseOverrides.set(gun, null); sync(); }));
-        y += 18;
-        addRenderableWidget(small("Save", x0, y, half, b -> save()));
-        addRenderableWidget(small("Copy JSON", x1, y, half, b -> {
-            Minecraft.getInstance().keyboardHandler.setClipboard(HoldEdits.json(gun));
-            status = "copied";
-        }));
-        y += 18;
-        pointsButton = addRenderableWidget(small(NodePoints.enabled() ? "Points: on" : "Points: off", x0, y, half, b -> {
-            NodePoints.set(!NodePoints.enabled());
-            b.setMessage(Component.literal(NodePoints.enabled() ? "Points: on" : "Points: off"));
-        }));
-        addRenderableWidget(small("Close", x1, y, half, b -> onClose()));
-        y += 22;
-        // preview: the clips themselves, whatever the gun's ammo (the reload / mag-check keys need a spare magazine / do nothing)
-        addRenderableWidget(small("Draw", x0, y, half, b -> preview(GunAction.DRAW)));
-        addRenderableWidget(small("Reload", x1, y, half, b -> preview(GunAction.RELOAD_TACTICAL)));
-        y += 18;
-        addRenderableWidget(small("Reload (empty)", x0, y, half, b -> preview(GunAction.RELOAD_EMPTY)));
-        addRenderableWidget(small("Inspect", x1, y, half, b -> preview(GunAction.INSPECT)));
-        y += 18;
-        addRenderableWidget(small("Unload", x0, y, half, b -> preview(GunAction.UNLOAD)));
-        loopButton = addRenderableWidget(small("Loop: off", x1, y, half, b -> {
-            loop = !loop;
-            b.setMessage(Component.literal(loop ? "Loop: on" : "Loop: off"));
-        }));
-        y += 22;
-        timeRow = addRow("t", y, 0, Math.max(0.1F, LocalGun.previewLength()), 0.0333F, 2, LocalGun::previewTime, v -> {
-            LocalGun.previewHold(true);
-            LocalGun.previewSeek(v);
-        });
-        timeRow.undoable = false;
-        y += 20;
-        int third = (rightW - 12) / 3;
-        pauseButton = addRenderableWidget(small("Pause", x0, y, third, b -> LocalGun.previewHold(!LocalGun.previewHeld())));
-        addRenderableWidget(small("< frame", x0 + third + 2, y, third, b -> stepFrame(-1)));
-        addRenderableWidget(small("frame >", x0 + 2 * third + 4, y, third, b -> stepFrame(1)));
-        y += 18;
-        addRenderableWidget(small("Mag-in frame", x0, y, half, b -> frame(GunAction.RELOAD_TACTICAL, RigRole.MAG_SOCKET, 0.55F,
-                "magin", "mag_in", "magazine_in", "insert", "seat")));
-        addRenderableWidget(small("Mag-out frame", x1, y, half, b -> frame(GunAction.RELOAD_TACTICAL, RigRole.MAG_DROP, 0.25F,
-                "magout", "mag_out", "magazine_out", "eject", "remove", "drop")));
-        y += 18;
-        cueY = y;
-        rebuildCues();
-        sync();
+    private String key() {
+        return scope == 0 ? selected : selected + "@" + SCOPES[scope];
     }
+
+    private void select(String node) {
+        if (node != null && !node.equals(selected)) {
+            selected = node;
+            HoldGizmo.select(node);
+        }
+    }
+
+    private void setScope(String name) {
+        scope = Math.max(0, Arrays.asList(SCOPES).indexOf(name));
+    }
+
+    /** Records the current edits as a history step, dropping any redo tail. */
+    private void commit(String label) {
+        while (history.size() > cursor + 1) {
+            history.remove(history.size() - 1);
+        }
+        history.add(new Snap(label, HoldEdits.snapshot(gun)));
+        if (history.size() > 300) {
+            history.remove(0);
+        }
+        cursor = history.size() - 1;
+    }
+
+    private void jump(int i) {
+        cursor = Math.max(0, Math.min(history.size() - 1, i));
+        HoldEdits.replace(gun, history.get(cursor).edits());
+    }
+
+    private boolean edited(String node) {
+        Map<String, HoldEdits.NodeEdit> m = HoldEdits.of(gun);
+        return m != null && m.entrySet().stream().anyMatch(en -> HoldEdits.node(en.getKey()).equals(node) && !en.getValue().identity());
+    }
+
+    private void save() {
+        try {
+            HoldEdits.save();
+            status = "saved " + HoldEdits.file().getFileName();
+        } catch (IOException e) {
+            status = "save failed: " + e.getMessage();
+        }
+    }
+
+    // ---- preview clock ------------------------------------------------------------------------------------------
 
     private void preview(GunAction a) {
         previewAction = a;
         LocalGun.previewHold(false);
         LocalGun.preview(a);
-        if (!scope.isEmpty()) {
+        if (scope != 0) {
             setScope(a.key());
         }
-        rebuildCues();
         status = "playing " + a.key();
     }
 
-    @Override
-    public void tick() {
-        super.tick();
-        if (loop && previewAction != null && !LocalGun.previewHeld() && !LocalGun.previewBusy()) {
-            LocalGun.preview(previewAction);
-            rebuildCues();
-        }
-        timeRow.max = Math.max(0.1F, LocalGun.previewLength());
-        if (!LocalGun.previewHeld() && !timeRow.box.isFocused()) {
-            timeRow.refresh();
-        } else {
-            timeRow.slider.sync();
-        }
-        pauseButton.setMessage(Component.literal(LocalGun.previewHeld() ? "Play" : "Pause"));
-    }
-
-    private void stepFrame(int dir) {
+    private void seek(float t, String why) {
         LocalGun.previewHold(true);
-        LocalGun.previewSeek(LocalGun.previewTime() + dir * 0.0333F * STEP[stepIdx]);
-        timeRow.refresh();
+        LocalGun.previewSeek(t);
+        status = String.format(Locale.ROOT, "%s at %.2f s", why, t);
     }
 
     /** A named moment of the previewed clip: the gun def's sound cues of the action (mag out, mag in, slide ...). */
@@ -264,10 +219,9 @@ public final class HoldEditorScreen extends Screen {
             }
             String path = spec.event().getPath();
             String name = path.substring(path.lastIndexOf('/') + 1);
-            out.add(new Cue(name.length() > 14 ? name.substring(name.length() - 14) : name, spec.delay()));
+            out.add(new Cue(name, spec.delay()));
         });
-        out.sort(java.util.Comparator.comparingDouble(Cue::t));
-        // a clip plays several cues at the same instant: keep the first of each (time, label)
+        out.sort(Comparator.comparingDouble(Cue::t));
         List<Cue> dedup = new ArrayList<>();
         for (Cue c : out) {
             if (dedup.stream().noneMatch(d -> d.label().equals(c.label()) && Math.abs(d.t() - c.t()) < 0.01F)) {
@@ -277,401 +231,584 @@ public final class HoldEditorScreen extends Screen {
         return dedup;
     }
 
-    private void rebuildCues() {
-        cueButtons.forEach(this::removeWidget);
-        cueButtons.clear();
-        if (previewAction == null) {
-            return;
-        }
-        List<Cue> cues = cues(previewAction);
-        int perRow = 3, w = (rightW - 12) / perRow;
-        for (int i = 0; i < Math.min(cues.size(), 9); i++) {
-            Cue c = cues.get(i);
-            Button b = small(c.label(), rightX + 4 + (i % perRow) * (w + 2), cueY + (i / perRow) * 18, w, bb -> {
-                LocalGun.previewHold(true);
-                LocalGun.previewSeek(c.t());
-                timeRow.refresh();
-                status = String.format(Locale.ROOT, "%s at %.2f s", c.label(), c.t());
-            });
-            cueButtons.add(addRenderableWidget(b));
-        }
-    }
-
-    /** Play {@code a}, park it at the cue matching one of {@code needles} (else {@code fallback} of its length) and select {@code node}. */
+    /** Play {@code a}, park it at the cue matching one of {@code needles} (else {@code fallback} of its length) and select {@code role}'s node. */
     private void frame(GunAction a, RigRole role, float fallback, String... needles) {
         previewAction = a;
         LocalGun.preview(a);
-        if (!scope.isEmpty()) {
+        if (scope != 0) {
             setScope(a.key());
         }
-        float len = LocalGun.previewLength();
-        float at = fallback * len;
-        String found = "";
+        float at = fallback * LocalGun.previewLength();
+        String found = "guess";
         for (Cue c : cues(a)) {
             String l = c.label().toLowerCase(Locale.ROOT);
-            if (java.util.Arrays.stream(needles).anyMatch(l::contains)) {
+            if (Arrays.stream(needles).anyMatch(l::contains)) {
                 at = c.t();
                 found = c.label();
                 break;
             }
         }
-        LocalGun.previewHold(true);
-        LocalGun.previewSeek(at);
-        String node = roleNode(role);
-        if (node != null) {
-            select(node);
-        }
-        rebuildCues();
-        timeRow.refresh();
-        status = String.format(Locale.ROOT, "%s frame: %s at %.2f s", a.key(), found.isEmpty() ? "guess" : found, at);
-    }
-
-    private Button small(String text, int x, int y, int w, Button.OnPress press) {
-        return Button.builder(Component.literal(text), press).bounds(x, y, w, 16).build();
-    }
-
-    private Button roleButton(String text, RigRole role, int x, int y, int w) {
-        String node = roleNode(role);
-        Button b = small(text, x, y, w, btn -> select(node));
-        b.active = node != null;
-        if (node != null) {
-            b.setTooltip(Tooltip.create(Component.literal(node)));
-        }
-        return b;
-    }
-
-    private Row addRow(String label, int y, float min, float max, float base, int decimals, Supplier<Float> get,
-                       Consumer<Float> set) {
-        Row r = new Row(label, y, min, max, base, decimals, get, set);
-        addRenderableWidget(r.slider);
-        addRenderableWidget(r.box);
-        addRenderableWidget(r.minus);
-        addRenderableWidget(r.plus);
-        return r;
-    }
-
-    // ---- state --------------------------------------------------------------------------------------------------
-
-    private String key() {
-        return scope.isEmpty() ? selected : selected + "@" + scope;
-    }
-
-    private static final String[] SCOPES = {"", "hold", "reloadTactical", "reloadEmpty", "draw", "inspect", "unload"};
-
-    private static String scopeName(String sc) {
-        return sc.isEmpty() ? "All poses" : sc.equals("hold") ? "Hold only" : sc + " only";
-    }
-
-    private void setScope(String sc) {
-        scope = sc;
-        if (scopeButton != null) {
-            scopeButton.setMessage(Component.literal("Scope: " + scopeName(sc)));
-        }
-        sync();
-    }
-
-    private HoldEdits.NodeEdit peek() {
-        return HoldEdits.peek(gun, key());
-    }
-
-    private float t(int k) {
-        HoldEdits.NodeEdit e = peek();
-        return k == 0 ? e.tx : k == 1 ? e.ty : e.tz;
-    }
-
-    private float r(int k) {
-        HoldEdits.NodeEdit e = peek();
-        return k == 0 ? e.rx : k == 1 ? e.ry : e.rz;
-    }
-
-    private void setT(int k, float v) {
-        edit(e -> { if (k == 0) e.tx = v; else if (k == 1) e.ty = v; else e.tz = v; });
-    }
-
-    private void setR(int k, float v) {
-        edit(e -> { if (k == 0) e.rx = v; else if (k == 1) e.ry = v; else e.rz = v; });
-    }
-
-    private float hip(int k) {
-        return com.wf.mineassault.view.PoseOverrides.effective(def).hipOffset().get(k) * 1000F;
-    }
-
-    private void setHip(int k, float mm) {
-        org.joml.Vector3f o = new org.joml.Vector3f(com.wf.mineassault.view.PoseOverrides.effective(def).hipOffset());
-        o.setComponent(k, mm / 1000F);
-        com.wf.mineassault.view.PoseOverrides.set(gun, o);
-    }
-
-    private void edit(Consumer<HoldEdits.NodeEdit> f) {
-        f.accept(HoldEdits.edit(gun, key()));
-        HoldEdits.changed();
-    }
-
-    private Map<String, HoldEdits.NodeEdit> without(String node) {
-        Map<String, HoldEdits.NodeEdit> m = HoldEdits.snapshot(gun);
-        m.remove(node);
-        return m;
-    }
-
-    private void push() {
-        undo.push(HoldEdits.snapshot(gun));
-        if (undo.size() > 200) {
-            undo.removeLast();
-        }
-        redo.clear();
-    }
-
-    private void undo() {
-        if (!undo.isEmpty()) {
-            redo.push(HoldEdits.snapshot(gun));
-            HoldEdits.replace(gun, undo.pop());
-            sync();
-        }
-    }
-
-    private void redo() {
-        if (!redo.isEmpty()) {
-            undo.push(HoldEdits.snapshot(gun));
-            HoldEdits.replace(gun, redo.pop());
-            sync();
-        }
-    }
-
-    private void select(String node) {
-        selected = node;
-        sync();
-    }
-
-    private void sync() {
-        rows.forEach(Row::refresh);
-    }
-
-    private void save() {
-        try {
-            HoldEdits.save();
-            status = "saved " + HoldEdits.file().getFileName();
-        } catch (IOException e) {
-            status = "save failed: " + e.getMessage();
-        }
-    }
-
-    // ---- screen -------------------------------------------------------------------------------------------------
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
+        select(roleNode(role));
+        seek(at, a.key() + " frame: " + found);
     }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        // the world and the first-person gun stay visible: only the side panels are drawn
+    public void tick() {
+        super.tick();
+        if (loop && previewAction != null && !LocalGun.previewHeld() && !LocalGun.previewBusy()) {
+            LocalGun.preview(previewAction);
+        }
     }
+
+    // ---- ImGui --------------------------------------------------------------------------------------------------
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
-        g.fill(4, 4, leftW + 4, height - 4, PANEL);
-        g.fill(rightX, 4, rightX + rightW, height - 4, PANEL);
-        g.drawString(font, "Nodes  (" + list.count() + ")", 8, 10, ACCENT, false);
-        g.drawString(font, gun.getPath(), rightX + 4, 8, ACCENT, false);
-        super.render(g, mx, my, pt);
-        for (Row r : rows) {
-            g.drawString(font, r.label, rightX + 5, r.y + 4, DIM, false);
+        ImGuiHost.begin();
+        try {
+            ui();
+        } finally {
+            ImGuiHost.end();
         }
-        g.drawString(font, selected == null ? "" : font.plainSubstrByWidth(selected + (scope.isEmpty() ? "" : "  [" + scopeName(scope) + "]"), rightW - 8), rightX + 5,
-                rows.isEmpty() ? 60 : rows.get(0).y - 12, 0xFFFFFFFF, false);
-        g.drawString(font, "Hip offset (mm)", rightX + 5, hipY, ACCENT, false);
-        g.drawString(font, status, rightX + 4, height - 14, DIM, false);
+    }
+
+    private void ui() {
+        float u = ImGui.getFontSize() / 13F;
+        ImGui.setNextWindowPos(12 * u, 12 * u, ImGuiCond.FirstUseEver);
+        ImGui.setNextWindowSize(260 * u, 700 * u, ImGuiCond.FirstUseEver);
+        if (ImGui.begin("Nodes - " + gun.getPath() + "###nodes")) {
+            nodePanel();
+        }
+        ImGui.end();
+
+        ImGui.setNextWindowPos(ImGui.getIO().getDisplaySizeX() - 380 * u, 12 * u, ImGuiCond.FirstUseEver);
+        ImGui.setNextWindowSize(366 * u, 800 * u, ImGuiCond.FirstUseEver);
+        if (ImGui.begin("Hold editor###edit")) {
+            editPanel(u);
+        }
+        ImGui.end();
+
+        ImGui.setNextWindowPos(ImGui.getIO().getDisplaySizeX() / 2F - 220 * u, ImGui.getIO().getDisplaySizeY() - 150 * u, ImGuiCond.FirstUseEver);
+        ImGui.setNextWindowSize(440 * u, 138 * u, ImGuiCond.FirstUseEver);
+        if (ImGui.begin("Preview###preview")) {
+            previewPanel();
+        }
+        ImGui.end();
+
+        overlay();
+    }
+
+    private void nodePanel() {
+        ImGui.setNextItemWidth(-1);
+        ImGui.inputTextWithHint("##filter", "filter nodes", filter);
+        String f = filter.get().toLowerCase(Locale.ROOT);
+        if (ImGui.beginChild("##list", 0, -ImGui.getFrameHeightWithSpacing(), true)) {
+            for (String n : nodeNames) {
+                if (!f.isEmpty() && !n.toLowerCase(Locale.ROOT).contains(f)) {
+                    continue;
+                }
+                boolean ed = edited(n);
+                if (ed) {
+                    ImGui.pushStyleColor(imgui.flag.ImGuiCol.Text, EDITED);
+                }
+                if (ImGui.selectable((ed ? "* " : "") + n, n.equals(selected))) {
+                    select(n);
+                }
+                if (ed) {
+                    ImGui.popStyleColor();
+                }
+            }
+        }
+        ImGui.endChild();
+        ImGui.textDisabled(nodeNames.size() + " nodes, * = edited");
+    }
+
+    private void roleButton(String text, RigRole role) {
+        String node = roleNode(role);
+        ImGui.beginDisabled(node == null);
+        if (ImGui.button(text) && node != null) {
+            select(node);
+        }
+        if (node != null && ImGui.isItemHovered()) {
+            ImGui.setTooltip(node);
+        }
+        ImGui.endDisabled();
+        ImGui.sameLine();
+    }
+
+    private void editPanel(float u) {
+        ImGui.textColored(ACCENT, selected);
+        if (ImGui.collapsingHeader("Anchors", ImGuiTreeNodeFlags.DefaultOpen)) {
+            roleButton("Right grip", RigRole.GRIP_RIGHT);
+            roleButton("Left grip", RigRole.GRIP_LEFT);
+            roleButton("Trigger", RigRole.TRIGGER);
+            ImGui.newLine();
+            roleButton("Muzzle", RigRole.MUZZLE);
+            roleButton("Slide", RigRole.SLIDE);
+            roleButton("Mag seat", RigRole.MAG_SOCKET);
+            roleButton("Mag drop", RigRole.MAG_DROP);
+            roleButton("Root", RigRole.ROOT);
+            ImGui.newLine();
+            if (ImGui.checkbox("Dots on gun (drag to move)", markersOn)) {
+                markersOn = !markersOn;
+            }
+        }
+        if (ImGui.collapsingHeader("Edit", ImGuiTreeNodeFlags.DefaultOpen)) {
+            ImGui.setNextItemWidth(-1);
+            if (ImGui.beginCombo("##scope", SCOPE_NAMES[scope])) {
+                for (int i = 0; i < SCOPES.length; i++) {
+                    if (ImGui.selectable(SCOPE_NAMES[i], i == scope)) {
+                        scope = i;
+                    }
+                }
+                ImGui.endCombo();
+            }
+            if (ImGui.isItemHovered()) {
+                ImGui.setTooltip("Which poses the edit applies to. Hold only = while no clip plays; a clip = only while it plays;\n"
+                        + "All = everything (the grips are shared, so an All edit moves the hold and every clip).");
+            }
+            ImGui.text("step");
+            ImGui.sameLine();
+            for (int i = 0; i < STEP.length; i++) {
+                if (ImGui.radioButton(STEP_NAME[i], stepIdx == i)) {
+                    stepIdx = i;
+                }
+                ImGui.sameLine();
+            }
+            ImGui.newLine();
+            HoldEdits.NodeEdit e = HoldEdits.peek(gun, key());
+            String[] ax = {"X", "Y", "Z"};
+            float[] t = {e.tx, e.ty, e.tz}, r = {e.rx, e.ry, e.rz};
+            ImGui.textDisabled("translate (model units, parent space)");
+            for (int i = 0; i < 3; i++) {
+                field("T" + ax[i], t, i, 0.0025F * STEP[stepIdx], "%.3f", false);
+            }
+            ImGui.textDisabled("rotate (degrees about the node's own axes)");
+            for (int i = 0; i < 3; i++) {
+                field("R" + ax[i], r, i, 0.25F * STEP[stepIdx], "%.1f", false);
+            }
+            float[] sc = {e.scale};
+            ImGui.textDisabled("scale");
+            field("S", sc, 0, 0.002F * STEP[stepIdx], "%.3f", true);
+            if (!sameEdit(e, t, r, sc[0])) {
+                HoldEdits.NodeEdit w = HoldEdits.edit(gun, key());
+                w.tx = t[0]; w.ty = t[1]; w.tz = t[2];
+                w.rx = r[0]; w.ry = r[1]; w.rz = r[2];
+                w.scale = sc[0];
+                HoldEdits.changed();
+            }
+            if (fieldDone) {
+                fieldDone = false;
+                commit("edit " + key());
+            }
+        }
+        if (ImGui.collapsingHeader("Hip offset (mm, whole gun)")) {
+            Vector3f o = new Vector3f(PoseOverrides.effective(def).hipOffset());
+            float[] h = {o.x * 1000F, o.y * 1000F, o.z * 1000F};
+            String[] ax = {"hx", "hy", "hz"};
+            boolean changed = false;
+            for (int i = 0; i < 3; i++) {
+                ImGui.setNextItemWidth(-ImGui.calcTextSize("hx").x - 12);
+                float[] v = {h[i]};
+                if (ImGui.dragFloat("##" + ax[i], v, 0.1F * STEP[stepIdx], -100F, 100F, "%.1f")) {
+                    h[i] = v[0];
+                    changed = true;
+                }
+                ImGui.sameLine();
+                ImGui.text(ax[i]);
+            }
+            if (changed) {
+                PoseOverrides.set(gun, new Vector3f(h[0], h[1], h[2]).div(1000F));
+            }
+        }
+        if (ImGui.collapsingHeader("Compare and history", ImGuiTreeNodeFlags.DefaultOpen)) {
+            if (ImGui.checkbox("Show original (A/B)", showOriginal)) {
+                showOriginal = !showOriginal;
+                HoldEdits.bypass(showOriginal);
+            }
+            ImGui.sameLine();
+            ImGui.textDisabled("(Tab)");
+            ImGui.beginDisabled(cursor == 0);
+            if (ImGui.button("Undo")) {
+                jump(cursor - 1);
+            }
+            ImGui.endDisabled();
+            ImGui.sameLine();
+            ImGui.beginDisabled(cursor >= history.size() - 1);
+            if (ImGui.button("Redo")) {
+                jump(cursor + 1);
+            }
+            ImGui.endDisabled();
+            ImGui.sameLine();
+            if (ImGui.button("Reset node")) {
+                Map<String, HoldEdits.NodeEdit> m = HoldEdits.snapshot(gun);
+                m.remove(key());
+                HoldEdits.replace(gun, m);
+                commit("reset " + key());
+            }
+            ImGui.sameLine();
+            if (ImGui.button("Reset all")) {
+                HoldEdits.replace(gun, null);
+                PoseOverrides.set(gun, null);
+                commit("reset all");
+            }
+            if (ImGui.beginChild("##hist", 0, 110 * u, true)) {
+                for (int i = history.size() - 1; i >= 0; i--) {
+                    if (ImGui.selectable(i + "  " + history.get(i).label(), i == cursor)) {
+                        jump(i);
+                    }
+                }
+            }
+            ImGui.endChild();
+        }
+        if (ImGui.collapsingHeader("Copy to other guns")) {
+            copyPanel();
+        }
+        if (ImGui.button("Save")) {
+            save();
+        }
+        ImGui.sameLine();
+        if (ImGui.button("Copy JSON")) {
+            Minecraft.getInstance().keyboardHandler.setClipboard(HoldEdits.json(gun));
+            status = "copied";
+        }
+        ImGui.sameLine();
+        if (ImGui.button(NodePoints.enabled() ? "Points: on" : "Points: off")) {
+            NodePoints.set(!NodePoints.enabled());
+        }
+        ImGui.sameLine();
+        if (ImGui.button("Close")) {
+            onClose();
+        }
+        ImGui.separator();
+        ImGui.textDisabled(status);
+    }
+
+    private static boolean sameEdit(HoldEdits.NodeEdit e, float[] t, float[] r, float s) {
+        return e.tx == t[0] && e.ty == t[1] && e.tz == t[2] && e.rx == r[0] && e.ry == r[1] && e.rz == r[2] && e.scale == s;
+    }
+
+    /** One drag field + a 0 / 1 reset button; a finished change becomes a history step. */
+    private void field(String label, float[] v, int i, float speed, String fmt, boolean isScale) {
+        float[] one = {v[i]};
+        ImGui.setNextItemWidth(-ImGui.calcTextSize("reset").x - 30);
+        if (ImGui.dragFloat("##" + label, one, speed, 0, 0, fmt)) {
+            v[i] = one[0];
+        }
+        if (ImGui.isItemDeactivatedAfterEdit()) {
+            fieldDone = true;
+        }
+        ImGui.sameLine();
+        if (ImGui.smallButton("reset##" + label)) {
+            v[i] = isScale ? 1F : 0F;
+            fieldDone = true;
+        }
+        ImGui.sameLine();
+        ImGui.text(label);
+    }
+
+    /** A field edit finished this frame: becomes a history step once editPanel has stored the value. */
+    private boolean fieldDone;
+
+    private void previewPanel() {
+        if (ImGui.button("Draw")) {
+            preview(GunAction.DRAW);
+        }
+        ImGui.sameLine();
+        if (ImGui.button("Reload")) {
+            preview(GunAction.RELOAD_TACTICAL);
+        }
+        ImGui.sameLine();
+        if (ImGui.button("Reload (empty)")) {
+            preview(GunAction.RELOAD_EMPTY);
+        }
+        ImGui.sameLine();
+        if (ImGui.button("Inspect")) {
+            preview(GunAction.INSPECT);
+        }
+        ImGui.sameLine();
+        if (ImGui.button("Unload")) {
+            preview(GunAction.UNLOAD);
+        }
+        ImGui.sameLine();
+        if (ImGui.checkbox("Loop", loop)) {
+            loop = !loop;
+        }
+        boolean held = LocalGun.previewHeld();
+        if (ImGui.button(held ? "Play" : "Pause")) {
+            LocalGun.previewHold(!held);
+        }
+        ImGui.sameLine();
+        if (ImGui.button("< frame")) {
+            seek(LocalGun.previewTime() - 0.0333F * STEP[stepIdx], "frame");
+        }
+        ImGui.sameLine();
+        if (ImGui.button("frame >")) {
+            seek(LocalGun.previewTime() + 0.0333F * STEP[stepIdx], "frame");
+        }
+        ImGui.sameLine();
+        if (ImGui.button("Mag-in frame")) {
+            frame(GunAction.RELOAD_TACTICAL, RigRole.MAG_SOCKET, 0.55F, "magin", "mag_in", "magazine_in", "insert", "seat");
+        }
+        ImGui.sameLine();
+        if (ImGui.button("Mag-out frame")) {
+            frame(GunAction.RELOAD_TACTICAL, RigRole.MAG_DROP, 0.25F, "magout", "mag_out", "magazine_out", "eject", "remove", "drop");
+        }
+        timeBuf[0] = LocalGun.previewTime();
+        ImGui.setNextItemWidth(-1);
+        if (ImGui.sliderFloat("##t", timeBuf, 0, Math.max(0.1F, LocalGun.previewLength()), "%.2f s")) {
+            seek(timeBuf[0], "t");
+        }
+        if (previewAction != null) {
+            List<Cue> cues = cues(previewAction);
+            for (int i = 0; i < cues.size(); i++) {
+                Cue c = cues.get(i);
+                if (ImGui.smallButton(c.label() + "##cue" + i)) {
+                    seek(c.t(), c.label());
+                }
+                if (ImGui.isItemHovered()) {
+                    ImGui.setTooltip(String.format(Locale.ROOT, "%.2f s", c.t()));
+                }
+                ImGui.sameLine();
+            }
+            ImGui.newLine();
+            List<Mark> ms = marks.computeIfAbsent(previewAction, a -> new ArrayList<>());
+            ImGui.setNextItemWidth(90);
+            ImGui.inputText("##mark", markName);
+            ImGui.sameLine();
+            if (ImGui.smallButton("Mark here")) {
+                String n = markName.get().isBlank() ? "mark " + (ms.size() + 1) : markName.get();
+                ms.add(new Mark(n, LocalGun.previewTime()));
+                markName.set("");
+            }
+            ImGui.sameLine();
+            for (int i = 0; i < ms.size(); i++) {
+                Mark m = ms.get(i);
+                if (ImGui.smallButton(m.label() + "##mk" + i)) {
+                    seek(m.t(), m.label());
+                }
+                if (ImGui.isItemHovered() && ImGui.isMouseClicked(1)) {
+                    ms.remove(i);
+                    break;
+                }
+                ImGui.sameLine();
+            }
+            ImGui.newLine();
+        }
+    }
+
+    private void copyPanel() {
+        if (copyCandidates.isEmpty() || ImGui.button("Refresh list")) {
+            copyCandidates = new ArrayList<>(MineAssault.content().guns().values());
+            copyCandidates.removeIf(d -> d.id().equals(gun));
+            copyCandidates.sort(Comparator.comparing(d -> d.id().toString()));
+        }
+        ImGui.setNextItemWidth(-1);
+        ImGui.inputTextWithHint("##cf", "filter target guns", copyFilter);
+        String cf = copyFilter.get().toLowerCase(Locale.ROOT);
+        List<GunDef> shown = copyCandidates.stream().filter(d -> cf.isEmpty() || d.id().getPath().toLowerCase(Locale.ROOT).contains(cf)).toList();
+        copyTarget = Math.min(copyTarget, Math.max(0, shown.size() - 1));
+        ImGui.setNextItemWidth(-1);
+        if (ImGui.beginCombo("##ct", shown.isEmpty() ? "-" : shown.get(copyTarget).id().getPath())) {
+            for (int i = 0; i < shown.size(); i++) {
+                if (ImGui.selectable(shown.get(i).id().getPath(), i == copyTarget)) {
+                    copyTarget = i;
+                }
+            }
+            ImGui.endCombo();
+        }
+        ImGui.beginDisabled(shown.isEmpty());
+        if (ImGui.button("Copy to this gun")) {
+            status = copyTo(shown.get(copyTarget));
+        }
+        ImGui.endDisabled();
+        ImGui.sameLine();
+        ImGui.beginDisabled(cf.isEmpty() || shown.isEmpty());
+        if (ImGui.button("Copy to all " + shown.size() + " shown")) {
+            int n = 0;
+            for (GunDef d : shown) {
+                if (!copyTo(d).startsWith("nothing")) {
+                    n++;
+                }
+            }
+            status = "copied to " + n + " of " + shown.size() + " guns";
+        }
+        ImGui.endDisabled();
+        ImGui.textDisabled("Copies edits whose node exists on the target, and the hip offset. Not undoable: overwrites.");
+    }
+
+    private String copyTo(GunDef target) {
+        NodeTable tt = GunModels.skeleton(target.display().model()).layout().nodeTable();
+        Map<String, HoldEdits.NodeEdit> out = new java.util.LinkedHashMap<>(HoldEdits.snapshot(target.id()));
+        int n = 0;
+        for (Map.Entry<String, HoldEdits.NodeEdit> en : HoldEdits.snapshot(gun).entrySet()) {
+            if (tt.slotOfName(HoldEdits.node(en.getKey())) >= 0) {
+                out.put(en.getKey(), en.getValue());
+                n++;
+            }
+        }
+        PoseOverrides.set(target.id(), new Vector3f(PoseOverrides.effective(def).hipOffset()));
+        if (n == 0) {
+            return "nothing copied to " + target.id().getPath() + " (no shared nodes)";
+        }
+        HoldEdits.replace(target.id(), out);
+        return "copied " + n + " edits to " + target.id().getPath();
+    }
+
+    // ---- in-view dots and dragging ------------------------------------------------------------------------------
+
+    private void overlay() {
+        if (!markersOn) {
+            return;
+        }
+        var dl = ImGui.getBackgroundDrawList();
+        float rad = Math.max(5F, ImGui.getFontSize() * 0.45F);
+        float[] sel = HoldGizmo.INSTANCE.origin(selected);
+        for (HoldGizmo.Marker m : HoldGizmo.INSTANCE.markers()) {
+            boolean s = m.node().equals(selected);
+            dl.addCircleFilled(m.x(), m.y(), rad, s ? ACCENT : (edited(m.node()) ? EDITED : 0xFFE0E0E0), 16);
+            dl.addCircle(m.x(), m.y(), rad + 1, SHADOW, 16, 2F);
+            dl.addText(m.x() + rad + 3, m.y() - rad, SHADOW, m.label());
+            dl.addText(m.x() + rad + 2, m.y() - rad - 1, WHITE, m.label());
+        }
+        if (sel != null) {
+            dl.addCircle(sel[0], sel[1], rad + 4, ACCENT, 24, 2F);
+        }
+    }
+
+    private double[] windowMouse() {
+        var mh = Minecraft.getInstance().mouseHandler;
+        var w = Minecraft.getInstance().getWindow();
+        return new double[]{mh.xpos() * w.getWidth() / (double) w.getScreenWidth(), mh.ypos() * w.getHeight() / (double) w.getScreenHeight()};
+    }
+
+    private String pick(double x, double y) {
+        float reach = Math.max(14F, ImGui.getFontSize() * 1.1F);
+        String best = null;
+        float bd = reach * reach;
+        float[] sel = HoldGizmo.INSTANCE.origin(selected);
+        if (sel != null) {
+            float d = (float) ((sel[0] - x) * (sel[0] - x) + (sel[1] - y) * (sel[1] - y));
+            if (d < bd) {
+                bd = d;
+                best = selected;
+            }
+        }
+        for (HoldGizmo.Marker m : HoldGizmo.INSTANCE.markers()) {
+            float d = (float) ((m.x() - x) * (m.x() - x) + (m.y() - y) * (m.y() - y));
+            if (d < bd) {
+                bd = d;
+                best = m.node();
+            }
+        }
+        return best;
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        ImGuiHost.button(button, true);
+        if (button == 0 && markersOn && !ImGuiHost.wantsMouse()) {
+            double[] p = windowMouse();
+            String hit = pick(p[0], p[1]);
+            if (hit != null) {
+                select(hit);
+                dragNode = hit;
+                lastX = p[0];
+                lastY = p[1];
+                dragMoved = false;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        ImGuiHost.button(button, false);
+        if (button == 0 && dragNode != null) {
+            if (dragMoved) {
+                commit("drag " + dragNode);
+            }
+            dragNode = null;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (dragNode == null || button != 0) {
+            return true;
+        }
+        double[] p = windowMouse();
+        double ddx = p[0] - lastX, ddy = p[1] - lastY;
+        lastX = p[0];
+        lastY = p[1];
+        var win = Minecraft.getInstance().getWindow().getWindow();
+        int axis = InputConstants.isKeyDown(win, GLFW.GLFW_KEY_X) ? 0 : InputConstants.isKeyDown(win, GLFW.GLFW_KEY_Y) ? 1
+                : InputConstants.isKeyDown(win, GLFW.GLFW_KEY_Z) ? 2 : -1;
+        boolean fine = InputConstants.isKeyDown(win, GLFW.GLFW_KEY_LEFT_SHIFT);
+        float[] d = HoldGizmo.INSTANCE.solve(dragNode, (float) ddx, (float) ddy, axis);
+        if (d != null) {
+            float k = fine ? 0.2F : 1F;
+            HoldEdits.NodeEdit e = HoldEdits.edit(gun, scope == 0 ? dragNode : dragNode + "@" + SCOPES[scope]);
+            e.tx += d[0] * k;
+            e.ty += d[1] * k;
+            e.tz += d[2] * k;
+            HoldEdits.changed();
+            dragMoved = true;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        ImGuiHost.scroll(sx, sy);
+        return true;
     }
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if ((mods & GLFW.GLFW_MOD_CONTROL) != 0 && !(getFocused() instanceof EditBox)) {
-            if (key == GLFW.GLFW_KEY_Z) { undo(); return true; }
-            if (key == GLFW.GLFW_KEY_Y) { redo(); return true; }
-            if (key == GLFW.GLFW_KEY_S) { save(); return true; }
+        ImGuiHost.key(key, true);
+        boolean text = ImGuiHost.wantsText();
+        if (!text) {
+            boolean ctrl = (mods & GLFW.GLFW_MOD_CONTROL) != 0;
+            if (ctrl && key == GLFW.GLFW_KEY_Z) {
+                jump(cursor + ((mods & GLFW.GLFW_MOD_SHIFT) != 0 ? 1 : -1));
+                return true;
+            }
+            if (ctrl && key == GLFW.GLFW_KEY_Y) {
+                jump(cursor + 1);
+                return true;
+            }
+            if (ctrl && key == GLFW.GLFW_KEY_S) {
+                save();
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_TAB) {
+                showOriginal = !showOriginal;
+                HoldEdits.bypass(showOriginal);
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_SPACE) {
+                LocalGun.previewHold(!LocalGun.previewHeld());
+                return true;
+            }
+            if (OPEN.matches(key, scan) || key == GLFW.GLFW_KEY_ESCAPE) {
+                onClose();
+                return true;
+            }
         }
-        if (OPEN.matches(key, scan) && !(getFocused() instanceof EditBox)) {
-            onClose();
-            return true;
-        }
-        return super.keyPressed(key, scan, mods);
+        return true;
     }
 
     @Override
-    public void removed() {
-        LocalGun.previewClockReset();
-        save();
+    public boolean keyReleased(int key, int scan, int mods) {
+        ImGuiHost.key(key, false);
+        return true;
     }
 
-    // ---- widgets ------------------------------------------------------------------------------------------------
-
-    /** One value: label, slider, typed value, +/-. */
-    private final class Row {
-        final String label;
-        final int y;
-        final float min, base;
-        float max;
-        boolean undoable = true;
-        final int decimals;
-        final Supplier<Float> get;
-        final Consumer<Float> set;
-        final Slider slider;
-        final EditBox box;
-        final Button minus, plus;
-        private boolean busy;
-
-        Row(String label, int y, float min, float max, float base, int decimals, Supplier<Float> get, Consumer<Float> set) {
-            this.label = label; this.y = y; this.min = min; this.max = max; this.base = base;
-            this.decimals = decimals; this.get = get; this.set = set;
-            int x = rightX + 22;
-            slider = new Slider(x, y, rightW - 22 - 4 - 40 - 28, 16, this);
-            box = new EditBox(font, x + slider.getWidth() + 2, y, 38, 16, Component.literal(label));
-            box.setMaxLength(9);
-            box.setResponder(txt -> {
-                if (busy) return;
-                try {
-                    float v = Float.parseFloat(txt.trim());
-                    if (v != get.get()) { if (undoable) push(); set.accept(v); slider.sync(); }
-                } catch (NumberFormatException ignored) {
-                    // half-typed value
-                }
-            });
-            minus = Button.builder(Component.literal("-"), b -> bump(-1)).bounds(x + slider.getWidth() + 42, y, 12, 16).build();
-            plus = Button.builder(Component.literal("+"), b -> bump(1)).bounds(x + slider.getWidth() + 54, y, 12, 16).build();
-        }
-
-        void bump(int dir) {
-            if (undoable) push();
-            set.accept(get.get() + dir * base * STEP[stepIdx]);
-            refresh();
-        }
-
-        void refresh() {
-            busy = true;
-            box.setValue(String.format(Locale.ROOT, "%." + decimals + "f", get.get()));
-            busy = false;
-            slider.sync();
-        }
-    }
-
-    private final class Slider extends AbstractWidget {
-        private final Row row;
-        private float frac;
-
-        Slider(int x, int y, int w, int h, Row row) {
-            super(x, y, w, h, Component.empty());
-            this.row = row;
-        }
-
-        void sync() {
-            frac = Mth.clamp((row.get.get() - row.min) / (row.max - row.min), 0, 1);
-        }
-
-        private void drag(double mx) {
-            frac = Mth.clamp((float) ((mx - getX() - 2) / (getWidth() - 4)), 0, 1);
-            row.set.accept(row.min + frac * (row.max - row.min));
-            row.busy = true;
-            row.box.setValue(String.format(Locale.ROOT, "%." + row.decimals + "f", row.get.get()));
-            row.busy = false;
-        }
-
-        @Override
-        public void onClick(double mx, double my) {
-            if (row.undoable) push();
-            drag(mx);
-        }
-
-        @Override
-        protected void onDrag(double mx, double my, double dx, double dy) {
-            drag(mx);
-        }
-
-        @Override
-        public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-            if (!isMouseOver(mx, my)) return false;
-            if (row.undoable) push();
-            row.set.accept(row.get.get() + (float) Math.signum(sy) * row.base * STEP[stepIdx]);
-            row.refresh();
-            return true;
-        }
-
-        @Override
-        protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
-            g.fill(getX(), getY() + 6, getX() + getWidth(), getY() + 10, 0xFF2A323A);
-            int mid = getX() + (int) ((0 - row.min) / (row.max - row.min) * getWidth());
-            if (row.min < 0) g.fill(mid, getY() + 3, mid + 1, getY() + 13, 0xFF5A6672);
-            int hx = getX() + 2 + (int) (frac * (getWidth() - 4));
-            g.fill(hx - 2, getY() + 2, hx + 2, getY() + 14, isHovered ? 0xFFFFFFFF : ACCENT);
-        }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput out) {
-        }
-    }
-
-    private final class NodeList extends AbstractWidget {
-        private static final int ITEM = 11;
-        private final List<String> all = new ArrayList<>();
-        private List<String> shown = new ArrayList<>();
-        private int scroll;
-
-        NodeList(int x, int y, int w, int h) {
-            super(x, y, w, h, Component.empty());
-            for (int i = 0; i < table.nodeCount(); i++) {
-                String n = table.nodeName(i);
-                if (n != null && !n.isEmpty()) all.add(n);
-            }
-            all.sort((a, b) -> Integer.compare(rank(a), rank(b)) != 0 ? Integer.compare(rank(a), rank(b)) : a.compareTo(b));
-            refilter("");
-        }
-
-        private int rank(String n) {
-            return n.equals(roleNode(RigRole.GRIP_RIGHT)) || n.equals(roleNode(RigRole.GRIP_LEFT))
-                    || n.equals(roleNode(RigRole.TRIGGER)) ? 0 : n.startsWith("ma_") ? 1 : 2;
-        }
-
-        int count() {
-            return shown.size();
-        }
-
-        void refilter(String f) {
-            String q = f.toLowerCase(Locale.ROOT);
-            shown = new ArrayList<>(all.stream().filter(n -> n.toLowerCase(Locale.ROOT).contains(q)).toList());
-            scroll = 0;
-        }
-
-        @Override
-        protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
-            int rowsVisible = getHeight() / ITEM;
-            scroll = Mth.clamp(scroll, 0, Math.max(0, shown.size() - rowsVisible));
-            Map<String, HoldEdits.NodeEdit> edits = HoldEdits.of(gun);
-            for (int i = 0; i < rowsVisible && scroll + i < shown.size(); i++) {
-                String n = shown.get(scroll + i);
-                int y = getY() + i * ITEM;
-                boolean sel = n.equals(selected);
-                if (sel) g.fill(getX() - 1, y - 1, getX() + getWidth(), y + ITEM - 1, 0x80E8B04A);
-                else if (mx >= getX() && mx < getX() + getWidth() && my >= y && my < y + ITEM) g.fill(getX() - 1, y - 1, getX() + getWidth(), y + ITEM - 1, 0x30FFFFFF);
-                boolean edited = edits != null && edits.entrySet().stream().anyMatch(en -> HoldEdits.node(en.getKey()).equals(n) && !en.getValue().identity());
-                int color = edited ? EDITED : rank(n) == 0 ? ACCENT : rank(n) == 1 ? 0xFF9CC4E8 : 0xFFD0D6DC;
-                g.drawString(font, (edited ? "• " : "") + font.plainSubstrByWidth(n, getWidth() - 12), getX() + 1, y + 1, color, false);
-            }
-        }
-
-        @Override
-        public void onClick(double mx, double my) {
-            int i = scroll + (int) ((my - getY()) / ITEM);
-            if (i >= 0 && i < shown.size()) select(shown.get(i));
-        }
-
-        @Override
-        public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-            if (!isMouseOver(mx, my)) return false;
-            scroll -= (int) Math.signum(sy) * 3;
-            return true;
-        }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput out) {
-        }
+    @Override
+    public boolean charTyped(char c, int mods) {
+        ImGuiHost.chars(c);
+        return true;
     }
 }
