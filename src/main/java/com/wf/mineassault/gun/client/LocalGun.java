@@ -229,8 +229,74 @@ public final class LocalGun {
         return magSwap.swapPending();
     }
 
+    /**
+     * Hold editor preview clock: the animation clock ({@link #now}) can be held / shifted so a clip can be paused,
+     * scrubbed and stepped. {@code clockShift}: virtual = real - shift; held => constant {@code clockHeldAt}. Reset on
+     * leaving the editor.
+     */
+    private static float clockShift, clockHeldAt;
+    private static boolean clockHeld;
+
+    private static float realNow() {
+        return ticks / 20F;
+    }
+
+    /** Hold editor: {@code a}'s clip now, whatever the gun's state (no ammo, no key logic, nothing sent to the server). */
+    public static void preview(com.wf.mineassault.pack.def.GunAction a) {
+        if (anim != null) {
+            anim.play(a, now(0));
+        }
+    }
+
+    public static boolean previewBusy() {
+        return anim != null && anim.busy(now(0));
+    }
+
+    /** Seconds into the running clip, clamped to its length. */
+    public static float previewTime() {
+        return anim == null ? 0 : Mth.clamp(now(0) - anim.actionStartS(), 0, previewLength());
+    }
+
+    public static float previewLength() {
+        return anim == null ? 0 : Math.max(0, anim.actionEndS() - anim.actionStartS());
+    }
+
+    public static boolean previewHeld() {
+        return clockHeld;
+    }
+
+    public static void previewHold(boolean hold) {
+        if (hold == clockHeld) {
+            return;
+        }
+        if (hold) {
+            clockHeldAt = now(0);
+        } else {
+            clockShift = realNow() - clockHeldAt;
+        }
+        clockHeld = hold;
+    }
+
+    /** Jump to {@code t} s into the running clip (held stays held). */
+    public static void previewSeek(float t) {
+        if (anim == null) {
+            return;
+        }
+        float at = anim.actionStartS() + Mth.clamp(t, 0, previewLength());
+        if (clockHeld) {
+            clockHeldAt = at;
+        } else {
+            clockShift = realNow() - at;
+        }
+    }
+
+    public static void previewClockReset() {
+        clockHeld = false;
+        clockShift = 0;
+    }
+
     public static float now(float partialTick) {
-        return (ticks + partialTick) / 20F;
+        return clockHeld ? clockHeldAt : (ticks + partialTick) / 20F - clockShift;
     }
 
     /** Shown linear ADS progress at {@code pt} (x free look {@link FreeLook#away}); viewmodel + zoom ease it. */
@@ -1076,6 +1142,7 @@ public final class LocalGun {
         float shift = (ticks - 1) / 20F;
         hudUntil -= shift;
         ticks = 1;
+        previewClockReset();
         held = g;
         slot = sel;
         magSwap.cancelSwap();
