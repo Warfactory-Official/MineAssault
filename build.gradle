@@ -150,6 +150,17 @@ dependencies {
     localRuntime "maven.modrinth:create-aeronautics:${aeronautics_version}"
     localRuntime "curse.maven:create-328085:${create_curse_file}"
     implementation "com.wf.ahf:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
+
+    // --- Dear ImGui (imgui-java): the hold editor (client dev tool) ---------------------------
+    // Linux + Windows natives only (~4 MB); on macOS the editor reports the missing native and the old screen is not kept.
+    ['imgui-java-binding', 'imgui-java-lwjgl3', 'imgui-java-natives-linux', 'imgui-java-natives-windows'].each { artifact ->
+        jarJar(implementation("io.github.spair:${artifact}")) {
+            version {
+                strictly '[1.90.0,1.91)'
+                prefer '1.90.0'
+            }
+        }
+    }
     // Optional at runtime (aim.Medical ModList-gated); on dev runs so the hands-disabled gametest drives it.
     compileOnly "com.wf.wfmedical:wfmedical:${wfmedical_version}-SNAPSHOT"
     localRuntime "com.wf.wfmedical:wfmedical:${wfmedical_version}-SNAPSHOT"
