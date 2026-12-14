@@ -47,6 +47,7 @@ import java.util.LinkedHashMap;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Converts pack JSON into definition records and reports field-level schema errors.
@@ -95,7 +96,7 @@ final class DefParser {
     @Nullable
     static ResourceLocation poseSet(String s) {
         String rl = s.indexOf(':') < 0 ? PoseSets.RIFLE.getNamespace() + ":" + s : s;
-        return JsonIn.isRl(rl) ? ResourceLocation.parse(rl) : null;
+        return JsonIn.isRl(rl) ? Ids.parse(rl) : null;
     }
 
     /** The parsed gun and an optional explicit {@code coopReload} setting; null keeps the loader's default rule. */
@@ -624,7 +625,7 @@ final class DefParser {
         if (v == null) {
             return null;
         }
-        ResourceLocation rl = ResourceLocation.tryParse(v.contains(":") ? v : "wflib:" + v);
+        ResourceLocation rl = Ids.tryParse(v.contains(":") ? v : "wflib:" + v);
         if (rl == null) {
             s.add(path, "threat id '" + v + "' invalid");
         }
@@ -1351,7 +1352,7 @@ final class DefParser {
     /** Reads either a WFLib missile preset resource location or an inline missile airframe object. */
     private static GuidedDef.Missile missile(JsonObjectReader guidedObject) {
         JsonElement missileElement = guidedObject.required("missile");
-        GuidedDef.Missile fallback = new GuidedDef.Preset(ResourceLocation.withDefaultNamespace("none"));
+        GuidedDef.Missile fallback = new GuidedDef.Preset(Ids.withDefaultNamespace("none"));
         if (missileElement == null) {
             return fallback;
         }
@@ -1371,8 +1372,8 @@ final class DefParser {
             blastObject.end();
         }
         GuidedDef.Inline in = new GuidedDef.Inline(
-                model == null ? ResourceLocation.fromNamespaceAndPath("wflib", "guided_rocket") : model,
-                warhead == null ? ResourceLocation.fromNamespaceAndPath("wflib", "standard") : warhead,
+                model == null ? Ids.of("wflib", "guided_rocket") : model,
+                warhead == null ? Ids.of("wflib", "standard") : warhead,
                 missileObject.reqNum("speed", Range.POS), missileObject.num("accel", 200, Range.POS),
                 missileObject.num("burn", 3, Range.POS), missileObject.num("drag", 0, Range.NONNEG),
                 missileObject.num("maxG", 20, Range.POS), missileObject.num("gSpeed", 50, Range.POS),

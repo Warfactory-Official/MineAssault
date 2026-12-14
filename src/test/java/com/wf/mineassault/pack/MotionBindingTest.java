@@ -8,7 +8,6 @@ import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.MotionDef;
-import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -16,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -188,8 +188,8 @@ class MotionBindingTest {
         NodeTable sourceTable = table(sourceJson);
         NodeTable targetTable = table(targetJson);
         Matrix4f[] base = rest(targetTable);
-        MotionDef def = new MotionDef(ResourceLocation.parse("t:m"), ResourceLocation.parse("t:f"), GunAction.INSPECT,
-                ResourceLocation.parse("t:g"), "inspect", 0, 1, 1);
+        MotionDef def = new MotionDef(Ids.parse("t:m"), Ids.parse("t:f"), GunAction.INSPECT,
+                Ids.parse("t:g"), "inspect", 0, 1, 1);
         GltfAnimation bound = MotionBinding.bind(def, source, GltfPaletteLayout.ofNodes(sourceTable), sourceClip(),
                 target, semantic, targetTable, base, MPU).animation();
         GltfPaletteLayout layout = GltfPaletteLayout.ofNodes(targetTable);
@@ -439,8 +439,8 @@ class MotionBindingTest {
                         key(new Vector3f(), new Quaternionf())}, 0),
                 new MotionBinding.Track(new float[]{0, 1}, new float[][]{key(new Vector3f(), new Quaternionf()),
                         key(new Vector3f(), turn)}, NodeTable.TRS_STRIDE)), 1);
-        MotionDef def = new MotionDef(ResourceLocation.parse("t:m"), ResourceLocation.parse("t:f"), GunAction.INSPECT,
-                ResourceLocation.parse("t:g"), "inspect", 0, 1, 1);
+        MotionDef def = new MotionDef(Ids.parse("t:m"), Ids.parse("t:f"), GunAction.INSPECT,
+                Ids.parse("t:g"), "inspect", 0, 1, 1);
         GltfAnimation bound = MotionBinding.bind(def, source, GltfPaletteLayout.ofNodes(sourceTable), clip, target,
                 semantic, targetTable, base, MPU).animation();
         Matrix4f[] posed = rest(targetTable);
@@ -484,8 +484,8 @@ class MotionBindingTest {
                         key(new Vector3f(0, 0.1F, 0), weaponYaw)}, 0),
                 new MotionBinding.Track(new float[]{0, 1}, new float[][]{key(new Vector3f(1, 0, 0), new Quaternionf()),
                         key(new Vector3f(1, 0, 0), new Quaternionf())}, NodeTable.TRS_STRIDE)), 1);
-        MotionDef def = new MotionDef(ResourceLocation.parse("t:m"), ResourceLocation.parse("t:f"), GunAction.INSPECT,
-                ResourceLocation.parse("t:g"), "inspect", 0, 1, 1);
+        MotionDef def = new MotionDef(Ids.parse("t:m"), Ids.parse("t:f"), GunAction.INSPECT,
+                Ids.parse("t:g"), "inspect", 0, 1, 1);
         MotionBinding.Bound bound = MotionBinding.bind(def, source, GltfPaletteLayout.ofNodes(sourceTable), clip,
                 target, semantic, targetTable, base, MPU);
         assertEquals(null, bound.leftPole(), "no pole_left channel authored");
@@ -526,8 +526,8 @@ class MotionBindingTest {
                 new MotionBinding.Track(new float[]{0, 1, 2, 3}, new float[][]{key(new Vector3f(), new Quaternionf()),
                         key(new Vector3f(0, -0.03F, 0.01F), rock), key(new Vector3f(0, -0.2F, 0.05F), rock),
                         key(new Vector3f(0.03F, -0.02F, 0), new Quaternionf())}, NodeTable.TRS_STRIDE)), 3);
-        MotionDef def = new MotionDef(ResourceLocation.parse("t:m"), ResourceLocation.parse("t:f"), GunAction.RELOAD_TACTICAL,
-                ResourceLocation.parse("t:g"), "reload", 0, 3, 1);
+        MotionDef def = new MotionDef(Ids.parse("t:m"), Ids.parse("t:f"), GunAction.RELOAD_TACTICAL,
+                Ids.parse("t:g"), "reload", 0, 3, 1);
         GltfAnimation bound = MotionBinding.bind(def, source, GltfPaletteLayout.ofNodes(sourceTable), clip, target,
                 semantic, targetTable, rest(targetTable), MPU).animation();
         GltfPaletteLayout layout = GltfPaletteLayout.ofNodes(targetTable);
@@ -575,8 +575,8 @@ class MotionBindingTest {
                 new MotionBinding.Track(new float[]{0, 1, 2}, new float[][]{key(new Vector3f(), new Quaternionf()),
                         key(lips, rolled), key(new Vector3f(0, -0.2F, 0.05F), rolled)},
                         NodeTable.TRS_STRIDE)), 2);
-        MotionDef def = new MotionDef(ResourceLocation.parse("t:m"), ResourceLocation.parse("t:f"), GunAction.RELOAD_TACTICAL,
-                ResourceLocation.parse("t:g"), "reload", 0, 2, 1);
+        MotionDef def = new MotionDef(Ids.parse("t:m"), Ids.parse("t:f"), GunAction.RELOAD_TACTICAL,
+                Ids.parse("t:g"), "reload", 0, 2, 1);
         GltfAnimation bound = MotionBinding.bind(def, source, GltfPaletteLayout.ofNodes(sourceTable), clip, target,
                 semantic, targetTable, rest(targetTable), MPU).animation();
         GltfPaletteLayout layout = GltfPaletteLayout.ofNodes(targetTable);
@@ -626,8 +626,8 @@ class MotionBindingTest {
                         key(new Vector3f(), new Quaternionf()), key(new Vector3f(), new Quaternionf()),
                         key(new Vector3f(0, -0.02F, 0), new Quaternionf()), key(new Vector3f(0, -0.2F, 0), new Quaternionf())},
                         NodeTable.TRS_STRIDE)), 2);
-        MotionDef def = new MotionDef(ResourceLocation.parse("t:m"), ResourceLocation.parse("t:f"), GunAction.UNLOAD,
-                ResourceLocation.parse("t:g"), "unload", 0, 2, 1);
+        MotionDef def = new MotionDef(Ids.parse("t:m"), Ids.parse("t:f"), GunAction.UNLOAD,
+                Ids.parse("t:g"), "unload", 0, 2, 1);
         GltfAnimation bound = MotionBinding.bind(def, source, GltfPaletteLayout.ofNodes(sourceTable), clip, target,
                 semantic, targetTable, rest(targetTable), MPU).animation();
         GltfPaletteLayout layout = GltfPaletteLayout.ofNodes(targetTable);

@@ -28,6 +28,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Optional;
+import com.wf.wflib.platform.nbt.Nbt;
 
 import static com.wf.mineassault.fire.gametest.FireGameTest.*;
 import static com.wf.mineassault.gun.gametest.GunGameTest.rl;
@@ -47,8 +48,7 @@ public final class MechanicsGameTest {
         Cells.ENERGY.register(MineAssault.id("gametest_stick"), new Cells.EnergySource() {
             @Override
             public long stored(ItemStack s) {
-                return s.is(Items.STICK) ? s.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag()
-                        .getLong(ENERGY) : -1;
+                return s.is(Items.STICK) ? Nbt.getLong(s.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag(), ENERGY) : -1;
             }
 
             @Override
@@ -72,8 +72,7 @@ public final class MechanicsGameTest {
     }
 
     static long units(GunState s) {
-        return s.cell().map(c -> c.stack().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag()
-                .getLong(ENERGY)).orElse(-1L);
+        return s.cell().map(c -> Nbt.getLong(c.stack().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag(), ENERGY)).orElse(-1L);
     }
 
     /** Held beam: the server emits each tick the owner holds; target burned, cell drained 400/s = 20 / tick. */

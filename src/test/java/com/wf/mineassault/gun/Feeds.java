@@ -6,11 +6,12 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Variant ids; the math only compares them. */
 final class Feeds {
-    static final ResourceLocation BALL = ResourceLocation.parse("wflib:5.56x45/ball");
-    static final ResourceLocation AP = ResourceLocation.parse("wflib:5.56x45/ap");
+    static final ResourceLocation BALL = Ids.parse("wflib:5.56x45/ball");
+    static final ResourceLocation AP = Ids.parse("wflib:5.56x45/ap");
 
     private Feeds() {
     }

@@ -61,6 +61,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.mineassault.gun.gametest.GunGameTest.*;
 
@@ -240,7 +241,7 @@ public final class FireGameTest {
         @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 60)
     public static void catalogueVariantFires(GameTestHelper h) {
         Shooter s = shooter(h, RIFLE);
-        ResourceLocation tracer = ResourceLocation.parse("wflib:5.56x45/tracer");
+        ResourceLocation tracer = Ids.parse("wflib:5.56x45/tracer");
         s.set(s.state().withMag(Optional.of(stanag(new MagContents(List.of(new Run(tracer, 2)), 1))))
                 .withChamber(Optional.of(tracer), Bolt.READY));
         face(s.p, lane(h, 1.5, 3.0).add(0, 1.0, 0));
@@ -652,7 +653,7 @@ public final class FireGameTest {
                 .thenIdle(2)
                 .thenExecute(() -> {
                     try {
-                        ResourceLocation fire3p = ResourceLocation.parse("matest:gun.fire3p");
+                        ResourceLocation fire3p = Ids.parse("matest:gun.fire3p");
                         List<GunSound> n = sounds(near, s.p);
                         List<GunSound> e = sounds(edge, s.p);
                         List<GunSound> m = sounds(mid, s.p);
@@ -737,8 +738,8 @@ public final class FireGameTest {
     public static void mixedMagazineFiresRunsInOrder(GameTestHelper h) {
         Shooter s = shooter(h, LMG);
         ServerLevel level = h.getLevel();
-        ResourceLocation wBall = ResourceLocation.parse("wflib:5.56x45/ball");
-        ResourceLocation wTracer = ResourceLocation.parse("wflib:5.56x45/tracer");
+        ResourceLocation wBall = Ids.parse("wflib:5.56x45/ball");
+        ResourceLocation wTracer = Ids.parse("wflib:5.56x45/tracer");
         s.set(s.state().withMag(Optional.of(new MagRef(item(GunGameTest.BELT.toString()),
                 new MagContents(List.of(new Run(wBall, 2), new Run(ap(), 2), new Run(wTracer, 1)), 1)))));
         List<KineticPreset> fired = new ArrayList<>();
@@ -757,7 +758,7 @@ public final class FireGameTest {
         }
         seq.thenExecute(() -> {
             try {
-                ResourceLocation apId = ResourceLocation.parse("matest:r556_ap");
+                ResourceLocation apId = Ids.parse("matest:r556_ap");
                 List<ResourceLocation> ids = fired.stream().map(KineticPreset::id).toList();
                 h.assertTrue(ids.equals(List.of(wTracer, apId, apId, wBall, wBall)), "order " + ids);
                 List<Boolean> tracers = fired.stream().map(p -> p.tracerColor() != 0).toList();
@@ -815,7 +816,7 @@ public final class FireGameTest {
      */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 200)
     public static void rocketFlightMatchesTheZeroSolver(GameTestHelper h) {
-        KineticPreset preset = KineticPresets.get(ResourceLocation.parse("matest:rocket"));
+        KineticPreset preset = KineticPresets.get(Ids.parse("matest:rocket"));
         Vec3 from = h.absoluteVec(new Vec3(1.5, 24, 1.5));
         Vec3 dir = Vec3.directionFromRotation(-75, 30).normalize();
         double reach = 15 * (preset.muzzleSpeed() + preset.motorAccel() * preset.burnTicks());
@@ -860,14 +861,14 @@ public final class FireGameTest {
         ShotAck a = s.acks().getFirst();
         h.assertTrue(a.roundKeys().length == 8, "pellets " + a.roundKeys().length);
         for (long k : a.roundKeys()) {
-            h.assertTrue(Rounds.preset(level, k).id().equals(ResourceLocation.parse("matest:r12g")), "pellet preset");
+            h.assertTrue(Rounds.preset(level, k).id().equals(Ids.parse("matest:r12g")), "pellet preset");
         }
-        Shooter r = shooter(h, ResourceLocation.parse("matestg:rpg"));
+        Shooter r = shooter(h, Ids.parse("matestg:rpg"));
         ResourceLocation rocket = GunGameTest.rl("matest:rocket");
         r.set(r.state().withInternal(runs(1, rocket, 1)));
         h.assertTrue(r.fire(0, 100, aim(0)).equals(List.of(Verdict.FIRED)), "rpg");
         Entity e = level.getEntity((int) r.acks().getFirst().roundKeys()[0]);
-        boolean ok = e instanceof RocketEntity re && re.preset().id().equals(ResourceLocation.parse("matest:rocket"))
+        boolean ok = e instanceof RocketEntity re && re.preset().id().equals(Ids.parse("matest:rocket"))
                 && re.shooter() == r.p;
         if (e != null) {
             e.discard();

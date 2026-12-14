@@ -11,17 +11,18 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class PackHintsTest {
     static ResourceKey<?> item(String id) {
-        return ResourceKey.create(Registries.ITEM, ResourceLocation.parse(id));
+        return ResourceKey.create(Registries.ITEM, Ids.parse(id));
     }
 
     @Test
     void namesPackNamespaces() {
-        ContentPack local = content("mwarchive.x", Origin.DIRECTORY, "", List.of(ResourceLocation.parse("mwarchive:x/gun")));
+        ContentPack local = content("mwarchive.x", Origin.DIRECTORY, "", List.of(Ids.parse("mwarchive:x/gun")));
         String h = PackHints.hint(List.of(item("mwwarzone:w/m4"), item("mwarchive:x/other"), item("somemod:thing")),
                 Set.of("minecraft", "somemod")::contains, List.of(local));
         assertTrue(h.contains("No installed pack provides namespace(s) mwwarzone."), h);
@@ -30,7 +31,7 @@ class PackHintsTest {
     }
 
     static ContentPack pack(String id, String mod, String def) {
-        return content(id, mod.isEmpty() ? Origin.DIRECTORY : Origin.JAR, mod, List.of(ResourceLocation.parse(def)));
+        return content(id, mod.isEmpty() ? Origin.DIRECTORY : Origin.JAR, mod, List.of(Ids.parse(def)));
     }
 
     private static ContentPack content(String id, Origin origin, String mod, List<ResourceLocation> defs) {

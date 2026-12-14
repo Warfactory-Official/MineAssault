@@ -8,12 +8,13 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 import java.util.TreeMap;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class PoseOverridesTest {
-    static final ResourceLocation A = ResourceLocation.parse("mwarchive:mac10");
-    static final ResourceLocation B = ResourceLocation.parse("tcp:ak74");
+    static final ResourceLocation A = Ids.parse("mwarchive:mac10");
+    static final ResourceLocation B = Ids.parse("tcp:ak74");
 
     /** File schema = pack {@code pose}: written, read back equal. */
     @Test

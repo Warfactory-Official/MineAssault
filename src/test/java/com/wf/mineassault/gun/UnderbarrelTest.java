@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.mineassault.gun.Feeds.BALL;
 import static com.wf.mineassault.gun.Feeds.mag;
@@ -25,14 +26,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Test rifle {@code grip} + {@code matest:underbarrel} (40 mm, capacity 1, open) / {@code _pump} / {@code _sighted}. */
 class UnderbarrelTest {
-    static final ResourceLocation GRENADE = ResourceLocation.parse("matest:r40mm");
+    static final ResourceLocation GRENADE = Ids.parse("matest:r40mm");
 
     static GunState fitted(GunDef rifle) {
         return fitted(rifle, "matest:underbarrel", 0);
     }
 
     static GunState fitted(GunDef rifle, String id, int zero) {
-        AttachmentDef ub = C.attachments().get(ResourceLocation.parse(id));
+        AttachmentDef ub = C.attachments().get(Ids.parse(id));
         ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
         Mount m = new Mount(Holder.direct(new AttachmentItem(ub)), 0, zero, Map.of());
         return withMag(rifle, mag(1, BALL, 5)).withAttachments(Map.of(Slot.GRIP, m));
@@ -72,7 +73,7 @@ class UnderbarrelTest {
         GunState s = fitted(rifle).withUnder(true);
         Underbarrel.Armed a = Underbarrel.armed(rifle, s);
         assertTrue(a.under());
-        assertEquals(ResourceLocation.parse("matest:underbarrel"), a.def().id());
+        assertEquals(Ids.parse("matest:underbarrel"), a.def().id());
         assertNull(GunLogic.consume(a.def(), a.state()), "empty tube");
         GunState loaded = a.put(s, GunLogic.loadInternal(a.def(), a.state(), GRENADE, 1));
         assertEquals(1, loaded.attachments().get(Slot.GRIP).rounds().total());

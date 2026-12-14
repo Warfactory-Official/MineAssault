@@ -25,6 +25,7 @@ import java.util.TreeMap;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -81,7 +82,7 @@ class JarPackTest {
                 if (Files.isDirectory(top)) {
                     r.listResources(PackType.CLIENT_RESOURCES, ns, name, (rl, io) -> out.put(rl, read(io)));
                 } else {
-                    ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(ns, name);
+                    ResourceLocation rl = Ids.of(ns, name);
                     out.put(rl, read(r.getResource(PackType.CLIENT_RESOURCES, rl)));
                 }
             }

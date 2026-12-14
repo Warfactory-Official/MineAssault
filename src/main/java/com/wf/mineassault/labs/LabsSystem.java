@@ -13,6 +13,7 @@ import net.neoforged.fml.ModContainer;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class LabsSystem implements MineAssaultSystem {
 
@@ -52,7 +53,7 @@ public final class LabsSystem implements MineAssaultSystem {
 
         @Override
         public boolean dev(String contentId) {
-            ResourceLocation id = ResourceLocation.tryParse(contentId);
+            ResourceLocation id = Ids.tryParse(contentId);
             if (id == null) {
                 return false;
             }

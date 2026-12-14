@@ -18,7 +18,6 @@ import com.wf.wflib.view.api.ArmLimits;
 import com.wf.wflib.view.api.ArmViewPose;
 import com.wf.wflib.view.api.ForearmTwist;
 import com.wf.wflib.view.api.PlayerArms;
-import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -36,6 +35,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
@@ -156,9 +156,9 @@ class MotionTraceTest {
             ModelFrames targetFrames = ModelFrames.read(targetModel.json());
             MotionTargetRig targetRig = MotionTargetRig.read(targetModel.json(), targetFrames);
             SemanticRig semantic = SemanticRig.read(targetModel.json(), targetFrames);
-            MotionDef definition = new MotionDef(ResourceLocation.parse(motionJson.get("id").getAsString()),
-                    ResourceLocation.parse(motionJson.get("family").getAsString()), action(motionJson.get("action").getAsString()),
-                    ResourceLocation.parse(motionJson.get("model").getAsString()), motionJson.get("clip").getAsString(),
+            MotionDef definition = new MotionDef(Ids.parse(motionJson.get("id").getAsString()),
+                    Ids.parse(motionJson.get("family").getAsString()), action(motionJson.get("action").getAsString()),
+                    Ids.parse(motionJson.get("model").getAsString()), motionJson.get("clip").getAsString(),
                     motionJson.get("start").getAsFloat(), motionJson.get("end").getAsFloat(),
                     motionJson.get("speed").getAsFloat(), List.of(), null, 0, false, held(motionJson));
             float metres = targetJson.get("metresPerUnit").getAsFloat();

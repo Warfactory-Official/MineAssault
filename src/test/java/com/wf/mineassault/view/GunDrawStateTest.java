@@ -22,20 +22,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class GunDrawStateTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")),
             ns -> false));
-    static final GunDef MAGGUN = C.guns().get(ResourceLocation.parse("matestg:magtest"));
-    static final GunDef RIFLE = C.guns().get(ResourceLocation.parse("matestg:rifle"));
-    static final GunDef SHOTGUN = C.guns().get(ResourceLocation.parse("matestg:shotgun"));
-    static final MagazineDef BOX = C.magazines().get(ResourceLocation.parse("matest:mag_box"));
-    static final MagazineDef DRUM = C.magazines().get(ResourceLocation.parse("matest:mag_drum"));
-    static final ResourceLocation BALL = ResourceLocation.parse("wflib:5.56x45/ball");
-    static final ResourceLocation SHELL = ResourceLocation.parse("matest:shell");
-    static final ResourceLocation GRENADE = ResourceLocation.parse("matest:r40mm");
+    static final GunDef MAGGUN = C.guns().get(Ids.parse("matestg:magtest"));
+    static final GunDef RIFLE = C.guns().get(Ids.parse("matestg:rifle"));
+    static final GunDef SHOTGUN = C.guns().get(Ids.parse("matestg:shotgun"));
+    static final MagazineDef BOX = C.magazines().get(Ids.parse("matest:mag_box"));
+    static final MagazineDef DRUM = C.magazines().get(Ids.parse("matest:mag_drum"));
+    static final ResourceLocation BALL = Ids.parse("wflib:5.56x45/ball");
+    static final ResourceLocation SHELL = Ids.parse("matest:shell");
+    static final ResourceLocation GRENADE = Ids.parse("matest:r40mm");
 
     static MagContents rounds(int n) {
         List<Run> runs = new ArrayList<>();
@@ -196,7 +197,7 @@ class GunDrawStateTest {
     @Test
     void underbarrelNotSelectedLoadAsksHostForRound() {
         ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
-        Mount m = new Mount(Holder.direct(new AttachmentItem(C.attachments().get(ResourceLocation.parse("matest:underbarrel")))),
+        Mount m = new Mount(Holder.direct(new AttachmentItem(C.attachments().get(Ids.parse("matest:underbarrel")))),
                 0, 0, Map.of());
         GunState s = internal(SHOTGUN, 1).withAttachments(Map.of(Slot.GRIP, m));
         GunDef[] def = new GunDef[1];
@@ -222,7 +223,7 @@ class GunDrawStateTest {
             return GRENADE;
         };
         assertSame(GRENADE, GunDrawState.underRound(RIFLE, s, GunAction.LOAD_LOOP, false, r));
-        assertEquals(ResourceLocation.parse("matest:underbarrel"), def[0].id());
+        assertEquals(Ids.parse("matest:underbarrel"), def[0].id());
         assertTrue(state[0].internal().isEmpty());
         assertNull(GunDrawState.underRound(RIFLE, s, GunAction.IDLE, false, r), "empty, no fallback");
     }
@@ -243,7 +244,7 @@ class GunDrawStateTest {
     static GunState armedRifle(Optional<ResourceLocation> chamber, int n) {
         ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
         MagContents c = n == 0 ? MagContents.EMPTY : MagContents.of(List.of(new Run(GRENADE, n)), 1);
-        Mount m = new Mount(Holder.direct(new AttachmentItem(C.attachments().get(ResourceLocation.parse("matest:underbarrel")))),
+        Mount m = new Mount(Holder.direct(new AttachmentItem(C.attachments().get(Ids.parse("matest:underbarrel")))),
                 0, 0, Map.of()).withLoaded(c, chamber, Bolt.READY);
         return seated(RIFLE, box(5)).withAttachments(Map.of(Slot.GRIP, m)).withUnder(true);
     }
@@ -288,7 +289,7 @@ class GunDrawStateTest {
 
     @Test
     void inspectTakesTheChamberedShellOut() {
-        ResourceLocation slug = ResourceLocation.parse("wflib:12ga/slug"), buck = ResourceLocation.parse("wflib:12ga/buck");
+        ResourceLocation slug = Ids.parse("wflib:12ga/slug"), buck = Ids.parse("wflib:12ga/buck");
         GunState s = new GunState(Optional.empty(), MagContents.of(List.of(new Run(buck, 3)), 1), Optional.of(slug),
                 Bolt.READY, SHOTGUN.fireModes().getFirst(), Map.of());
         assertEquals(slug, GunDrawState.carried(s, GunAction.INSPECT, null, true, () -> SHELL), "mixed load");
@@ -376,7 +377,7 @@ class GunDrawStateTest {
         // committed: the seated one feeds, whatever is left of the prediction
         assertEquals(BALL, plan(MAGGUN, seated(MAGGUN, box(7)), GunAction.CHARGE, feed(false, true, false, null, NONE))
                 .next());
-        ResourceLocation other = ResourceLocation.parse("matest:other");
+        ResourceLocation other = Ids.parse("matest:other");
         // a charge clip drops no magazine
         assertEquals(BALL, GunDrawState.plan(MAGGUN, seated(MAGGUN, box(7)), GunAction.CHARGE,
                 feed(false, true, false, new MagIncoming(DRUM, 5, other), NONE), true, false, false).next());

@@ -8,13 +8,14 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /** The chambered round's situation table: what shows at the seat as the action opens and shuts. */
 class ChamberViewTest {
-    static final ResourceLocation A = ResourceLocation.parse("wflib:5.56x45/ball");
-    static final ResourceLocation B = ResourceLocation.parse("wflib:5.56x45/tracer");
+    static final ResourceLocation A = Ids.parse("wflib:5.56x45/ball");
+    static final ResourceLocation B = Ids.parse("wflib:5.56x45/tracer");
     static final float OAL = 0.057F, EJECT = 0.07F;
     /** Out to 90 mm and home. */
     static final float[] STROKE = {0, 0.02F, 0.05F, 0.075F, 0.09F, 0.06F, 0.03F, 0};

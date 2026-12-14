@@ -36,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.mineassault.fire.gametest.FireGameTest.*;
 import static com.wf.mineassault.gun.gametest.GunGameTest.item;
@@ -48,7 +49,7 @@ import static com.wf.mineassault.gun.gametest.GunGameTest.runs;
  */
 @PrefixGameTestTemplate(false)
 public final class AttachGameTest {
-    static final ResourceLocation CARBINE = ResourceLocation.parse("matestg:carbine");
+    static final ResourceLocation CARBINE = Ids.parse("matestg:carbine");
 
     private AttachGameTest() {
     }
@@ -195,9 +196,9 @@ public final class AttachGameTest {
      */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 100)
     public static void underbarrelLoadsItsOwnTube(GameTestHelper h) {
-        FakePlayer p = GunGameTest.player(h, ResourceLocation.parse("matestg:rifle"));
+        FakePlayer p = GunGameTest.player(h, Ids.parse("matestg:rifle"));
         p.getInventory().items.set(1, new ItemStack(item("matest:underbarrel")));
-        ResourceLocation grenade = ResourceLocation.parse("matest:r40mm");
+        ResourceLocation grenade = Ids.parse("matest:r40mm");
         p.getInventory().items.set(2, AmmoItems.stack(grenade, 2));
         h.assertTrue(tune(p, Op.UNDER, List.of(), 1, 0) == Fit.Refusal.NO_WEAPON, "nothing to select");
         h.assertTrue(tune(p, Op.FIT, List.of(Slot.GRIP), 1, 0) == null, "fitted");

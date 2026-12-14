@@ -33,6 +33,7 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Def schemas of the packs a {@link PackHost} found (envelope, ids, hashes validated there); problems of one stage across all packs => one {@link PackException}. */
 public final class PackLoader {
@@ -93,7 +94,7 @@ public final class PackLoader {
                 for (int k = 0; k < v.effects().size(); k++) {
                     AmmoVariant.Effect e = v.effects().get(k);
                     ResourceLocation w = e.id().equals(ImpactEffects.EXPLODE) && e.params().get("warhead")
-                            instanceof JsonPrimitive j ? ResourceLocation.tryParse(j.getAsString()) : null;
+                            instanceof JsonPrimitive j ? Ids.tryParse(j.getAsString()) : null;
                     if (w != null && !exists.test(w)) {
                         problems.add(file + "effects[" + k + "].warhead: warhead " + w + " unknown");
                     }
@@ -558,7 +559,7 @@ public final class PackLoader {
                     }
                     for (AmmoVariant.Effect e : v.effects()) {
                         if (e.id().equals(ImpactEffects.EXPLODE) && e.params().get("warhead") instanceof JsonPrimitive j) {
-                            request(WFLibContent.Kind.WARHEAD, source, ResourceLocation.tryParse(j.getAsString()));
+                            request(WFLibContent.Kind.WARHEAD, source, Ids.tryParse(j.getAsString()));
                         }
                     }
                 }
@@ -685,7 +686,7 @@ public final class PackLoader {
             if (json == null) {
                 continue;
             }
-            RawDef d = new RawDef(p, parts[1], ResourceLocation.fromNamespaceAndPath(parts[0], path), file, json);
+            RawDef d = new RawDef(p, parts[1], Ids.of(parts[0], path), file, json);
             (d.type.equals("tags") ? p.tags : p.defs).add(d);
         }
         Path assets = p.root.resolve("assets");
@@ -706,7 +707,7 @@ public final class PackLoader {
                     if (Files.isRegularFile(sj) && json(p, "assets/" + n + "/sounds.json", sj) instanceof JsonObject o) {
                         o.entrySet().forEach(en -> {
                             if (JsonIn.isRl(n + ":" + en.getKey()) && en.getValue() instanceof JsonObject v) {
-                                p.sounds.put(ResourceLocation.fromNamespaceAndPath(n, en.getKey()), v);
+                                p.sounds.put(Ids.of(n, en.getKey()), v);
                             }
                         });
                     }
@@ -746,7 +747,7 @@ public final class PackLoader {
             bad.forEach(m -> problem(p, file, m));
             return;
         }
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, path);
+        ResourceLocation id = Ids.of(ns, path);
         p.poses.put(id, new RawPose(p, id, file, new PoseFile(bytes)));
     }
 

@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * GemRender vanilla parity fixture: pig and iron armour drawn by GemRender from their own vanilla layers, to diff against
@@ -31,8 +32,8 @@ import java.util.function.Supplier;
  */
 public final class GemRenderParity {
     public static final String PROPERTY = "mineassault.gemrenderParity";
-    private static final ResourceLocation IRON_1 = ResourceLocation.withDefaultNamespace("textures/models/armor/iron_layer_1.png");
-    private static final ResourceLocation IRON_2 = ResourceLocation.withDefaultNamespace("textures/models/armor/iron_layer_2.png");
+    private static final ResourceLocation IRON_1 = Ids.withDefaultNamespace("textures/models/armor/iron_layer_1.png");
+    private static final ResourceLocation IRON_2 = Ids.withDefaultNamespace("textures/models/armor/iron_layer_2.png");
 
     private GemRenderParity() {
     }

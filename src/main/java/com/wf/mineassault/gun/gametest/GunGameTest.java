@@ -35,29 +35,30 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Server gun state machine on a FakePlayer; main hand = slot 0. */
 @PrefixGameTestTemplate(false)
 public final class GunGameTest {
-    public static final ResourceLocation RIFLE = ResourceLocation.parse("matestg:rifle");
-    public static final ResourceLocation LMG = ResourceLocation.parse("matestg:lmg");
-    public static final ResourceLocation SHOTGUN = ResourceLocation.parse("matestg:shotgun");
-    public static final ResourceLocation STANAG = ResourceLocation.parse("matest:stanag");
-    static final ResourceLocation MAGTEST = ResourceLocation.parse("matestg:magtest");
-    static final ResourceLocation MAG_BOX = ResourceLocation.parse("matest:mag_box");
-    public static final ResourceLocation BELT = ResourceLocation.parse("matest:belt100");
-    static final ResourceLocation DUAL_GUN = ResourceLocation.parse("matestg:dual");
-    static final ResourceLocation DUAL = ResourceLocation.parse("matest:dual");
+    public static final ResourceLocation RIFLE = Ids.parse("matestg:rifle");
+    public static final ResourceLocation LMG = Ids.parse("matestg:lmg");
+    public static final ResourceLocation SHOTGUN = Ids.parse("matestg:shotgun");
+    public static final ResourceLocation STANAG = Ids.parse("matest:stanag");
+    static final ResourceLocation MAGTEST = Ids.parse("matestg:magtest");
+    static final ResourceLocation MAG_BOX = Ids.parse("matest:mag_box");
+    public static final ResourceLocation BELT = Ids.parse("matest:belt100");
+    static final ResourceLocation DUAL_GUN = Ids.parse("matestg:dual");
+    static final ResourceLocation DUAL = Ids.parse("matest:dual");
 
     private GunGameTest() {
     }
 
     public static Holder<Item> item(String id) {
-        return BuiltInRegistries.ITEM.wrapAsHolder(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)));
+        return BuiltInRegistries.ITEM.wrapAsHolder(BuiltInRegistries.ITEM.get(Ids.parse(id)));
     }
 
     public static ResourceLocation rl(String id) {
-        return ResourceLocation.parse(id);
+        return Ids.parse(id);
     }
 
     /** Pack variants of {@code wflib:5.56x45}. */

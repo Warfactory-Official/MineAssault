@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Built-in case-landing clip set of a calibre: {@code gun.casing.<key>.<surface>}, grenade case surface-independent. */
 public enum CasingSound {
@@ -28,7 +29,7 @@ public enum CasingSound {
     public ResourceLocation event(String surface) {
         String path = this == M209 ? "gun.casing.m209" + (SOFT.contains(surface) ? "_quiet" : "")
                 : "gun.casing." + key + "." + surface;
-        return ResourceLocation.fromNamespaceAndPath("mineassault", path);
+        return Ids.of("mineassault", path);
     }
 
     @Nullable

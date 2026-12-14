@@ -29,6 +29,7 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Cross-reference checks over schema-valid defs. A reference into another pack needs it in {@code requires}. */
 final class Validator {
@@ -488,7 +489,7 @@ final class Validator {
             return null;
         }
         for (String f : m.files) {
-            if (!JsonIn.isRl(f) || !Files.isRegularFile(owner.asset(ResourceLocation.parse(f), ""))) {
+            if (!JsonIn.isRl(f) || !Files.isRegularFile(owner.asset(Ids.parse(f), ""))) {
                 err(d, "model: file " + f + " missing");
             }
         }
@@ -520,8 +521,8 @@ final class Validator {
         if (rl == null || !JsonIn.isRl(rl)) {
             return null;
         }
-        Pack o = ownerOfAsset(from, ResourceLocation.parse(rl), "");
-        return o == null ? null : png(o.asset(ResourceLocation.parse(rl), ""));
+        Pack o = ownerOfAsset(from, Ids.parse(rl), "");
+        return o == null ? null : png(o.asset(Ids.parse(rl), ""));
     }
 
     @Nullable
@@ -827,10 +828,10 @@ final class Validator {
     private void members(List<String> values, List<ResourceLocation> stack, Set<ResourceLocation> out) {
         for (String v : values) {
             if (!v.startsWith("#")) {
-                out.add(ResourceLocation.parse(v));
+                out.add(Ids.parse(v));
                 continue;
             }
-            ResourceLocation tid = ResourceLocation.parse(v.substring(1));
+            ResourceLocation tid = Ids.parse(v.substring(1));
             Tag t = tags.get(tid);
             if (t != null && !stack.contains(tid)) {
                 List<ResourceLocation> next = new ArrayList<>(stack);
@@ -850,13 +851,13 @@ final class Validator {
         for (PouchDef p : pouches) {
             for (String v : p.accepts()) {
                 if (v.startsWith("#")) {
-                    Tag t = tags.get(ResourceLocation.parse(v.substring(1)));
+                    Tag t = tags.get(Ids.parse(v.substring(1)));
                     if (t != null) {
                         ref(d, "pouches tag " + v, t.pack());
                     }
                     continue;
                 }
-                RawDef m = raw.get(ResourceLocation.parse(v));
+                RawDef m = raw.get(Ids.parse(v));
                 if (m != null) {
                     if (!itemDef(defs.get(m.id()))) {
                         err(d, "pouches: " + v + " is not an item def");
@@ -874,8 +875,8 @@ final class Validator {
             Set<ResourceLocation> items = new LinkedHashSet<>();
             Set<ResourceLocation> itemTags = new LinkedHashSet<>();
             for (String v : p.accepts()) {
-                if (v.startsWith("#") && !tags.containsKey(ResourceLocation.parse(v.substring(1)))) {
-                    itemTags.add(ResourceLocation.parse(v.substring(1)));
+                if (v.startsWith("#") && !tags.containsKey(Ids.parse(v.substring(1)))) {
+                    itemTags.add(Ids.parse(v.substring(1)));
                 } else {
                     members(List.of(v), List.of(), items);
                 }
@@ -892,7 +893,7 @@ final class Validator {
         for (String v : t.values()) {
             if (!v.startsWith("#")) {
                 if (top) {
-                    RawDef m = raw.get(ResourceLocation.parse(v));
+                    RawDef m = raw.get(Ids.parse(v));
                     if (m == null || !itemDef(defs.get(m.id()))) {
                         tagErr(root, v + ": no such item def");
                     } else if (unrequired(root.pack(), m.pack())) {
@@ -901,7 +902,7 @@ final class Validator {
                 }
                 continue;
             }
-            ResourceLocation tid = ResourceLocation.parse(v.substring(1));
+            ResourceLocation tid = Ids.parse(v.substring(1));
             Tag next = tags.get(tid);
             if (top && next == null) {
                 tagErr(root, "tag " + v + " missing");
@@ -1160,7 +1161,7 @@ final class Validator {
                 String clip = segs.get(i).clip();
                 String at = where + en.getKey().key() + "[" + i + "]";
                 if (clip.startsWith(MotionDef.CLIP_PREFIX)) {
-                    ResourceLocation id = ResourceLocation.tryParse(clip.substring(MotionDef.CLIP_PREFIX.length()));
+                    ResourceLocation id = Ids.tryParse(clip.substring(MotionDef.CLIP_PREFIX.length()));
                     if (id == null || !(defs.get(id) instanceof MotionDef m)) {
                         err(d, at + ": no motion " + clip.substring(MotionDef.CLIP_PREFIX.length()));
                     } else {
@@ -1264,7 +1265,7 @@ final class Validator {
                 }
                 String full = name.contains(":") ? name : "minecraft:" + name;
                 if (!JsonIn.isRl(full + ".ogg")
-                        || ownerOfAsset(owner, ResourceLocation.parse(full + ".ogg"), "sounds") == null) {
+                        || ownerOfAsset(owner, Ids.parse(full + ".ogg"), "sounds") == null) {
                     err(d, "sounds." + key + ": " + full + ".ogg missing");
                 }
             }

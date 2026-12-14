@@ -15,12 +15,27 @@ base {
     archivesName = mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+def repoRoot = rootProject.projectDir
+def variantList = variants.split(',').collect { it.trim() }.findAll { !it.isEmpty() }
 
 sourceSets {
     gametestBuiltin {
-        resources.srcDir 'src/gametest/builtin'
+        resources.srcDir rootProject.file('src/gametest/builtin')
     }
+}
+sourceSets.main.java {
+    variantList.each { srcDir rootProject.file("src/variant/${it}/java") }
+}
+sourceSets.main.resources {
+    variantList.each { srcDir rootProject.file("src/variant/${it}/resources") }
+}
+sourceSets.test.java {
+    variantList.each { srcDir rootProject.file("src/variant/${it}/test/java") }
+}
+sourceSets.test.resources {
+    variantList.each { srcDir rootProject.file("src/variant/${it}/test/resources") }
 }
 
 // MC's bundled OpenAL has no PipeWire backend.
@@ -61,7 +76,7 @@ neoForge {
         }
         client {
             client()
-            gameDirectory = project.file('run/client')
+            gameDirectory = rootProject.file('run/client')
             systemProperty 'mineassault.verify', 'true'
             if (systemOpenAl != null) {
                 systemProperty 'org.lwjgl.openal.libname', systemOpenAl.absolutePath
@@ -75,12 +90,12 @@ neoForge {
         }
         server {
             server()
-            gameDirectory = project.file('run/server')
+            gameDirectory = rootProject.file('run/server')
             programArgument '--nogui'
         }
         gameTestServer {
             type = 'gameTestServer'
-            gameDirectory = project.file('run/gametest')
+            gameDirectory = rootProject.file('run/gametest')
             loadedMods = [mods.gametest]
         }
     }
@@ -140,27 +155,27 @@ configurations {
 }
 
 dependencies {
-    implementation "com.wf.wflib:wflib:${wflib_version}-SNAPSHOT"
+    implementation "com.wf.wflib:wflib-${loader}-${minecraft_version}:${wflib_version}-SNAPSHOT"
     // Optional at runtime (ModList-gated); on dev runs so the weight gametest runs.
-    compileOnly files("libs/${wfweight_jar}")
-    localRuntime files("libs/${wfweight_jar}")
+    compileOnly rootProject.files("libs/${wfweight_jar}")
+    localRuntime rootProject.files("libs/${wfweight_jar}")
     // Dev runs only (heavy MGs / vehicles): CA from mavenLocal (`publishToMavenLocal` in CombinedAssault) + the mods it needs.
     localRuntime "com.wf.combinedassault:combinedassault:${ca_version}-SNAPSHOT"
     localRuntime "maven.modrinth:sable:${sable_version}"
     localRuntime "maven.modrinth:create-aeronautics:${aeronautics_version}"
     localRuntime "curse.maven:create-328085:${create_curse_file}"
-    implementation "com.wf.ahf:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
+    implementation "com.wf.ahf:ahf-${minecraft_version}-${loader}:${ahf_version}-SNAPSHOT"
     // Optional at runtime (aim.Medical ModList-gated); on dev runs so the hands-disabled gametest drives it.
     compileOnly "com.wf.wfmedical:wfmedical:${wfmedical_version}-SNAPSHOT"
     localRuntime "com.wf.wfmedical:wfmedical:${wfmedical_version}-SNAPSHOT"
     // Client-only mod (client mixins); harmless on server runs.
 
     // Both sides (server gun posing); Flywheel inside => run mods/ dirs (installClientMods), not the run classpath.
-    compileOnly "com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)"
-    gemRenderRuntimeJar "com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)"
-    compileOnly "dev.engine-room.flywheel:flywheel-neoforge-1.21.1:${flywheel_version}"
+    compileOnly "com.wf.gemrender:gemrender-${minecraft_version}:[${gemrender_version}-SNAPSHOT,1)"
+    gemRenderRuntimeJar "com.wf.gemrender:gemrender-${minecraft_version}:[${gemrender_version}-SNAPSHOT,1)"
+    compileOnly "dev.engine-room.flywheel:flywheel-${loader}-${minecraft_version}:${flywheel_version}"
 
-    testImplementation "com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)"
+    testImplementation "com.wf.gemrender:gemrender-${minecraft_version}:[${gemrender_version}-SNAPSHOT,1)"
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
     // NeoForge pins slf4j-api strictly (2.0.9); ArchUnit's 2.0.12 conflicts.
@@ -170,7 +185,7 @@ dependencies {
 
 // gemRenderRuntimeJar resolved lazily (inside doLast): a configuration-time .singleFile here runs before
 // the mavenLocal-first init script's afterEvaluate reorder, so it always resolves the remote snapshot.
-def runDirs = [file('run/client'), file('run/server'), file('run/gametest')]
+def runDirs = [rootProject.file('run/client'), rootProject.file('run/server'), rootProject.file('run/gametest')]
 def installClientMods = tasks.register('installClientMods') {
     group = 'mineassault'
     description = 'Puts GemRender in every run mods/ directory.'
@@ -208,7 +223,7 @@ def builtinPacks = {
     Map<String, File> out = [:]
     if (!builtin_packs_source_dir.trim().isEmpty()) {
         builtin_packs.split(',').collect { it.trim() }.findAll { !it.isEmpty() }.each { rel ->
-            File p = new File(file(builtin_packs_source_dir), rel)
+            File p = new File(rootProject.file(builtin_packs_source_dir), rel)
             File meta = new File(p, 'pack.mcmeta')
             if (!meta.isFile()) {
                 throw new GradleException("builtin_packs: ${p} has no pack.mcmeta (builtin_packs_source_dir=" +
@@ -242,7 +257,7 @@ def stageBuiltinPacks = tasks.register('stageBuiltinPacks', Sync) {
 sourceSets.main.resources.srcDir(builtinDir)
 
 // compress_glb: built-in pack glb -> gltfpack meshopt (tools/glbpack); GemRender expands at load.
-def glbpackDir = file('tools/glbpack')
+def glbpackDir = rootProject.file('tools/glbpack')
 def builtinGlbDir = layout.buildDirectory.dir('generated/builtinGlbs')
 // Windows: npm is a .cmd shim, which Exec cannot start by its bare name.
 def npm = System.getProperty('os.name').startsWith('Windows') ? 'npm.cmd' : 'npm'
@@ -278,9 +293,9 @@ def compressedPngDir = layout.buildDirectory.dir('generated/compressedPngs')
 def compressPngs = tasks.register('compressPngs', Exec) {
     dependsOn stageBuiltinPacks
     inputs.dir(builtinDir)
-    inputs.file('tools/texpack.py')
+    inputs.file(rootProject.file('tools/texpack.py'))
     outputs.dir(compressedPngDir)
-    commandLine 'python3', '-I', file('tools/texpack.py').absolutePath,
+    commandLine 'python3', '-I', rootProject.file('tools/texpack.py').absolutePath,
             builtinDir.get().asFile.absolutePath, compressedPngDir.get().asFile.absolutePath
 }
 
@@ -290,16 +305,16 @@ def resSoundDir = layout.buildDirectory.dir('generated/resourceSounds')
 def compressPackSounds = tasks.register('compressPackSounds', Exec) {
     dependsOn stageBuiltinPacks
     inputs.dir(builtinDir)
-    inputs.file('tools/oggpack.py')
+    inputs.file(rootProject.file('tools/oggpack.py'))
     outputs.dir(packSoundDir)
-    commandLine 'python3', '-I', file('tools/oggpack.py').absolutePath, builtinDir.get().asFile.absolutePath,
+    commandLine 'python3', '-I', rootProject.file('tools/oggpack.py').absolutePath, builtinDir.get().asFile.absolutePath,
             packSoundDir.get().asFile.absolutePath, '--packs', 'mineassault_packs'
 }
 def compressResourceSounds = tasks.register('compressResourceSounds', Exec) {
-    inputs.dir('src/main/resources')
-    inputs.file('tools/oggpack.py')
+    inputs.dir(rootProject.file('src/main/resources'))
+    inputs.file(rootProject.file('tools/oggpack.py'))
     outputs.dir(resSoundDir)
-    commandLine 'python3', '-I', file('tools/oggpack.py').absolutePath, file('src/main/resources').absolutePath,
+    commandLine 'python3', '-I', rootProject.file('tools/oggpack.py').absolutePath, rootProject.file('src/main/resources').absolutePath,
             resSoundDir.get().asFile.absolutePath
 }
 
@@ -347,13 +362,13 @@ tasks.named('jar', Jar).configure {
 def linkContentViews = tasks.register('linkContentViews') {
     group = 'mineassault'
     description = 'Links selected content/T1 and content/T2 pack sources into client, testing, and dev-run views.'
-    inputs.file('content/pack-policy.json').optional()
-    outputs.dir('content/client').optional()
-    outputs.dir('content/testing').optional()
+    inputs.file(rootProject.file('content/pack-policy.json')).optional()
+    outputs.dir(rootProject.file('content/client')).optional()
+    outputs.dir(rootProject.file('content/testing')).optional()
     outputs.upToDateWhen { false }
     doLast {
-        File content = file('content')
-        File policyFile = file('content/pack-policy.json')
+        File content = rootProject.file('content')
+        File policyFile = rootProject.file('content/pack-policy.json')
         Map policy = policyFile.isFile() ? new JsonSlurper().parse(policyFile) as Map : [:]
         Map packs = (policy.packs ?: [:]) as Map
         Map views = (policy.views ?: [:]) as Map
@@ -418,7 +433,7 @@ def linkContentViews = tasks.register('linkContentViews') {
         }
         // Synthetic fixtures remain test-only and are linked into the same test view.
         File testing = new File(content, 'testing')
-        file('src/test/packs').eachDir { fixture -> link(testing, fixture.name, fixture) }
+        rootProject.file('src/test/packs').eachDir { fixture -> link(testing, fixture.name, fixture) }
         def linkRun = { File runPackDir, File view ->
             runPackDir.parentFile.mkdirs()
             if (java.nio.file.Files.isSymbolicLink(runPackDir.toPath())) {
@@ -437,9 +452,9 @@ def linkContentViews = tasks.register('linkContentViews') {
                     .relativize(view.toPath().toAbsolutePath().normalize())
             java.nio.file.Files.createSymbolicLink(runPackDir.toPath(), relative)
         }
-        linkRun(file('run/client/mineassault/packs'), new File(content, 'client'))
-        linkRun(file('run/server/mineassault/packs'), new File(content, 'client'))
-        linkRun(file('run/gametest/mineassault/packs'), testing)
+        linkRun(rootProject.file('run/client/mineassault/packs'), new File(content, 'client'))
+        linkRun(rootProject.file('run/server/mineassault/packs'), new File(content, 'client'))
+        linkRun(rootProject.file('run/gametest/mineassault/packs'), testing)
         logger.lifecycle("content views linked from ${packs.size()} tier entries; no conversion or pack copy performed")
     }
 }
@@ -458,7 +473,7 @@ tasks.register('prepareDedicatedServer') {
     group = 'mineassault'
     description = 'Accepts the EULA and forces offline mode for the dev dedicated server.'
     doLast {
-        File runDir = file('run/server')
+        File runDir = rootProject.file('run/server')
         runDir.mkdirs()
         new File(runDir, 'eula.txt').text = 'eula=true\n'
         File props = new File(runDir, 'server.properties')
@@ -479,12 +494,14 @@ tasks.withType(ProcessResources).configureEach {
             neo_version_range      : neo_version_range,
             loader_version_range   : loader_version_range,
             wflib_version_range    : wflib_version_range,
+            mixin_compat_level     : mixin_compat_level,
+            pack_format            : pack_format,
             gemrender_version_range: gemrender_version_range,
             mod_id                 : mod_id, mod_name: mod_name, mod_license: mod_license,
             mod_version            : mod_version, mod_authors: mod_authors, mod_description: mod_description,
     ]
     inputs.properties replaceProperties
-    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta', 'mineassault.mixins.json']) {
         expand replaceProperties + [project: project]
     }
 }
@@ -497,7 +514,7 @@ tasks.withType(JavaCompile).configureEach {
 // anomaly X-Ray assets) jar-in-jar. Nested WFLib => its systems default off, requirements turn on only what this mod
 // needs (WFSystems). A WFLib jar in mods/ at a higher version wins and runs full. Published with the jar (`standalone` classifier).
 configurations { wflibSlim { transitive = false } }
-dependencies { wflibSlim "com.wf.wflib:wflib:${wflib_version}-SNAPSHOT:slim" }
+dependencies { wflibSlim "com.wf.wflib:wflib-${loader}-${minecraft_version}:${wflib_version}-SNAPSHOT:slim" }
 def standaloneMeta = layout.buildDirectory.file('generated/standalone/metadata.json')
 def standaloneMetaTask = tasks.register('standaloneMetadata') {
     def jarFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
@@ -510,7 +527,7 @@ def standaloneMetaTask = tasks.register('standaloneMetadata') {
         def entry = zip.getEntry('META-INF/jarjar/metadata.json')
         def meta = entry == null ? [jars: []] : zip.getInputStream(entry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
         zip.close()
-        meta.jars << [identifier: [group: 'com.wf.wflib', artifact: 'wflib'],
+        meta.jars << [identifier: [group: 'com.wf.wflib', artifact: "wflib-${loader}-${minecraft_version}".toString()],
                       version: [range: "[${wflib_version}-SNAPSHOT,2)".toString(), artifactVersion: "${wflib_version}-SNAPSHOT".toString()],
                       path: "META-INF/jarjar/${configurations.wflibSlim.singleFile.name}".toString(), isObfuscated: false]
         standaloneMeta.get().asFile.parentFile.mkdirs()
@@ -573,19 +590,22 @@ publishing {
 
 tasks.named('test', Test).configure {
     useJUnitPlatform()
+    workingDir = repoRoot
+    systemProperty 'mineassault.boundaryReportDir', layout.buildDirectory.dir('platform-boundary').get().asFile.path
+    systemProperty 'mineassault.repoRoot', repoRoot.absolutePath
     maxHeapSize = '2g' // default 512m: executor OOM over the full suite
-    systemProperty 'mineassault.testPacks', file('src/test/packs').absolutePath
-    systemProperty 'mineassault.architectureDoc', file('docs/internal/ARCHITECTURE.md').absolutePath
-    systemProperty 'mineassault.contentPacks', file('content/packs').absolutePath
+    systemProperty 'mineassault.testPacks', rootProject.file('src/test/packs').absolutePath
+    systemProperty 'mineassault.architectureDoc', rootProject.file('docs/internal/ARCHITECTURE.md').absolutePath
+    systemProperty 'mineassault.contentPacks', rootProject.file('content/packs').absolutePath
     systemProperty 'mineassault.bench.blend', project.findProperty('blendBench') ?: ''
-    systemProperty 'mineassault.bench.out', file('build/blend-bench.md').absolutePath
+    systemProperty 'mineassault.bench.out', rootProject.file('build/blend-bench.md').absolutePath
     systemProperty 'mineassault.bench.jar', project.findProperty('benchJar') ?: ''
     systemProperty 'mineassault.motionTrace', project.findProperty('motionTrace') ?: ''
-    systemProperty 'mineassault.armGate', file('src/test/arm-gate.json').absolutePath
+    systemProperty 'mineassault.armGate', rootProject.file('src/test/arm-gate.json').absolutePath
     systemProperty 'mineassault.armGateUpdate', project.hasProperty('armGateUpdate') ? (project.property('armGateUpdate') ?: 'all') : ''
-    inputs.dir('content/packs').withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootProject.file('content/packs')).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty 'mineassault.checkPacks', project.findProperty('checkPacks') ?: ''
-    systemProperty 'mineassault.checkPacksOut', project.findProperty('checkPacksOut') ?: file('build/pack-check.txt').absolutePath
+    systemProperty 'mineassault.checkPacksOut', project.findProperty('checkPacksOut') ?: rootProject.file('build/pack-check.txt').absolutePath
     systemProperty 'mineassault.checkClips', project.findProperty('checkClips') ?: ''
     // file-driven runs read packs / requests Gradle does not track => same property value != same result
     outputs.upToDateWhen { !['motionTrace', 'checkPacks', 'checkClips', 'armGateUpdate'].any { project.hasProperty(it) } }
@@ -606,6 +626,8 @@ tasks.named('runGameTestServer').configure { mustRunAfter 'test' }
 idea {
     module {
         // Worlds/logs + pack dumps, ~7 GB => IDE heap exhaustion while indexing.
-        excludeDirs += projectDir.listFiles().findAll { it.directory && it.name.startsWith('run') } + file('content/incoming')
+        excludeDirs += repoRoot.listFiles().findAll { it.directory && it.name.startsWith('run') } + rootProject.file('content/incoming')
     }
 }
+
+apply from: "${repoRoot}/gradle/platform-boundary.gradle"

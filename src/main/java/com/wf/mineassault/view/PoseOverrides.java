@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.TreeMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Client hip offset overrides by gun id, {@code config/mineassault/pose_overrides.json}, pack {@code pose} schema
@@ -89,7 +90,7 @@ public final class PoseOverrides {
     /** Entries of {@code root} into {@code out}; malformed entries skipped + warned. */
     static void parse(JsonObject root, Map<ResourceLocation, Entry> out) {
         for (var en : root.entrySet()) {
-            ResourceLocation id = ResourceLocation.tryParse(en.getKey());
+            ResourceLocation id = Ids.tryParse(en.getKey());
             try {
                 if (id == null) {
                     throw new IllegalArgumentException("bad gun id");

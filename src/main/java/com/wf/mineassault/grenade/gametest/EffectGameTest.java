@@ -8,7 +8,6 @@ import com.wf.wflib.round.api.Rounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.block.Blocks;
@@ -19,6 +18,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Pack round {@code effects}: one test round per WFLib built-in ({@code matest:fx_*}), fired down from above. */
 @PrefixGameTestTemplate(false)
@@ -91,7 +91,7 @@ public final class EffectGameTest {
     }
 
     private static KineticPreset preset(String id) {
-        KineticPreset p = KineticPresets.get(ResourceLocation.parse(id));
+        KineticPreset p = KineticPresets.get(Ids.parse(id));
         if (p == null) {
             throw new IllegalStateException(id + ": test packs not staged");
         }

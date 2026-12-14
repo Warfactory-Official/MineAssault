@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,7 +32,7 @@ class DefParserTest {
     void opticChannelsKeepGameplaySettingsInDefinitionData() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        AttachmentDef optic = DefParser.attachment(ResourceLocation.parse("test:optic"), JsonParser.parseString("""
+        AttachmentDef optic = DefParser.attachment(Ids.parse("test:optic"), JsonParser.parseString("""
                 {"slot":"sight","sight":{"zoom":[4],"zeros":[100,300],"channels":[
                   {"id":"main","zoom":[6.5,1.35],"pip":true},
                   {"id":"side","zoom":[1],"pip":false,
@@ -53,7 +54,7 @@ class DefParserTest {
     void attachmentMassPropertiesReadSiCenterAndPrincipalMoments() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        AttachmentDef optic = DefParser.attachment(ResourceLocation.parse("test:scope"), JsonParser.parseString("""
+        AttachmentDef optic = DefParser.attachment(Ids.parse("test:scope"), JsonParser.parseString("""
                 {"slot":"sight","massKg":0.65,"centerOfMass":[0,0.03,-0.04],
                  "inertia":[0.018,0.021,0.006]}
                 """), sink);
@@ -68,13 +69,13 @@ class DefParserTest {
     void massPropertiesMustIncludeCenterAndInertiaAndBePhysicallyPossible() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        DefParser.attachment(ResourceLocation.parse("test:bad_scope"), JsonParser.parseString("""
+        DefParser.attachment(Ids.parse("test:bad_scope"), JsonParser.parseString("""
                 {"slot":"sight","massKg":0.65,"inertia":[0.001,0.001,0.01]}
                 """), sink);
         assertTrue(errors.stream().anyMatch(error -> error.contains("centerOfMass and inertia")), errors.toString());
 
         errors.clear();
-        DefParser.attachment(ResourceLocation.parse("test:bad_tensor"), JsonParser.parseString("""
+        DefParser.attachment(Ids.parse("test:bad_tensor"), JsonParser.parseString("""
                 {"slot":"sight","massKg":0.65,"centerOfMass":[0,0,0],"inertia":[0.001,0.001,0.01]}
                 """), sink);
         assertTrue(errors.stream().anyMatch(error -> error.contains("triangle inequalities")), errors.toString());
@@ -90,15 +91,15 @@ class DefParserTest {
                  "recoil":{"mechanism":"direct_gas"},
                  "ads":{"time":0.2},"massKg":4%s}
                 """;
-        var plain = DefParser.gun(ResourceLocation.parse("test:b"), JsonParser.parseString(gun.formatted("")), sink);
+        var plain = DefParser.gun(Ids.parse("test:b"), JsonParser.parseString(gun.formatted("")), sink);
         assertEquals(BarrelSpec.DEFAULT, plain.def().barrel());
-        var qc = DefParser.gun(ResourceLocation.parse("test:b"), JsonParser.parseString(
+        var qc = DefParser.gun(Ids.parse("test:b"), JsonParser.parseString(
                 gun.formatted(",\"barrel\":{\"type\":\"test:mg\",\"perShot\":5,\"swap\":{\"coop\":1}}")), sink);
         assertTrue(errors.isEmpty(), errors.toString());
         assertEquals(5, qc.def().barrel().perShot());
         assertEquals(1, qc.def().barrel().swap().coop());
         assertTrue(qc.def().barrel().quickChange());
-        DefParser.gun(ResourceLocation.parse("test:b"), JsonParser.parseString(
+        DefParser.gun(Ids.parse("test:b"), JsonParser.parseString(
                 gun.formatted(",\"barrel\":{\"max\":5}")), sink);
         assertTrue(errors.stream().anyMatch(e -> e.startsWith("barrel")), errors.toString());
     }
@@ -113,7 +114,7 @@ class DefParserTest {
                  "recoil":{"mechanism":"direct_gas"},
                  "ads":{"time":0.2},"massKg":4%s}
                 """;
-        var g = DefParser.gun(ResourceLocation.parse("test:m"), JsonParser.parseString(gun.formatted(
+        var g = DefParser.gun(Ids.parse("test:m"), JsonParser.parseString(gun.formatted(
                 ",\"maintenance\":{\"class\":\"rifle_blowback\",\"wear\":0.5,\"swimRate\":0,\"modularBarrel\":true,"
                         + "\"parts\":{\"spring\":{\"dp\":20,\"curve\":{\"ok\":0.5}}}}")), sink);
         assertTrue(errors.isEmpty(), errors.toString());
@@ -129,26 +130,26 @@ class DefParserTest {
         assertEquals(GunClass.RIFLE_BLOWBACK.roles, r.parts().keySet());
         assertEquals(20, r.parts().get(PartRole.SPRING).dp());
         assertEquals(Maintenance.RAIN, r.rainRate());
-        DefParser.gun(ResourceLocation.parse("test:m"), JsonParser.parseString(gun.formatted(
+        DefParser.gun(Ids.parse("test:m"), JsonParser.parseString(gun.formatted(
                 ",\"maintenance\":{\"parts\":{\"receiver\":{}}}")), sink);
         assertTrue(errors.stream().anyMatch(e -> e.startsWith("maintenance.parts")), errors.toString());
         errors.clear();
-        FamilyDef f = DefParser.family(ResourceLocation.parse("test:f"), JsonParser.parseString(
+        FamilyDef f = DefParser.family(Ids.parse("test:f"), JsonParser.parseString(
                 "{\"name\":\"F\",\"members\":[\"test:a\",\"test:b\"],\"maintenance\":{\"wear\":0.1}}"), sink);
         assertTrue(errors.isEmpty(), errors.toString());
-        assertEquals(List.of(ResourceLocation.parse("test:a"), ResourceLocation.parse("test:b")), f.members());
+        assertEquals(List.of(Ids.parse("test:a"), Ids.parse("test:b")), f.members());
         assertEquals(0.1F, f.maintenance().wear());
-        DefParser.family(ResourceLocation.parse("test:f"), JsonParser.parseString("{\"name\":\"F\",\"members\":[]}"), sink);
+        DefParser.family(Ids.parse("test:f"), JsonParser.parseString("{\"name\":\"F\",\"members\":[]}"), sink);
         assertFalse(errors.isEmpty(), "empty members");
         errors.clear();
-        AttachmentDef can = DefParser.attachment(ResourceLocation.parse("test:can"), JsonParser.parseString(
+        AttachmentDef can = DefParser.attachment(Ids.parse("test:can"), JsonParser.parseString(
                 "{\"slot\":\"barrel\",\"suppressor\":true,\"durability\":{\"dp\":400}}"), sink);
         assertTrue(errors.isEmpty(), errors.toString());
         assertEquals(new AttachmentDef.Durability(400, AttachmentDef.Durability.SUPPRESSOR.wear()), can.durability());
-        AttachmentDef plain = DefParser.attachment(ResourceLocation.parse("test:can2"), JsonParser.parseString(
+        AttachmentDef plain = DefParser.attachment(Ids.parse("test:can2"), JsonParser.parseString(
                 "{\"slot\":\"barrel\",\"suppressor\":true}"), sink);
         assertEquals(AttachmentDef.Durability.SUPPRESSOR, plain.durability());
-        DefParser.attachment(ResourceLocation.parse("test:grip"), JsonParser.parseString(
+        DefParser.attachment(Ids.parse("test:grip"), JsonParser.parseString(
                 "{\"slot\":\"grip\",\"durability\":{}}"), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("durability without suppressor")), errors.toString());
     }
@@ -165,11 +166,11 @@ class DefParserTest {
                  "animations":{"reloadTactical":[{"clip":"r","start":0,"end":1},{"clip":"r","start":1,"end":2,"speed":2}]},
                  "commit":%s}
                 """;
-        var parsed = DefParser.gun(ResourceLocation.parse("test:c"), JsonParser.parseString(
+        var parsed = DefParser.gun(Ids.parse("test:c"), JsonParser.parseString(
                 gun.formatted("{\"reloadTactical\":1.4}")), sink);
         assertTrue(errors.isEmpty(), errors.toString());
         assertEquals(1.4F, parsed.def().commits().get(GunAction.RELOAD_TACTICAL));
-        DefParser.gun(ResourceLocation.parse("test:c"), JsonParser.parseString(
+        DefParser.gun(Ids.parse("test:c"), JsonParser.parseString(
                 gun.formatted("{\"reloadTactical\":1.6,\"unload\":0.2}")), sink);
         assertTrue(errors.stream().anyMatch(e -> e.startsWith("commit.reloadTactical: past")), errors.toString());
         assertTrue(errors.stream().anyMatch(e -> e.startsWith("commit.unload: only")), errors.toString());
@@ -179,7 +180,7 @@ class DefParserTest {
     void persistentAnimationLayerParsesEnterLoopExitAndActivation() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        var parsed = DefParser.gun(ResourceLocation.parse("test:rotary"), JsonParser.parseString("""
+        var parsed = DefParser.gun(Ids.parse("test:rotary"), JsonParser.parseString("""
                 {"feed":{"internal":{"capacity":1,"calibres":["test:round"]}},
                  "fireModes":["auto"],"rpm":700,
                  "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
@@ -206,7 +207,7 @@ class DefParserTest {
     void mechanicalOperationsAreExplicitUniqueCapabilities() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        var parsed = DefParser.gun(ResourceLocation.parse("test:pump"), JsonParser.parseString("""
+        var parsed = DefParser.gun(Ids.parse("test:pump"), JsonParser.parseString("""
                 {"feed":{"internal":{"capacity":4,"calibres":["test:round"],"perRound":false}},
                  "fireModes":["semi"],"rpm":60,
                  "spread":{"stand":0,"kneel":0,"prone":0,"move":0,"ads":0},
@@ -217,10 +218,10 @@ class DefParserTest {
 
         assertTrue(errors.isEmpty(), errors.toString());
         assertEquals(List.of(GunOperation.PUMP, GunOperation.CHARGING_HANDLE), parsed.def().operations());
-        assertEquals(ResourceLocation.parse("mwwarzone:ak"), parsed.def().animationFamily());
+        assertEquals(Ids.parse("mwwarzone:ak"), parsed.def().animationFamily());
 
         errors.clear();
-        DefParser.gun(ResourceLocation.parse("test:duplicate"), JsonParser.parseString("""
+        DefParser.gun(Ids.parse("test:duplicate"), JsonParser.parseString("""
                 {"feed":{"internal":{"capacity":4,"calibres":["test:round"],"perRound":false}},
                  "fireModes":["semi"],"rpm":60,
                  "spread":{"stand":0,"kneel":0,"prone":0,"move":0,"ads":0},
@@ -234,7 +235,7 @@ class DefParserTest {
     void reusableMotionDescriptorReferencesExternalClipWindow() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        var motion = DefParser.motion(ResourceLocation.parse("mwwarzone:motions/ak_inspect"),
+        var motion = DefParser.motion(Ids.parse("mwwarzone:motions/ak_inspect"),
                 JsonParser.parseString("""
                         {"family":"mwwarzone:ak","action":"inspect",
                          "model":"mwwarzone:models/warzone0.1/motions/ak_inspect.glb",
@@ -242,7 +243,7 @@ class DefParserTest {
                         """), sink);
 
         assertTrue(errors.isEmpty(), errors.toString());
-        assertEquals(ResourceLocation.parse("mwwarzone:ak"), motion.family());
+        assertEquals(Ids.parse("mwwarzone:ak"), motion.family());
         assertEquals(GunAction.INSPECT, motion.action());
         assertEquals(6.416663F, motion.end(), 1e-6F);
         assertEquals(5.347219F, motion.duration(), 1e-4F);
@@ -253,10 +254,10 @@ class DefParserTest {
     void grenadeFuseTakesSecondsOrTicksAndWeightSetsTheThrow() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        GrenadeDef seconds = DefParser.grenade(ResourceLocation.parse("test:frag"), JsonParser.parseString("""
+        GrenadeDef seconds = DefParser.grenade(Ids.parse("test:frag"), JsonParser.parseString("""
                 {"weight":0.4,"warhead":"wflib:frag_grenade","fuse":"4.5s","sticky":true,"bounce":0.4}
                 """), sink);
-        GrenadeDef ticks = DefParser.grenade(ResourceLocation.parse("test:impact"), JsonParser.parseString("""
+        GrenadeDef ticks = DefParser.grenade(Ids.parse("test:impact"), JsonParser.parseString("""
                 {"weight":0.9,"warhead":"wflib:thermite","fuse":"60t","impactDetonation":true}
                 """), sink);
 
@@ -275,7 +276,7 @@ class DefParserTest {
     void grenadeFuseNeedsAUnitAndUnknownFieldsFail() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        DefParser.grenade(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+        DefParser.grenade(Ids.parse("test:bad"), JsonParser.parseString("""
                 {"weight":0.4,"warhead":"wflib:frag_grenade","fuse":4,"pull":"hard"}
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("fuse") && e.contains("duration")), errors.toString());
@@ -286,7 +287,7 @@ class DefParserTest {
     void armorRowsBecomeTheWflibSpec() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:helmet"), JsonParser.parseString("""
+        ArmorDef a = DefParser.armor(Ids.parse("test:helmet"), JsonParser.parseString("""
                 {"slot":"head","model":"test:models/helmet.gltf","durability":350,"nvgMount":true,"wornFloor":0.25,
                  "protection":{"kinetic":{"dt":6,"dr":0.25,"hardness":5},"blast":{"dr":0.2}},
                  "inserts":{"slots":1,"accepts":["kinetic"]}}
@@ -307,7 +308,7 @@ class DefParserTest {
     @Test
     void insertParsesWithRatingAndCappedBlunt() {
         var errors = new ArrayList<String>();
-        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:plate"), JsonParser.parseString("""
+        ArmorDef a = DefParser.armor(Ids.parse("test:plate"), JsonParser.parseString("""
                 {"slot":"insert","durability":40,"weight":3.9,
                  "protection":{"kinetic":{"dt":25,"dr":0.2,"blunt":0.1,"rating":8.2}}}
                 """), (path, message) -> errors.add(path + ": " + message));
@@ -316,7 +317,7 @@ class DefParserTest {
         assertEquals(3.9, a.massKg(), 1e-6);
         assertEquals(8.2, a.spec().row(ProtectionType.KINETIC).rating(), 1e-6);
 
-        DefParser.armor(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:bad"), JsonParser.parseString("""
                 {"slot":"insert","durability":40,"nvgMount":true,"protection":{"kinetic":{"blunt":0.5}}}
                 """), (path, message) -> errors.add(path + ": " + message));
         assertTrue(errors.stream().anyMatch(e -> e.contains("blunt")), errors.toString());
@@ -326,7 +327,7 @@ class DefParserTest {
     @Test
     void coreFactorsParseAndRangeChecked() {
         var errors = new ArrayList<String>();
-        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:plate"), JsonParser.parseString("""
+        ArmorDef a = DefParser.armor(Ids.parse("test:plate"), JsonParser.parseString("""
                 {"slot":"insert","durability":40,
                  "protection":{"kinetic":{"dt":25,"rating":8,"cores":{"hard":0.75,"tungsten":0.6}}}}
                 """), (path, message) -> errors.add(path + ": " + message));
@@ -336,7 +337,7 @@ class DefParserTest {
         assertEquals(0.75, cores.hard(), 1e-6);
         assertEquals(0.6, cores.tungsten(), 1e-6);
 
-        DefParser.armor(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:bad"), JsonParser.parseString("""
                 {"slot":"insert","durability":40,"protection":{"kinetic":{"cores":{"hard":2.5}}}}
                 """), (path, message) -> errors.add(path + ": " + message));
         assertTrue(errors.stream().anyMatch(e -> e.contains("hard")), errors.toString());
@@ -345,7 +346,7 @@ class DefParserTest {
     @Test
     void selfDressOptsOut() {
         var errors = new ArrayList<String>();
-        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:rig"), JsonParser.parseString("""
+        ArmorDef a = DefParser.armor(Ids.parse("test:rig"), JsonParser.parseString("""
                 {"slot":"chest","model":"test:models/rig.gltf","durability":10,"selfDress":false}
                 """), (path, message) -> errors.add(path + ": " + message));
         assertTrue(errors.isEmpty(), errors.toString());
@@ -355,13 +356,13 @@ class DefParserTest {
     @Test
     void armorSoundsParse() {
         var errors = new ArrayList<String>();
-        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:rig"), JsonParser.parseString("""
+        ArmorDef a = DefParser.armor(Ids.parse("test:rig"), JsonParser.parseString("""
                 {"slot":"feet","model":"test:models/rig.gltf","durability":10,
                  "sounds":{"walk":{"event":"test:step","volume":0.5},"hitAbsorbed":{"event":"test:clang"},"bogus":{"event":"test:x"}}}
                 """), (path, message) -> errors.add(path + ": " + message));
         assertEquals(1, errors.size(), errors.toString());
         assertEquals(0.5F, a.sounds().get(ArmorSounds.Cue.WALK).volume());
-        assertEquals(ResourceLocation.parse("test:clang"), a.sounds().get(ArmorSounds.Cue.HIT_ABSORBED).event());
+        assertEquals(Ids.parse("test:clang"), a.sounds().get(ArmorSounds.Cue.HIT_ABSORBED).event());
         assertNull(a.sounds().get(ArmorSounds.Cue.JUMP));
     }
 
@@ -369,13 +370,13 @@ class DefParserTest {
     void suitOccupiesOtherSlotsOnly() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        ArmorDef suit = DefParser.armor(ResourceLocation.parse("test:ghillie"), JsonParser.parseString("""
+        ArmorDef suit = DefParser.armor(Ids.parse("test:ghillie"), JsonParser.parseString("""
                 {"slot":"chest","model":"test:models/ghillie.gltf","durability":10,"occupies":["head","legs"]}
                 """), sink);
         assertTrue(errors.isEmpty(), errors.toString());
         assertEquals(Set.of(ArmorDef.ArmorSlot.HEAD, ArmorDef.ArmorSlot.LEGS), suit.occupies());
 
-        DefParser.armor(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:bad"), JsonParser.parseString("""
                 {"slot":"chest","model":"test:models/ghillie.gltf","durability":10,"occupies":["chest","hands"]}
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("own slot chest")), errors.toString());
@@ -386,7 +387,7 @@ class DefParserTest {
     void armorRejectsUnknownTypesOutOfRangeDrAndOffHeadMounts() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        DefParser.armor(ResourceLocation.parse("test:vest"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:vest"), JsonParser.parseString("""
                 {"slot":"chest","model":"test:models/vest.gltf","durability":10,"nvgMount":true,
                  "protection":{"plasma":{"dr":0.1},"kinetic":{"dr":1.0}}}
                 """), sink);
@@ -399,7 +400,7 @@ class DefParserTest {
     void armorFrameworkKeysParse() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:suit_helmet"), JsonParser.parseString("""
+        ArmorDef a = DefParser.armor(Ids.parse("test:suit_helmet"), JsonParser.parseString("""
                 {"slot":"head","model":"test:models/h.gltf","durability":10,"exposureCap":1.0,"unbreakable":true,
                  "nvg":"wflib:nvg_pvs14","protection":{"radiation":{"dr":1.0},"kinetic":{"dr":0.5}},
                  "attributes":[{"attribute":"minecraft:generic.step_height","amount":0.5},
@@ -411,7 +412,7 @@ class DefParserTest {
         assertEquals(List.of(), errors);
         assertEquals(1.0, a.spec().exposureCap(), 1e-9);
         assertTrue(a.spec().unbreakable());
-        assertEquals(ResourceLocation.parse("wflib:nvg_pvs14"), a.nvg());
+        assertEquals(Ids.parse("wflib:nvg_pvs14"), a.nvg());
         assertEquals(2, a.attributes().size());
         assertEquals(net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
                 a.attributes().get(1).operation());
@@ -425,14 +426,14 @@ class DefParserTest {
     void moduleSlotsParseOnWornPiecesOnly() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        ArmorDef a = DefParser.armor(ResourceLocation.parse("test:suit"), JsonParser.parseString("""
+        ArmorDef a = DefParser.armor(Ids.parse("test:suit"), JsonParser.parseString("""
                 {"slot":"chest","model":"test:models/v.gltf","durability":10,
                  "modules":{"slots":[{"kind":"wflib:artifact","count":3},{"kind":"test:servo"}]}}
                 """), sink);
         assertEquals(List.of(), errors);
         assertEquals(2, a.modules().size());
         assertEquals(3, a.modules().get(0).count());
-        DefParser.armor(ResourceLocation.parse("test:plate"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:plate"), JsonParser.parseString("""
                 {"slot":"insert","durability":10,"modules":{"slots":[{"kind":"test:servo","count":19}]}}
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("insert takes no module slots")), errors.toString());
@@ -442,7 +443,7 @@ class DefParserTest {
     @Test
     void durabilityOverflowingConditionRejected() {
         var errors = new ArrayList<String>();
-        DefParser.armor(ResourceLocation.parse("test:euph"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:euph"), JsonParser.parseString("""
                 {"slot":"chest","model":"test:models/v.gltf","durability":240000000}
                 """), (path, message) -> errors.add(path + ": " + message));
         assertTrue(errors.stream().anyMatch(e -> e.startsWith("durability")), errors.toString());
@@ -451,7 +452,7 @@ class DefParserTest {
     @Test
     void exposureCapAdmitsItsOwnFloatValue() {
         Sink sink = (path, message) -> fail(path + ": " + message);
-        DefParser.armor(ResourceLocation.parse("test:fau"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:fau"), JsonParser.parseString("""
                 {"slot":"chest","model":"test:models/v.gltf","durability":10,"exposureCap":0.99,
                  "protection":{"chemical":{"dr":0.99},"kinetic":{"dr":0.95}}}
                 """), sink);
@@ -461,7 +462,7 @@ class DefParserTest {
     void armorFrameworkKeysRejectMisuse() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        DefParser.armor(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:bad"), JsonParser.parseString("""
                 {"slot":"chest","model":"test:models/v.gltf","durability":10,"nvg":"wflib:nvg_pvs14",
                  "protection":{"chemical":{"dr":0.99}},
                  "attributes":[{"attribute":"minecraft:generic.armor","amount":1,"operation":"times"}],
@@ -483,14 +484,14 @@ class DefParserTest {
                 """;
         Map<ResourceLocation, ArmorDef> armor = new java.util.LinkedHashMap<>();
         for (String slot : List.of("head", "chest", "legs")) {
-            ResourceLocation id = ResourceLocation.parse("test:" + slot);
+            ResourceLocation id = Ids.parse("test:" + slot);
             armor.put(id, DefParser.armor(id, JsonParser.parseString(member.formatted(slot,
                     slot.equals("chest") ? ",\"pieces\":4,\"effects\":[{\"effect\":\"minecraft:speed\"}]" : "")), sink));
         }
         var problems = new ArrayList<String>();
         ArmorFeatures.checkSets(armor, problems);
         assertTrue(problems.stream().anyMatch(p -> p.contains("pieces 4 above its 3 members")), problems.toString());
-        ResourceLocation feet = ResourceLocation.parse("test:feet");
+        ResourceLocation feet = Ids.parse("test:feet");
         armor.put(feet, DefParser.armor(feet, JsonParser.parseString(member.formatted("feet",
                 ",\"pieces\":2,\"effects\":[{\"effect\":\"minecraft:speed\"}]")), sink));
         problems.clear();
@@ -502,7 +503,7 @@ class DefParserTest {
     void backpackReadsLimitsAndRejectsOversizeAndOverweightShares() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        var b = DefParser.backpack(ResourceLocation.parse("test:pack"), JsonParser.parseString("""
+        var b = DefParser.backpack(Ids.parse("test:pack"), JsonParser.parseString("""
                 {"model":"test:models/pack.gltf","slots":20,"massKg":2.2,"maxLoadKg":30,"contentWeight":0.8,
                  "maxWeapons":1}
                 """), sink);
@@ -510,10 +511,10 @@ class DefParserTest {
         assertEquals(20, b.slots());
         assertEquals(1, b.maxWeapons());
         assertEquals(0.8, b.contentWeight(), 1e-6);
-        assertEquals(-1, DefParser.backpack(ResourceLocation.parse("test:p2"), JsonParser.parseString("""
+        assertEquals(-1, DefParser.backpack(Ids.parse("test:p2"), JsonParser.parseString("""
                 {"model":"test:models/pack.gltf","slots":4}
                 """), sink).maxWeapons());
-        DefParser.backpack(ResourceLocation.parse("test:p3"), JsonParser.parseString("""
+        DefParser.backpack(Ids.parse("test:p3"), JsonParser.parseString("""
                 {"model":"test:models/pack.gltf","slots":65,"contentWeight":1.5}
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("slots 65 > 64")), errors.toString());
@@ -524,7 +525,7 @@ class DefParserTest {
     void carrierReadsPouchesAndRefusesGarmentOnlyFields() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        var c = DefParser.armor(ResourceLocation.parse("test:vest"), JsonParser.parseString("""
+        var c = DefParser.armor(Ids.parse("test:vest"), JsonParser.parseString("""
                 {"slot":"carrier","model":"test:models/vest.gltf","durability":50,
                  "pouches":[{"count":2,"accepts":["#test:plates"],"armor":true},
                             {"count":3,"accepts":["test:mag","#c:foods"],"name":"test.pouch.mags"}]}
@@ -534,20 +535,20 @@ class DefParserTest {
         assertEquals(List.of("#test:plates"), c.pouches().get(0).accepts());
         assertTrue(c.pouches().get(0).armor());
         assertEquals("test.pouch.mags", c.pouches().get(1).name());
-        DefParser.armor(ResourceLocation.parse("test:v2"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:v2"), JsonParser.parseString("""
                 {"slot":"carrier","model":"test:models/vest.gltf","durability":50,"slots":1,
                  "inserts":{"slots":1},"pouches":[{"count":2,"accepts":["test:mag"]}]}
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("carrier takes no inserts")), errors.toString());
         assertTrue(errors.stream().anyMatch(e -> e.startsWith("slots")), errors.toString());
         errors.clear();
-        DefParser.armor(ResourceLocation.parse("test:chest"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:chest"), JsonParser.parseString("""
                 {"slot":"chest","model":"test:models/vest.gltf","durability":50,
                  "pouches":[{"count":1,"accepts":["test:mag"]}]}
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'pouches'")), errors.toString());
         errors.clear();
-        var b = DefParser.backpack(ResourceLocation.parse("test:pack"), JsonParser.parseString("""
+        var b = DefParser.backpack(Ids.parse("test:pack"), JsonParser.parseString("""
                 {"model":"test:models/pack.gltf","slots":6,"pouches":[{"count":2,"accepts":["test:mag"],"armor":true}]}
                 """), sink);
         assertEquals(6, b.slots());
@@ -558,7 +559,7 @@ class DefParserTest {
     void gearRulesBuiltInOrBlockedPerPieceKind() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        var a = DefParser.armor(ResourceLocation.parse("test:jacket"), JsonParser.parseString("""
+        var a = DefParser.armor(Ids.parse("test:jacket"), JsonParser.parseString("""
                 {"slot":"chest","model":"test:models/j.gltf","durability":50,
                  "gear":{"carrier":{"pouches":[{"count":2,"accepts":["#test:plates"],"armor":true}],"slots":3},
                          "backpack":"blocked"}}
@@ -566,17 +567,17 @@ class DefParserTest {
         assertEquals(List.of(), errors);
         assertEquals(3, a.gear().get(WornGear.CARRIER).slots());
         assertTrue(a.gear().get(WornGear.BACKPACK).blocked());
-        DefParser.armor(ResourceLocation.parse("test:rig"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:rig"), JsonParser.parseString("""
                 {"slot":"carrier","model":"test:models/j.gltf","durability":50,"gear":{"carrier":"blocked"}}
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'carrier'")), errors.toString());
         errors.clear();
-        var b = DefParser.backpack(ResourceLocation.parse("test:pack"), JsonParser.parseString("""
+        var b = DefParser.backpack(Ids.parse("test:pack"), JsonParser.parseString("""
                 {"model":"test:models/p.gltf","slots":8,"gear":{"carrier":{"slots":2}}}
                 """), sink);
         assertEquals(List.of(), errors);
         assertEquals(2, b.gear().get(WornGear.CARRIER).slots());
-        DefParser.backpack(ResourceLocation.parse("test:p2"), JsonParser.parseString("""
+        DefParser.backpack(Ids.parse("test:p2"), JsonParser.parseString("""
                 {"model":"test:models/p.gltf","slots":8,"gear":{"backpack":"blocked","carrier":"maybe"}}
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'backpack'")), errors.toString());
@@ -587,7 +588,7 @@ class DefParserTest {
     void maskSlotFilterPouchesAndBuiltInMask() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        var m = DefParser.armor(ResourceLocation.parse("test:gp5"), JsonParser.parseString("""
+        var m = DefParser.armor(Ids.parse("test:gp5"), JsonParser.parseString("""
                 {"slot":"mask","model":"test:models/m.gltf","durability":40,"weight":0.9,
                  "pouches":[{"count":1,"accepts":["#test:filters"]}],"gear":{"carrier":"blocked"}}
                 """), sink);
@@ -595,12 +596,12 @@ class DefParserTest {
         assertEquals(ArmorDef.ArmorSlot.MASK, m.slot());
         assertEquals(1, m.slots());
         assertTrue(m.gear().get(WornGear.CARRIER).blocked());
-        var h = DefParser.armor(ResourceLocation.parse("test:helm"), JsonParser.parseString("""
+        var h = DefParser.armor(Ids.parse("test:helm"), JsonParser.parseString("""
                 {"slot":"head","model":"test:models/h.gltf","durability":40,"gear":{"mask":{}}}
                 """), sink);
         assertEquals(List.of(), errors);
         assertEquals(0, h.gear().get(WornGear.MASK).slots());
-        DefParser.armor(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:bad"), JsonParser.parseString("""
                 {"slot":"mask","model":"test:models/m.gltf","durability":40,"slots":5,"nvgMount":true,
                  "pouches":[{"count":1,"accepts":["test:plate"],"armor":true}],"gear":{"mask":"blocked"}}
                 """), sink);
@@ -614,32 +615,32 @@ class DefParserTest {
     void overlayStagesByConditionHeadAndMaskOnly() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        var m = DefParser.armor(ResourceLocation.parse("test:gp5"), JsonParser.parseString("""
+        var m = DefParser.armor(Ids.parse("test:gp5"), JsonParser.parseString("""
                 {"slot":"mask","model":"test:models/m.gltf","durability":40,
                  "overlay":[{"texture":"test:textures/ov/cracked.png"},
                             {"texture":"test:textures/ov/clean.png","minCondition":0.5}]}
                 """), sink);
         assertEquals(List.of(), errors);
-        assertEquals(ResourceLocation.parse("test:textures/ov/clean.png"), m.overlay().at(1.0));
-        assertEquals(ResourceLocation.parse("test:textures/ov/clean.png"), m.overlay().at(0.5));
-        assertEquals(ResourceLocation.parse("test:textures/ov/cracked.png"), m.overlay().at(0.49));
-        var h = DefParser.armor(ResourceLocation.parse("test:helm"), JsonParser.parseString("""
+        assertEquals(Ids.parse("test:textures/ov/clean.png"), m.overlay().at(1.0));
+        assertEquals(Ids.parse("test:textures/ov/clean.png"), m.overlay().at(0.5));
+        assertEquals(Ids.parse("test:textures/ov/cracked.png"), m.overlay().at(0.49));
+        var h = DefParser.armor(Ids.parse("test:helm"), JsonParser.parseString("""
                 {"slot":"head","model":"test:models/h.gltf","durability":40,"overlay":"test:textures/ov/visor.png",
                  "gear":{"mask":"blocked"}}
                 """), sink);
         assertEquals(List.of(), errors);
-        assertEquals(ResourceLocation.parse("test:textures/ov/visor.png"), h.overlay().at(0));
-        var only = DefParser.armor(ResourceLocation.parse("test:helm2"), JsonParser.parseString("""
+        assertEquals(Ids.parse("test:textures/ov/visor.png"), h.overlay().at(0));
+        var only = DefParser.armor(Ids.parse("test:helm2"), JsonParser.parseString("""
                 {"slot":"head","model":"test:models/h.gltf","durability":40,
                  "overlay":[{"texture":"test:textures/ov/visor.png","minCondition":0.3}]}
                 """), sink);
         assertEquals(null, only.overlay().at(0.2));
-        DefParser.armor(ResourceLocation.parse("test:vest"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:vest"), JsonParser.parseString("""
                 {"slot":"chest","model":"test:models/v.gltf","durability":40,"overlay":"test:textures/ov/v.png"}
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("head / mask only")), errors.toString());
         errors.clear();
-        DefParser.armor(ResourceLocation.parse("test:dup"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:dup"), JsonParser.parseString("""
                 {"slot":"head","model":"test:models/h.gltf","durability":40,
                  "overlay":[{"texture":"test:textures/a.png"},{"texture":"test:textures/b.png"}]}
                 """), sink);
@@ -650,20 +651,20 @@ class DefParserTest {
     void filterRatingsPerThreatAndMaskFilterSlots() {
         var errors = new ArrayList<String>();
         Sink sink = (path, message) -> errors.add(path + ": " + message);
-        var f = DefParser.armor(ResourceLocation.parse("test:nbc"), JsonParser.parseString("""
+        var f = DefParser.armor(Ids.parse("test:nbc"), JsonParser.parseString("""
                 {"slot":"filter","durability":60,"rating":{"nerve":0.95,"particle":1,"pack:spores":0.5}}
                 """), sink);
         assertEquals(List.of(), errors);
-        assertEquals(0.95, f.rating().get(ResourceLocation.parse("wflib:nerve")));
-        assertEquals(0.5, f.rating().get(ResourceLocation.parse("pack:spores")));
-        var m = DefParser.armor(ResourceLocation.parse("test:m"), JsonParser.parseString("""
+        assertEquals(0.95, f.rating().get(Ids.parse("wflib:nerve")));
+        assertEquals(0.5, f.rating().get(Ids.parse("pack:spores")));
+        var m = DefParser.armor(Ids.parse("test:m"), JsonParser.parseString("""
                 {"slot":"mask","model":"test:models/m.gltf","durability":40,"filters":2,
                  "pouches":[{"count":1,"accepts":["minecraft:charcoal"]}]}
                 """), sink);
         assertEquals(List.of(), errors);
         assertEquals(3, m.slots());
         assertEquals(2, m.filters());
-        DefParser.armor(ResourceLocation.parse("test:bad"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:bad"), JsonParser.parseString("""
                 {"slot":"filter","durability":60,"rating":{"gas":1.5},"protection":{"kinetic":{"dr":0.1}},
                  "gear":{"mask":"blocked"}}
                 """), sink);
@@ -671,12 +672,12 @@ class DefParserTest {
         assertTrue(errors.stream().anyMatch(e -> e.contains("rating")), errors.toString());
         assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'gear'")), errors.toString());
         errors.clear();
-        DefParser.armor(ResourceLocation.parse("test:m2"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:m2"), JsonParser.parseString("""
                 {"slot":"mask","model":"test:models/m.gltf","durability":40,"filters":3,"slots":2}
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("slots: 2 below")), errors.toString());
         errors.clear();
-        DefParser.armor(ResourceLocation.parse("test:h"), JsonParser.parseString("""
+        DefParser.armor(Ids.parse("test:h"), JsonParser.parseString("""
                 {"slot":"head","model":"test:models/h.gltf","durability":40,"filters":1}
                 """), sink);
         assertTrue(errors.stream().anyMatch(e -> e.contains("unknown field 'filters'")), errors.toString());
@@ -685,7 +686,7 @@ class DefParserTest {
     @Test
     void weaponRefusesMagazineFeed() {
         var errors = new ArrayList<String>();
-        DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""
+        DefParser.attachment(Ids.parse("test:ub"), JsonParser.parseString("""
                 {"slot":"grip","weapon":{"feed":{"magazine":{"accepts":["test:mag"]}},"rpm":60,
                  "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
                  "recoil":{"mechanism":"manual"}}}
@@ -696,7 +697,7 @@ class DefParserTest {
     @Test
     void weaponReadsPumpZerosAndClips() {
         var errors = new ArrayList<String>();
-        var a = DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""
+        var a = DefParser.attachment(Ids.parse("test:ub"), JsonParser.parseString("""
                 {"slot":"grip","weapon":{"feed":{"internal":{"capacity":3,"calibres":["test:c"]}},"action":"manual",
                  "rpm":60,"spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
                  "recoil":{"mechanism":"manual"},
@@ -707,14 +708,14 @@ class DefParserTest {
         var w = a.weapon();
         assertEquals(GunDef.Action.MANUAL, w.action());
         assertEquals(List.of(50F, 100F), w.ads().zeros());
-        assertEquals(ResourceLocation.parse("test:r"), w.ads().ladder());
+        assertEquals(Ids.parse("test:r"), w.ads().ladder());
         assertEquals(8, ActionTimes.ticks(w, GunAction.CYCLE));
     }
 
     @Test
     void recoilReadsRestFactorsAndVisual() {
         var errors = new ArrayList<String>();
-        var a = DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""
+        var a = DefParser.attachment(Ids.parse("test:ub"), JsonParser.parseString("""
                 {"slot":"grip","weapon":{"feed":{"internal":{"capacity":3,"calibres":["test:c"]}},"rpm":60,
                  "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
                  "recoil":{"mechanism":"long_stroke","device":"slant_comp","brace":"shoulder","character":"test:ak",
@@ -732,7 +733,7 @@ class DefParserTest {
                 .omega(), 0.2F), r.visual().shake().kernel());
         assertEquals(0.1F, r.visual().roll().jitter());
         assertEquals(new GunDef.Physics(GunDef.Mechanism.LONG_STROKE, GunDef.Device.SLANT_COMP, GunDef.Brace.SHOULDER,
-                ResourceLocation.parse("test:ak"), 0.8F, 4, r.visual(), 0, 0), r.physics());
+                Ids.parse("test:ak"), 0.8F, 4, r.visual(), 0, 0), r.physics());
         assertEquals(GunDef.Recoil.UNLINKED, r.profile(), "built at link");
         assertEquals(new GunDef.Human(0.3F, 0.5F, 0.6F), r.human());
     }
@@ -740,7 +741,7 @@ class DefParserTest {
     @Test
     void recoilNeedsMechanismAndDropsCurves() {
         var errors = new ArrayList<String>();
-        DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""
+        DefParser.attachment(Ids.parse("test:ub"), JsonParser.parseString("""
                 {"slot":"grip","weapon":{"feed":{"internal":{"capacity":3,"calibres":["test:c"]}},"rpm":60,
                  "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
                  "recoil":{"pitch":[{"time":0,"value":[1,1]}],"device":"bayonet"}}}
@@ -753,7 +754,7 @@ class DefParserTest {
     @Test
     void recoilDefReadsUnitShapeAndDrift() {
         var errors = new ArrayList<String>();
-        var d = DefParser.recoilDef(ResourceLocation.parse("test:ak"), JsonParser.parseString("""
+        var d = DefParser.recoilDef(Ids.parse("test:ak"), JsonParser.parseString("""
                 {"shape":[[0,0],[0.05,2],[0.3,0]],"drift":[[0,0],[8,0.7],[4,0.2]]}
                 """), (path, message) -> errors.add(path + ": " + message));
         assertEquals(new RecoilProfile.CurveKey(0.05F, 2, 2), d.shape().get(1));
@@ -763,7 +764,7 @@ class DefParserTest {
     @Test
     void recoilVisualRefusesUndampedSpring() {
         var errors = new ArrayList<String>();
-        DefParser.attachment(ResourceLocation.parse("test:ub"), JsonParser.parseString("""
+        DefParser.attachment(Ids.parse("test:ub"), JsonParser.parseString("""
                 {"slot":"grip","weapon":{"feed":{"internal":{"capacity":3,"calibres":["test:c"]}},"rpm":60,
                  "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
                  "recoil":{"pitch":[{"time":0,"value":[1,1]}],"yaw":[{"time":0,"value":[0,0]}],

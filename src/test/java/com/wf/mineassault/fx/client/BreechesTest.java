@@ -4,15 +4,16 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class BreechesTest {
-    static final ResourceLocation A = ResourceLocation.parse("wflib:9x33r/ball");
-    static final ResourceLocation B = ResourceLocation.parse("wflib:9x33r/ap");
-    static final ResourceLocation C = ResourceLocation.parse("wflib:9x33r/c");
-    static final Breeches.Key GUN = new Breeches.Key(1, ResourceLocation.parse("x:revolver"), 7);
-    static final Breeches.Key TWIN = new Breeches.Key(1, ResourceLocation.parse("x:revolver"), 8);
+    static final ResourceLocation A = Ids.parse("wflib:9x33r/ball");
+    static final ResourceLocation B = Ids.parse("wflib:9x33r/ap");
+    static final ResourceLocation C = Ids.parse("wflib:9x33r/c");
+    static final Breeches.Key GUN = new Breeches.Key(1, Ids.parse("x:revolver"), 7);
+    static final Breeches.Key TWIN = new Breeches.Key(1, Ids.parse("x:revolver"), 8);
 
     @Test
     void cylinderDumpsItsOwnVariantsNewestFirstOnce() {
@@ -70,7 +71,7 @@ class BreechesTest {
     /** Takedown: the main hand already holds the next gun; the drawn one's serial still finds its case. */
     @Test
     void theDrawnGunsSerialFindsItsFiredCase() {
-        ResourceLocation weapon = ResourceLocation.parse("x:putaway"), ball = ResourceLocation.parse("x:ball");
+        ResourceLocation weapon = Ids.parse("x:putaway"), ball = Ids.parse("x:ball");
         MuzzleFx.BREECHES.shot(new Breeches.Key(5, weapon, 11), ball, false);
         assertEquals(ball, MuzzleFx.fired(5, weapon, 11, 0));
         assertNull(MuzzleFx.fired(5, weapon, 12, 0), "an identical gun taken out");

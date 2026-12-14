@@ -12,7 +12,6 @@ import com.wf.wflib.magazine.api.MagContents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -23,17 +22,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 public class FitTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
-    static final GunDef CARBINE = C.guns().get(ResourceLocation.parse("matestg:carbine"));
+    static final GunDef CARBINE = C.guns().get(Ids.parse("matestg:carbine"));
     static final Map<String, Holder<Item>> ITEMS = new HashMap<>();
 
     static AttachmentDef def(String id) {
-        return C.attachments().get(ResourceLocation.parse("matest:" + id));
+        return C.attachments().get(Ids.parse("matest:" + id));
     }
 
     /** Items outside the frozen registry: JUnit has no RegisterEvent. */
@@ -105,7 +105,7 @@ public class FitTest {
     /** Rail 200 mm, eye -50 mm; long optic base [at, at + 60), body 70 mm behind its origin. */
     @Test
     void baseSpanAndFaceLimit() {
-        GunDef gun = C.guns().get(ResourceLocation.parse("matestg:railgun"));
+        GunDef gun = C.guns().get(Ids.parse("matestg:railgun"));
         List<Slot> sight = List.of(Slot.SIGHT);
         AttachmentDef optic = def("long_optic");
         assertEquals(Fit.Refusal.RAIL_RANGE, Fit.check(gun, Map.of(), sight, optic, -1, false), "base before start");
@@ -134,7 +134,7 @@ public class FitTest {
         List<Slot> sight = List.of(Slot.SIGHT);
         assertEquals(Fit.Refusal.RAIL_FACE, Fit.check(range, Map.of(), sight, optic, first - 1, false));
         assertNull(Fit.check(range, Map.of(), sight, optic, first, false));
-        assertEquals(-50, C.guns().get(ResourceLocation.parse("matestg:railgun")).railEyeMm("top"), 1e-3F,
+        assertEquals(-50, C.guns().get(Ids.parse("matestg:railgun")).railEyeMm("top"), 1e-3F,
                 "authored eye wins");
     }
 
@@ -156,7 +156,7 @@ public class FitTest {
 
     @Test
     void hostUnitFootInParentModelUnits() {
-        GunDef gun = C.guns().get(ResourceLocation.parse("matestg:railgun"));
+        GunDef gun = C.guns().get(Ids.parse("matestg:railgun"));
         AttachmentDef optic = def("host_optic");
         float host = gun.metresPerUnit();
         assertEquals(0.2F * host * 1000, optic.mountingFootprintMm(host), 1e-3F);

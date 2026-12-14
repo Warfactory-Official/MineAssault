@@ -30,14 +30,15 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 import java.util.List;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Test pack carrier {@code matest:vest}: plate pocket (#matest:plates, armour) + 2 mag pouches + 1 general slot. */
 @PrefixGameTestTemplate(false)
 public final class CarrierGameTest {
-    private static final ResourceLocation VEST = ResourceLocation.parse("matest:vest");
-    private static final ResourceLocation PLATE = ResourceLocation.parse("matest:plate");
-    private static final ResourceLocation STANAG = ResourceLocation.parse("matest:stanag");
-    private static final ResourceLocation JACKET = ResourceLocation.parse("matest:rig_jacket");
+    private static final ResourceLocation VEST = Ids.parse("matest:vest");
+    private static final ResourceLocation PLATE = Ids.parse("matest:plate");
+    private static final ResourceLocation STANAG = Ids.parse("matest:stanag");
+    private static final ResourceLocation JACKET = Ids.parse("matest:rig_jacket");
 
     private CarrierGameTest() {
     }
@@ -48,7 +49,7 @@ public final class CarrierGameTest {
 
     /** Catalogue round {@code id} at {@code ms} m/s, torso hit. */
     private static DamageSource round(GameTestHelper h, String id, double ms) {
-        KineticPreset k = KineticPresets.get(ResourceLocation.parse(id));
+        KineticPreset k = KineticPresets.get(Ids.parse(id));
         Vec3 vel = new Vec3(ms / 20.0, 0.0, 0.0);
         return Rounds.source(h.getLevel(), k, null, null, Rounds.threat(k, vel), Vec3.ZERO, vel, 0L, vel,
                 RoundDamageSource.LIVE, List.of(HitboxPart.TORSO));
@@ -101,9 +102,9 @@ public final class CarrierGameTest {
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
     public static void levka6b45TakesGranitAndStopsPs(GameTestHelper h) {
         ServerPlayer p = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "levka"));
-        p.setData(WornGear.CARRIER.worn, stack(ResourceLocation.parse("ma_levka:6b45")));
+        p.setData(WornGear.CARRIER.worn, stack(Ids.parse("ma_levka:6b45")));
         BackpackContainer c = WornGear.CARRIER.container(p);
-        ItemStack granit = stack(ResourceLocation.parse("ma_levka:plate_granit_br4"));
+        ItemStack granit = stack(Ids.parse("ma_levka:plate_granit_br4"));
         h.assertTrue(c.slots() == 1 && c.canPlace(0, granit), "6b45 pocket refused Granit");
         h.assertFalse(c.canPlace(0, new ItemStack(Items.BREAD)), "bread in plate pocket");
         c.setItem(0, granit);

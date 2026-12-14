@@ -10,11 +10,12 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The two sides of an egg and what each is issued: the first installed preferred gun, grenades and pack armour. */
 public final class SoldierSides {
-    private static final ResourceLocation FRAG = ResourceLocation.parse("ma_grenades:m67");
-    private static final ResourceLocation SMOKE = ResourceLocation.parse("ma_grenades:m18_white");
+    private static final ResourceLocation FRAG = Ids.parse("ma_grenades:m67");
+    private static final ResourceLocation SMOKE = Ids.parse("ma_grenades:m18_white");
     private static final EquipmentSlot[] ARMOUR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     /** Friendlies follow whoever placed them; enemies shoot every real player. */
@@ -50,12 +51,12 @@ public final class SoldierSides {
 
         /** What a soldier of this side is issued from the installed packs; null when no usable gun is installed. */
         public SoldierSpec spec() {
-            ResourceLocation gun = pick(guns.stream().map(ResourceLocation::tryParse).toList(),
+            ResourceLocation gun = pick(guns.stream().map(Ids::tryParse).toList(),
                     SoldierServices.weapon().guns());
             if (gun == null) return null;
             Map<EquipmentSlot, ResourceLocation> worn = new EnumMap<>(EquipmentSlot.class);
             for (int i = 0; i < ARMOUR_SLOTS.length; i++) {
-                ResourceLocation id = ResourceLocation.tryParse(armour.get(i));
+                ResourceLocation id = Ids.tryParse(armour.get(i));
                 if (id != null && BuiltInRegistries.ITEM.containsKey(id)) worn.put(ARMOUR_SLOTS[i], id);
             }
             return new SoldierSpec(team, prefix, huntsPlayers, gun, grenades(), worn, 4);

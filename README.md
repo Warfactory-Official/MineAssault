@@ -83,7 +83,7 @@ and packs; a client with different packs is refused with the list of mismatches.
   MineAssault uses. A full WFLib jar in `mods/` with a higher version replaces it. AHF and GemRender are always
   separate jars.
 
-Build from source: `./gradlew jar standaloneJar slimJar slimStandaloneJar` -> `build/libs/`.
+Build from source: `./gradlew jar standaloneJar slimJar slimStandaloneJar` -> `versions/1.21.1-neoforge/build/libs/`.
 
 ## Content packs
 

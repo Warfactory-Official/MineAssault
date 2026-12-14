@@ -2,12 +2,12 @@ package com.wf.mineassault.fx;
 
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.audio.api.SoundSpec;
-import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Built-in sounds of the {@link GunSoundEvent}s a gun's {@code sounds} does not name. Class from the def id's
@@ -93,6 +93,6 @@ public enum GunSoundClass {
     }
 
     private static SoundSpec spec(String event, float volume, float range) {
-        return new SoundSpec(ResourceLocation.fromNamespaceAndPath("mineassault", event), volume, 1, 0.03F, range, 0);
+        return new SoundSpec(Ids.of("mineassault", event), volume, 1, 0.03F, range, 0);
     }
 }

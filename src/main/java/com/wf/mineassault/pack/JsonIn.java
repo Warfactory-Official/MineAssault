@@ -15,6 +15,7 @@ import java.io.StringReader;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Schema-checked JSON reads; problems go to a {@link Sink}, reads return a default and continue. */
 final class JsonIn {
@@ -179,7 +180,7 @@ final class JsonIn {
             s.add(path, "invalid resource location " + show(e));
             return null;
         }
-        return ResourceLocation.parse(p.getAsString());
+        return Ids.parse(p.getAsString());
     }
 
     /** {@code #ns:path} => the tag id. */
@@ -190,7 +191,7 @@ final class JsonIn {
             s.add(path, "invalid tag " + show(e));
             return null;
         }
-        return ResourceLocation.parse(p.getAsString().substring(1));
+        return Ids.parse(p.getAsString().substring(1));
     }
 
     static <E extends Enum<E> & Named> E choice(JsonElement e, String path, Sink s, Class<E> type, E fallback) {

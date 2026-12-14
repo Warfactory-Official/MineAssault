@@ -27,6 +27,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 @Mod(MineAssault.MOD_ID)
 public final class MineAssault {
@@ -92,6 +93,6 @@ public final class MineAssault {
     }
 
     public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+        return Ids.of(MOD_ID, path);
     }
 }

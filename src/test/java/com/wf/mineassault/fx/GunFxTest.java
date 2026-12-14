@@ -11,7 +11,6 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.magazine.api.MagContents;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -19,13 +18,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Sound keys + cue times (both sides), suppression near-miss math. */
 class GunFxTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
-    static final GunDef RIFLE = C.guns().get(ResourceLocation.parse("matestg:rifle"));
+    static final GunDef RIFLE = C.guns().get(Ids.parse("matestg:rifle"));
 
     private static GunDef rifle(Map<String, SoundSpec> sounds, GunDef.Flash flash) {
         GunDef r = RIFLE;
@@ -41,13 +41,13 @@ class GunFxTest {
         SoundSpec fire = RIFLE.sounds().get("fire");
         assertSame(fire, GunSoundKeys.fire(RIFLE, null, true, false), "no fireSuppressed => fire");
         assertSame(fire, GunSoundKeys.fire(RIFLE, null, false, true), "no fireLast => fire");
-        assertNull(GunSoundKeys.fire(C.guns().get(ResourceLocation.parse("matestg:lmg")), null, false, false));
+        assertNull(GunSoundKeys.fire(C.guns().get(Ids.parse("matestg:lmg")), null, false, false));
     }
 
     @Test
     void roundFireKeysOverrideGunKeys() {
-        SoundSpec sub = new SoundSpec(ResourceLocation.parse("matestg:sub"), 1, 1, 0, 16, 0);
-        var v = Ammo.variant(ResourceLocation.parse("wflib:9x19/ball"));
+        SoundSpec sub = new SoundSpec(Ids.parse("matestg:sub"), 1, 1, 0, 16, 0);
+        var v = Ammo.variant(Ids.parse("wflib:9x19/ball"));
         Round r = new Round(v, Ammo.calibre(v.calibre()), Map.of("fire", sub));
         assertSame(sub, GunSoundKeys.fire(RIFLE, r, false, false), "round fire > gun fire");
         assertSame(RIFLE.sounds().get("fire3p"), GunSoundKeys.fire3p(RIFLE, r, false, true), "gun fire3p > round fire");
@@ -68,7 +68,7 @@ class GunFxTest {
         GunDef plain = rifle(onlyHit, RIFLE.flash());
         assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.KILL), "no kill, no hitHead => hit");
         assertSame(hit, GunSoundKeys.hit(plain, HitConfirm.Kind.HEAD), "no hitHead => hit");
-        assertNull(GunSoundKeys.hit(C.guns().get(ResourceLocation.parse("matestg:shotgun")), HitConfirm.Kind.KILL));
+        assertNull(GunSoundKeys.hit(C.guns().get(Ids.parse("matestg:shotgun")), HitConfirm.Kind.KILL));
     }
 
     /** Integral suppressor ({@code flash: suppressed}) == fitted suppressor for every sound key. */
@@ -83,7 +83,7 @@ class GunFxTest {
 
     @Test
     void eventSoundsAuthoredElseClassDefault() {
-        SoundSpec authored = new SoundSpec(ResourceLocation.parse("matestg:custom"), 1, 1, 0, 16, 0);
+        SoundSpec authored = new SoundSpec(Ids.parse("matestg:custom"), 1, 1, 0, 16, 0);
         GunDef withKey = rifle(Map.of("magSeated", authored), RIFLE.flash());
         assertSame(authored, GunSoundClass.resolve(withKey, GunSoundEvent.MAG_SEATED));
         GunDef bare = rifle(Map.of(), RIFLE.flash());
@@ -104,9 +104,9 @@ class GunFxTest {
     void othersHearThirdPersonKeys() {
         assertSame(RIFLE.sounds().get("fire3p"), GunSoundKeys.fire3p(RIFLE, null, false, true));
         assertSame(RIFLE.sounds().get("fireSuppressed3p"), GunSoundKeys.fire3p(RIFLE, null, true, false));
-        GunDef pistol = C.guns().get(ResourceLocation.parse("matestg:pistol"));
+        GunDef pistol = C.guns().get(Ids.parse("matestg:pistol"));
         assertNull(GunSoundKeys.fire3p(pistol, null, true, false));
-        GunDef shotgun = C.guns().get(ResourceLocation.parse("matestg:shotgun"));
+        GunDef shotgun = C.guns().get(Ids.parse("matestg:shotgun"));
         assertSame(shotgun.sounds().get("fireSuppressed"), GunSoundKeys.fire3p(shotgun, null, true, false),
                 "fireSuppressed before fire3p");
         assertSame(RIFLE.sounds().get("fireDistant"), GunSoundKeys.fireDistant(RIFLE, null, 1));

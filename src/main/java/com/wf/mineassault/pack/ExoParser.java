@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@code exo} block of an armour def. */
 final class ExoParser {
@@ -37,7 +38,7 @@ final class ExoParser {
         boolean belt = o.bool("belt", false);
         List<ResourceLocation> tags = o.list("repairTags", (e, p, sink) -> {
             String v = JsonIn.string(e, p, sink);
-            ResourceLocation rl = v == null ? null : ResourceLocation.tryParse(v);
+            ResourceLocation rl = v == null ? null : Ids.tryParse(v);
             if (v != null && rl == null) {
                 sink.add(p, "bad tag id " + v);
             }

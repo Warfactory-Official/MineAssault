@@ -9,19 +9,19 @@ import com.wf.mineassault.pack.PackTestHost;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.GunDef.Segment;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class GunAnimatorTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
-    static final GunDef RIFLE = C.guns().get(ResourceLocation.parse("matestg:rifle"));
+    static final GunDef RIFLE = C.guns().get(Ids.parse("matestg:rifle"));
     static final float E = 1e-5F;
 
     static GunDef with(Map<GunAction, List<Segment>> a) {

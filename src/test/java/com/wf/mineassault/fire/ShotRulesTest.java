@@ -9,20 +9,20 @@ import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.PackTestHost;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.magazine.api.MagContents;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShotRulesTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(),
             Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
-    static final GunDef RIFLE = C.guns().get(ResourceLocation.parse("matestg:rifle"));
+    static final GunDef RIFLE = C.guns().get(Ids.parse("matestg:rifle"));
     static final GunState S = new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
             RIFLE.fireModes().getFirst(), Map.of());
 

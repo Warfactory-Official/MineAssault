@@ -49,21 +49,22 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Needs {@code src/test/packs} staged into the gametest run (stageGameTestPacks). */
 @PrefixGameTestTemplate(false)
 public final class PackGameTest {
-    public static final ResourceLocation R556 = ResourceLocation.parse("matest:r556");
-    public static final ResourceLocation RIFLE = ResourceLocation.parse("matestg:rifle");
+    public static final ResourceLocation R556 = Ids.parse("matest:r556");
+    public static final ResourceLocation RIFLE = Ids.parse("matestg:rifle");
     private static final Logger LOG = LogUtils.getLogger();
     static final String BUILTIN = "matest.builtin";
-    static final ResourceLocation PISTOL9 = ResourceLocation.parse("matestb:pistol9");
+    static final ResourceLocation PISTOL9 = Ids.parse("matestb:pistol9");
     static final String BUILTIN_PACKS_PROPERTY = "mineassault.gametest.builtinPacks";
     static final String SHINING_PACK = "mwshining.official";
-    static final ResourceLocation SHINING_AK = ResourceLocation.parse("mwshining:official/tcp.ak74");
-    static final ResourceLocation SHINING_PF3 = ResourceLocation.parse("mwshining:official/tcp.panzerfaust3");
-    static final ResourceLocation SHINING_SPENT = ResourceLocation.parse("mwshining:official/tcp.panzerfaust3_spent");
-    static final ResourceLocation R9 = ResourceLocation.parse("matestb:r9");
+    static final ResourceLocation SHINING_AK = Ids.parse("mwshining:official/tcp.ak74");
+    static final ResourceLocation SHINING_PF3 = Ids.parse("mwshining:official/tcp.panzerfaust3");
+    static final ResourceLocation SHINING_SPENT = Ids.parse("mwshining:official/tcp.panzerfaust3_spent");
+    static final ResourceLocation R9 = Ids.parse("matestb:r9");
 
     private PackGameTest() {
     }

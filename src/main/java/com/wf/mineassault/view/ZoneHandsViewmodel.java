@@ -30,6 +30,7 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 import org.joml.*;
 
 import java.lang.Math;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * STALKER's way of walking the Zone, first person on the arm rig: an artefact detector in the left hand on DAR's baked
@@ -54,9 +55,9 @@ public final class ZoneHandsViewmodel {
     static final float LIFT_S = 0.4F;
     static final float LOWER_S = 0.3F;
 
-    private static final ResourceLocation QUAD = ResourceLocation.fromNamespaceAndPath("wflib",
+    private static final ResourceLocation QUAD = Ids.of("wflib",
             "models/artifact/core.glb");
-    private static final ResourceLocation BLIP = ResourceLocation.fromNamespaceAndPath("wflib",
+    private static final ResourceLocation BLIP = Ids.of("wflib",
             "textures/detector/blip.png");
 
     private static final Matrix4f VIEW = new Matrix4f();

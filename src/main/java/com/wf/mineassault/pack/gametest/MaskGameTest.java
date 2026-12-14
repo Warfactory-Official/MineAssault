@@ -28,6 +28,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Test pack mask {@code matest:gasmask} (1 filter + 1 charcoal slot), {@code matest:mask_helmet} (built-in mask, 2
@@ -36,11 +37,11 @@ import java.util.UUID;
  */
 @PrefixGameTestTemplate(false)
 public final class MaskGameTest {
-    private static final ResourceLocation MASK = ResourceLocation.parse("matest:gasmask");
-    private static final ResourceLocation HELMET = ResourceLocation.parse("matest:mask_helmet");
+    private static final ResourceLocation MASK = Ids.parse("matest:gasmask");
+    private static final ResourceLocation HELMET = Ids.parse("matest:mask_helmet");
 
-    private static final ResourceLocation NBC = ResourceLocation.parse("matest:nbc_filter");
-    private static final ResourceLocation DUST = ResourceLocation.parse("matest:dust_filter");
+    private static final ResourceLocation NBC = Ids.parse("matest:nbc_filter");
+    private static final ResourceLocation DUST = Ids.parse("matest:dust_filter");
 
     private MaskGameTest() {
     }

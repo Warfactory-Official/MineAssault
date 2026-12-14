@@ -11,7 +11,6 @@ import com.wf.wflib.carry.api.Shoulder;
 import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.nvg.api.NvgWorn;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
@@ -21,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.function.Predicate;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Held-gun gate: {@link #refusal(ServerPlayer, Activity)} server; {@link #blocked} / {@link #inactive} both sides.
@@ -30,7 +30,7 @@ import java.util.function.Predicate;
 public final class Gates {
     /** Crew weapons (CombinedAssault kits' {@code shoulder_gun}). */
     public static final TagKey<Item> SHOULDER_ONLY = TagKey.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath(MineAssault.MOD_ID, "shoulder_only"));
+            Ids.of(MineAssault.MOD_ID, "shoulder_only"));
     /** Other systems' work on the player's gun (co-op barrel change): {@link Refusal#OTHERS}. */
     public static final OrderedRegistry<Predicate<Player>> OTHERS = OrderedRegistry.create("mineassault:busy");
 

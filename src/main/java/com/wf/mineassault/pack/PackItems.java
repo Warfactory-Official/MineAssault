@@ -21,6 +21,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Def id -> item index (every owner registers through {@link #put}), pack armour, creative tabs (+ added rounds as
@@ -35,7 +36,7 @@ public final class PackItems {
             () -> new ArmorMaterial(Map.of(ArmorItem.Type.HELMET, 0, ArmorItem.Type.CHESTPLATE, 0,
                     ArmorItem.Type.LEGGINGS, 0, ArmorItem.Type.BOOTS, 0, ArmorItem.Type.BODY, 0), 9,
                     SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY,
-                    List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(MineAssault.MOD_ID,
+                    List.of(new ArmorMaterial.Layer(Ids.of(MineAssault.MOD_ID,
                             "pack_armor"))), 0, 0));
 
     private PackItems() {
@@ -155,7 +156,7 @@ public final class PackItems {
     }
 
     public static ResourceLocation tabId(String id) {
-        return ResourceLocation.fromNamespaceAndPath(MineAssault.MOD_ID, id);
+        return Ids.of(MineAssault.MOD_ID, id);
     }
 
     public static void put(RegisterEvent.RegisterHelper<Item> helper, ResourceLocation id, Item item) {

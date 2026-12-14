@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The soldier AI's first aid through WFMedical: inspect needs, then use the same timed, consuming actions as a player. */
 final class MaMedical implements SoldierMedical {
@@ -110,7 +111,7 @@ final class MaMedical implements SoldierMedical {
     @Override
     public void kit(ServerPlayer p, boolean medic) {
         for (String name : new String[]{"bandage", "splint", "blood_bag", "medkit", "painkillers", "suture_kit"}) {
-            var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("wfmedical:" + name)).orElse(null);
+            var item = BuiltInRegistries.ITEM.getOptional(Ids.parse("wfmedical:" + name)).orElse(null);
             if (item != null) p.getInventory().add(new ItemStack(item, medic ? 4 : 1));
         }
     }

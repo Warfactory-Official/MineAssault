@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Resolved gun upkeep: precedence gun {@code maintenance} > family def > class default. {@code family}: family def id,
@@ -24,7 +25,7 @@ public record Maintenance(ResourceLocation family, @Nullable String familyName, 
     public static final float DIRT_SHOT = 0.0013F, DIRT_RAIN = 0.001F, DIRT_SWIM = 0.05F;
     /** Fouling failure chance by cleanliness: same shape as the dp {@link Curve}. */
     public static final Curve CLEAN = new Curve(0.5F, 0.35F, 2);
-    public static final Maintenance NONE = new Maintenance(ResourceLocation.withDefaultNamespace("none"), null,
+    public static final Maintenance NONE = new Maintenance(Ids.withDefaultNamespace("none"), null,
             GunClass.NONE, 0, 0, 0, false, Map.of(), null, "standard", "none", 1);
 
     public Maintenance {

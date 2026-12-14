@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -19,10 +20,10 @@ class MotionResolverTest {
     @Test
     void familyClipFillsMissingActionButNeverOverridesGunClip() {
         var rifle = BASE.guns().get(PackLoaderTest.rl("matestg:rifle"));
-        ResourceLocation family = ResourceLocation.parse("test:ak");
+        ResourceLocation family = Ids.parse("test:ak");
         var member = rifle.withAnimationFamily(family);
-        var motion = new MotionDef(ResourceLocation.parse("test:motion/ak_inspect"), family, GunAction.INSPECT,
-                ResourceLocation.parse("test:models/motion.glb"), "inspect", 0, 2, 1);
+        var motion = new MotionDef(Ids.parse("test:motion/ak_inspect"), family, GunAction.INSPECT,
+                Ids.parse("test:models/motion.glb"), "inspect", 0, 2, 1);
         var motions = Map.of(motion.id(), motion);
 
         var resolved = MotionResolver.withFamilyMotions(motions, member, false);
@@ -44,11 +45,11 @@ class MotionResolverTest {
 
     @Test
     void familySprintIsDrivenByTheClipAndGunSprintWins() {
-        ResourceLocation family = ResourceLocation.parse("test:ak");
+        ResourceLocation family = Ids.parse("test:ak");
         var member = BASE.guns().get(PackLoaderTest.rl("matestg:rifle")).withAnimationFamily(family)
                 .withAnimations(Map.of());
-        var motion = new MotionDef(ResourceLocation.parse("test:motion/ak_sprint"), family, GunAction.SPRINT,
-                ResourceLocation.parse("test:models/sprint.glb"), "sprint", 0, 0.8F, 1.1F);
+        var motion = new MotionDef(Ids.parse("test:motion/ak_sprint"), family, GunAction.SPRINT,
+                Ids.parse("test:models/sprint.glb"), "sprint", 0, 0.8F, 1.1F);
         var resolved = MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member, false);
         assertEquals(GunDef.Sprint.FAMILY, resolved.sprint());
         assertEquals(motion.clipKey(), resolved.animations().get(GunAction.SPRINT).getFirst().clip());
@@ -59,11 +60,11 @@ class MotionResolverTest {
 
     @Test
     void reversePlaysTheWindowsLastFirstBackward() {
-        ResourceLocation family = ResourceLocation.parse("test:ak");
+        ResourceLocation family = Ids.parse("test:ak");
         var member = BASE.guns().get(PackLoaderTest.rl("matestg:rifle")).withAnimationFamily(family)
                 .withAnimations(Map.of());
-        var motion = new MotionDef(ResourceLocation.parse("test:motion/ak_takedown"), family, GunAction.TAKEDOWN,
-                ResourceLocation.parse("test:models/draw.glb"), "draw", 0, 0.35F, 1, List.of(0.05F), null, 0, true);
+        var motion = new MotionDef(Ids.parse("test:motion/ak_takedown"), family, GunAction.TAKEDOWN,
+                Ids.parse("test:models/draw.glb"), "draw", 0, 0.35F, 1, List.of(0.05F), null, 0, true);
         assertEquals(List.of(new GunDef.Segment(motion.clipKey(), 0.05F, 0.35F, 1, true),
                         new GunDef.Segment(motion.clipKey(), 0, 0.05F, 1, true)),
                 MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member, false).animations()
@@ -72,11 +73,11 @@ class MotionResolverTest {
 
     @Test
     void cutsSplitTheFamilyWindowIntoSegments() {
-        ResourceLocation family = ResourceLocation.parse("test:ak");
+        ResourceLocation family = Ids.parse("test:ak");
         var member = BASE.guns().get(PackLoaderTest.rl("matestg:rifle")).withAnimationFamily(family)
                 .withAnimations(Map.of());
-        var motion = new MotionDef(ResourceLocation.parse("test:motion/ak_reload"), family, GunAction.RELOAD_TACTICAL,
-                ResourceLocation.parse("test:models/motion.glb"), "reloadTactical", 0, 2, 1, List.of(0.35F, 0.9F));
+        var motion = new MotionDef(Ids.parse("test:motion/ak_reload"), family, GunAction.RELOAD_TACTICAL,
+                Ids.parse("test:models/motion.glb"), "reloadTactical", 0, 2, 1, List.of(0.35F, 0.9F));
         var segments = MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member, false).animations()
                 .get(GunAction.RELOAD_TACTICAL);
         assertEquals(List.of(new GunDef.Segment(motion.clipKey(), 0, 0.35F, 1), new GunDef.Segment(motion.clipKey(),
@@ -85,11 +86,11 @@ class MotionResolverTest {
 
     @Test
     void tailPlaysOnUnderTheEndFade() {
-        ResourceLocation family = ResourceLocation.parse("test:ak");
+        ResourceLocation family = Ids.parse("test:ak");
         var member = BASE.guns().get(PackLoaderTest.rl("matestg:rifle")).withAnimationFamily(family)
                 .withAnimations(Map.of(), Map.of(), Map.of());
-        var motion = new MotionDef(ResourceLocation.parse("test:motion/ak_reload"), family, GunAction.RELOAD_TACTICAL,
-                ResourceLocation.parse("test:models/motion.glb"), "reloadTactical", 0, 2, 1, List.of(), 1.5F, 0.4F);
+        var motion = new MotionDef(Ids.parse("test:motion/ak_reload"), family, GunAction.RELOAD_TACTICAL,
+                Ids.parse("test:models/motion.glb"), "reloadTactical", 0, 2, 1, List.of(), 1.5F, 0.4F);
         var resolved = MotionResolver.withFamilyMotions(Map.of(motion.id(), motion), member, false);
         assertEquals(0.4F, resolved.tails().get(GunAction.RELOAD_TACTICAL));
         assertEquals(1.5F, resolved.commits().get(GunAction.RELOAD_TACTICAL));

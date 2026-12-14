@@ -2,7 +2,7 @@
   "minVersion": "0.8",
   "required": true,
   "package": "com.wf.mineassault.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "${mixin_compat_level}",
   "mixins": [],
   "client": [
     "aim.LocalPlayerMixin",

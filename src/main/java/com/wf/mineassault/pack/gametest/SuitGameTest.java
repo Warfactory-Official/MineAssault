@@ -26,6 +26,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Test pack set {@code matest:suit}: helmet (built-in NVG, exposureCap 1, water breathing), chest (declares 3-piece
@@ -34,9 +35,9 @@ import java.util.UUID;
  */
 @PrefixGameTestTemplate(false)
 public final class SuitGameTest {
-    private static final ResourceLocation HELMET = ResourceLocation.parse("matest:suit_helmet");
-    private static final ResourceLocation CHEST = ResourceLocation.parse("matest:suit_chest");
-    private static final ResourceLocation LEGS = ResourceLocation.parse("matest:suit_legs");
+    private static final ResourceLocation HELMET = Ids.parse("matest:suit_helmet");
+    private static final ResourceLocation CHEST = Ids.parse("matest:suit_chest");
+    private static final ResourceLocation LEGS = Ids.parse("matest:suit_legs");
 
     private SuitGameTest() {
     }
@@ -140,7 +141,7 @@ public final class SuitGameTest {
         ItemStack chest = stack(CHEST);
         h.assertTrue(com.wf.wflib.armor.api.module.ModuleSlots.count(chest) == 3, "module slots "
                 + com.wf.wflib.armor.api.module.ModuleSlots.of(chest));
-        h.assertTrue(ResourceLocation.parse("matest:servo").equals(com.wf.wflib.armor.api.module.ModuleSlots.kind(chest, 2)),
+        h.assertTrue(Ids.parse("matest:servo").equals(com.wf.wflib.armor.api.module.ModuleSlots.kind(chest, 2)),
                 "third slot kind");
         com.wf.wflib.armor.api.module.ModuleSlots.set(chest, 1, new ItemStack(net.minecraft.world.item.Items.STICK));
         h.assertTrue(com.wf.wflib.armor.api.module.ModuleSlots.get(chest, 1).is(net.minecraft.world.item.Items.STICK)

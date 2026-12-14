@@ -7,11 +7,11 @@ import com.wf.mineassault.pack.PackTestHost;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -19,10 +19,10 @@ import static org.junit.jupiter.api.Assertions.*;
 class MagDrawTest {
     static final Path PACKS = Path.of(System.getProperty("mineassault.testPacks"));
     static final Content C = PackLoader.link(PackTestHost.load(List.of(), PACKS, ns -> false));
-    static final GunDef GUN = C.guns().get(ResourceLocation.parse("matestg:magtest"));
-    static final MagazineDef BOX = C.magazines().get(ResourceLocation.parse("matest:mag_box"));
-    static final MagazineDef DRUM = C.magazines().get(ResourceLocation.parse("matest:mag_drum"));
-    static final MagazineDef STANAG = C.magazines().get(ResourceLocation.parse("matest:stanag"));
+    static final GunDef GUN = C.guns().get(Ids.parse("matestg:magtest"));
+    static final MagazineDef BOX = C.magazines().get(Ids.parse("matest:mag_box"));
+    static final MagazineDef DRUM = C.magazines().get(Ids.parse("matest:mag_drum"));
+    static final MagazineDef STANAG = C.magazines().get(Ids.parse("matest:stanag"));
 
     static MagDraw seated(MagazineDef m, int rounds) {
         return MagDraw.of(GUN, m, rounds, 0, null, false, false);
@@ -34,7 +34,7 @@ class MagDrawTest {
         MagDraw drum = seated(DRUM, 100);
         assertTrue(box.modelled() && drum.modelled());
         assertNotEquals(box.def().display().model(), drum.def().display().model());
-        assertEquals(ResourceLocation.parse("matest:models/mag_drum.gltf"), drum.def().display().model());
+        assertEquals(Ids.parse("matest:models/mag_drum.gltf"), drum.def().display().model());
         assertNull(box.render(), "magazineRender optional");
         assertFalse(seated(STANAG, 30).modelled(), "no model => gun's own mesh");
     }

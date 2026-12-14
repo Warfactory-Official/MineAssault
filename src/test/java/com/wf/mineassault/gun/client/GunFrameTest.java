@@ -12,7 +12,6 @@ import com.wf.wflib.magazine.api.MagContents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -22,12 +21,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class GunFrameTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
-    static final GunDef DEF = C.guns().get(ResourceLocation.parse("matestg:rifle"));
+    static final GunDef DEF = C.guns().get(Ids.parse("matestg:rifle"));
     static final GunItem HELD = gunItem(), OTHER = gunItem();
     static final GunState STATE = new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY,
             DEF.fireModes().getFirst(), Map.of());

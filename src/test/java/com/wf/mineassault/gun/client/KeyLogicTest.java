@@ -12,7 +12,6 @@ import com.wf.wflib.magazine.api.MagContents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +19,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -30,11 +30,11 @@ class KeyLogicTest {
 
     static Holder<Item> magItem() {
         ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
-        return Holder.direct(new PackMagazineItem(C.magazines().get(ResourceLocation.parse("matest:stanag"))));
+        return Holder.direct(new PackMagazineItem(C.magazines().get(Ids.parse("matest:stanag"))));
     }
 
     static GunDef gun(String id) {
-        return C.guns().get(ResourceLocation.parse("matestg:" + id));
+        return C.guns().get(Ids.parse("matestg:" + id));
     }
 
     static GunState state(GunDef def, boolean mag, Bolt bolt) {
@@ -278,7 +278,7 @@ class KeyLogicTest {
         GunDef d = gun("rifle");
         ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
         Mount ub = new Mount(Holder.direct(new AttachmentItem(C.attachments().get(
-                ResourceLocation.parse("matest:underbarrel")))), 0, 0, Map.of());
+                Ids.parse("matest:underbarrel")))), 0, 0, Map.of());
         GunState s = state(d, true, Bolt.READY).withAttachments(Map.of(Slot.GRIP, ub));
         KeyLogic k = begin(d, s, null, false, 1F, new Fake());
         assertTrue(k.underSwitch());

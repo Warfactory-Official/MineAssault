@@ -8,7 +8,6 @@ import com.wf.wflib.armor.api.ArmorResult;
 import com.wf.wflib.damage.api.Core;
 import com.wf.wflib.armor.api.ArmorSpec;
 import com.wf.wflib.armor.api.ProtectionType;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -19,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -54,7 +54,7 @@ class PlatePackTest {
             for (Path f : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 String id = f.getFileName().toString().replace(".json", "");
                 List<String> errors = new ArrayList<>();
-                ArmorDef d = DefParser.armor(ResourceLocation.fromNamespaceAndPath("ma_plates", id),
+                ArmorDef d = DefParser.armor(Ids.of("ma_plates", id),
                         JsonParser.parseString(Files.readString(f)), (path, message) -> errors.add(path + ": " + message));
                 assertTrue(errors.isEmpty(), id + " " + errors);
                 assertEquals(ArmorDef.ArmorSlot.INSERT, d.slot(), id);

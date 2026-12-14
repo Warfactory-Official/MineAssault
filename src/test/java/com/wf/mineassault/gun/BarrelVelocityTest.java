@@ -6,9 +6,9 @@ import com.wf.wflib.ammo.api.Calibre;
 import com.wf.wflib.ammo.api.CalibreKind;
 import com.wf.wflib.ammo.api.CaseMaterial;
 import com.wf.wflib.ammo.api.Casing;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,7 +21,7 @@ class BarrelVelocityTest {
     }
 
     private static AmmoVariant load(String id) {
-        return AmmoCatalogue.variant(ResourceLocation.fromNamespaceAndPath("wflib", id));
+        return AmmoCatalogue.variant(Ids.of("wflib", id));
     }
 
     /** Muzzle speed, m/s, of {@code id} from {@code mm}. */
@@ -101,7 +101,7 @@ class BarrelVelocityTest {
     @Test
     void absentLengthAndNonSmallArmsUnaffected() {
         AmmoVariant ball = load("5.56x45/ball");
-        Calibre grenade = new Calibre(ResourceLocation.parse("t:g"), "g", CalibreKind.GRENADE, 40, 46, 41, 41, 41, 56,
+        Calibre grenade = new Calibre(Ids.parse("t:g"), "g", CalibreKind.GRENADE, 40, 46, 41, 41, 41, 56,
                 10, CaseMaterial.ALUMINIUM, Casing.RIFLE, 0, 64);
         assertEquals(1, BarrelVelocity.factor(AmmoCatalogue.calibre(ball.calibre()), ball, 0, false));
         assertEquals(1, BarrelVelocity.factor(grenade, ball, 300, false));

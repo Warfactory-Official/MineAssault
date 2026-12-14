@@ -36,6 +36,7 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Test harness: a Model Context Protocol server (streamable HTTP, JSON responses) inside the client, so an MCP client
@@ -255,7 +256,7 @@ public final class HarnessMcp {
         if (a.has("terminal") && a.get("terminal").getAsBoolean()) {
             Class<?> apps = Class.forName("com.wf.wflib.pda.api.client.PdaApps");
             Object app = apps.getMethod("get", ResourceLocation.class)
-                    .invoke(null, ResourceLocation.fromNamespaceAndPath("wflib", "terminal"));
+                    .invoke(null, Ids.of("wflib", "terminal"));
             client.getMethod("open", Class.forName("com.wf.wflib.pda.api.client.PdaApp")).invoke(null, app);
             out.append("terminal open: ").append(app != null).append('\n');
         }

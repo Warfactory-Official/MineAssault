@@ -4,7 +4,6 @@ import com.wf.mineassault.gun.GunActions.Kind;
 import com.wf.mineassault.pack.PackLoader;
 import com.wf.mineassault.pack.PackTestHost;
 import com.wf.mineassault.pack.def.GunDef;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -13,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.mineassault.gun.ActionAdmissionTest.plan;
 import static com.wf.mineassault.gun.GunLogicTest.internal;
@@ -41,7 +41,7 @@ public class CylinderTest {
         Files.writeString(gun, Files.readString(gun).replace("\"capacity\": 4,", "\"capacity\": 4, \"cylinder\": true,")
                 .replace("\"rpm\": 60,", "\"rpm\": 60, \"ejectDelay\": " + ejectDelay + ","));
         GunDef def = PackLoader.link(PackTestHost.load(List.of(), dir, ns -> false)).guns()
-                .get(ResourceLocation.parse("matestg:shotgun"));
+                .get(Ids.parse("matestg:shotgun"));
         assertTrue(GunLogic.cylinder(def), "fixture");
         return def;
     }

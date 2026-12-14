@@ -10,7 +10,6 @@ import com.wf.wflib.magazine.api.MagContents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +18,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.mineassault.gun.Feeds.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,11 +29,11 @@ class GunLogicTest {
 
     static Holder<Item> item(String id) {
         ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
-        return Holder.direct(new PackMagazineItem(C.magazines().get(ResourceLocation.parse(id))));
+        return Holder.direct(new PackMagazineItem(C.magazines().get(Ids.parse(id))));
     }
 
     static GunDef gun(String id) {
-        return C.guns().get(ResourceLocation.parse(id));
+        return C.guns().get(Ids.parse(id));
     }
 
     static GunState withMag(GunDef def, MagContents c) {
@@ -272,11 +272,11 @@ class GunLogicTest {
     @Test
     void calibreAcceptance() {
         GunDef sg = gun("matestg:shotgun");
-        assertTrue(GunLogic.acceptsRound(sg, C.rounds().get(ResourceLocation.parse("matest:r12g")).variant()));
-        assertFalse(GunLogic.acceptsRound(sg, C.rounds().get(ResourceLocation.parse("matest:r556")).variant()));
-        var stanag = C.magazines().get(ResourceLocation.parse("matest:stanag"));
-        assertTrue(GunLogic.acceptsRound(stanag, C.rounds().get(ResourceLocation.parse("matest:r556_ap")).variant()));
-        assertFalse(GunLogic.acceptsRound(stanag, C.rounds().get(ResourceLocation.parse("matest:r12g")).variant()));
+        assertTrue(GunLogic.acceptsRound(sg, C.rounds().get(Ids.parse("matest:r12g")).variant()));
+        assertFalse(GunLogic.acceptsRound(sg, C.rounds().get(Ids.parse("matest:r556")).variant()));
+        var stanag = C.magazines().get(Ids.parse("matest:stanag"));
+        assertTrue(GunLogic.acceptsRound(stanag, C.rounds().get(Ids.parse("matest:r556_ap")).variant()));
+        assertFalse(GunLogic.acceptsRound(stanag, C.rounds().get(Ids.parse("matest:r12g")).variant()));
         assertTrue(GunLogic.acceptsMagazine(gun("matestg:rifle"), stanag));
         assertFalse(GunLogic.acceptsMagazine(gun("matestg:lmg"), stanag));
         assertFalse(GunLogic.acceptsMagazine(sg, stanag));

@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Reusable action clips fill only actions the gun has no exact embedded clip for. */
 public final class MotionResolver {
@@ -49,7 +50,7 @@ public final class MotionResolver {
     /** Gun segment naming a motion ({@link MotionDef#clipKey}) -> it; else null. */
     public static MotionDef byClip(Map<ResourceLocation, MotionDef> motions, String key) {
         if (key == null || !key.startsWith(MotionDef.CLIP_PREFIX)) return null;
-        var id = ResourceLocation.tryParse(key.substring(MotionDef.CLIP_PREFIX.length()));
+        var id = Ids.tryParse(key.substring(MotionDef.CLIP_PREFIX.length()));
         return id == null ? null : motions.get(id);
     }
 

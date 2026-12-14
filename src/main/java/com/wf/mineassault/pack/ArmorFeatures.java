@@ -29,6 +29,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Worn pack armour runtime (armour slots + worn carrier / mask), server: {@link ArmorFeature} hooks, {@code attributes}
@@ -274,7 +275,7 @@ public final class ArmorFeatures {
                                 Map<ResourceLocation, Integer> effectsOut) {
         for (int i = 0; i < attributes.size(); i++) {
             ArmorBonus.Attribute a = attributes.get(i);
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(MineAssault.MOD_ID, base + i);
+            ResourceLocation id = Ids.of(MineAssault.MOD_ID, base + i);
             modifiers.computeIfAbsent(a.attribute(), k -> new HashMap<>())
                     .put(id, new AttributeModifier(id, a.amount(), a.operation()));
         }

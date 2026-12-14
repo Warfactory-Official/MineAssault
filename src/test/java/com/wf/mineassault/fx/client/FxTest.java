@@ -8,13 +8,13 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.RoundDef;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.audio.api.Acoustics;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.SoundType;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -23,7 +23,7 @@ class FxTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(), Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
 
     static GunDef gun(String id) {
-        return C.guns().get(ResourceLocation.parse(id));
+        return C.guns().get(Ids.parse(id));
     }
 
     @Test
@@ -77,10 +77,10 @@ class FxTest {
 
     @Test
     void passSoundBySpeedAndCalibre() {
-        RoundDef d556 = C.rounds().get(ResourceLocation.parse("matest:r556"));
+        RoundDef d556 = C.rounds().get(Ids.parse("matest:r556"));
         Round r556 = new Round(d556.variant(), Ammo.calibre(d556.variant().calibre()), d556.sounds());
         assertSame(r556.sounds().get("crack"), NearMiss.passSound(r556, 900), "pack crack");
-        RoundDef d12g = C.rounds().get(ResourceLocation.parse("matest:r12g"));
+        RoundDef d12g = C.rounds().get(Ids.parse("matest:r12g"));
         Round r12g = new Round(d12g.variant(), C.calibres().get(d12g.variant().calibre()), d12g.sounds());
         assertNull(r12g.sounds().get("crack"));
         assertSame(NearMiss.defaultCrack(r12g.caliberMm()), NearMiss.passSound(r12g, 400), "built-in crack");

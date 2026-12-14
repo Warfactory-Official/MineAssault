@@ -37,6 +37,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -81,7 +82,7 @@ class PackLoaderTest {
     }
 
     static ResourceLocation rl(String s) {
-        return ResourceLocation.parse(s);
+        return Ids.parse(s);
     }
 
     /** The game tests' mod-jar pack: a stale format there stops every game test at mod load. */

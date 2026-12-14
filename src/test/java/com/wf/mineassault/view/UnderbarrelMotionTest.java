@@ -10,7 +10,6 @@ import com.wf.mineassault.pack.*;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MotionDef;
-import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -19,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -82,9 +82,9 @@ class UnderbarrelMotionTest {
                 + stem + ".glb"));
         JsonObject json = JsonParser.parseString(Files.readString(MOTIONS.resolve(
                 "mineassault/ma_motions_ugl/motions/slide/" + stem + ".json"))).getAsJsonObject();
-        MotionDef def = new MotionDef(ResourceLocation.parse("ma_motions_ugl:slide/" + stem),
-                ResourceLocation.parse("ma_motions_ugl:slide"), GunAction.IDLE,
-                ResourceLocation.parse(json.get("model").getAsString()), json.get("clip").getAsString(),
+        MotionDef def = new MotionDef(Ids.parse("ma_motions_ugl:slide/" + stem),
+                Ids.parse("ma_motions_ugl:slide"), GunAction.IDLE,
+                Ids.parse(json.get("model").getAsString()), json.get("clip").getAsString(),
                 json.get("start").getAsFloat(), json.get("end").getAsFloat(), json.get("speed").getAsFloat());
         MotionRig rig = MotionRig.read(motion.json(), ModelFrames.read(motion.json()));
         return MotionBinding.bind(def, rig, motion.layout(), motion.clips().get(def.clip()), t.targets, t.semantic,

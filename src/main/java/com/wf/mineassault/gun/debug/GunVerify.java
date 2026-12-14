@@ -29,6 +29,8 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * {@code verify next|prev|goto <gun>|reset}: inventory (main + offhand; armour stays) -> one gun, empty, default
@@ -74,7 +76,7 @@ public final class GunVerify {
 
     private static int step(ServerPlayer p, int dir) {
         List<ResourceLocation> guns = order();
-        int i = guns.indexOf(ResourceLocation.tryParse(p.getPersistentData().getString(KEY)));
+        int i = guns.indexOf(Ids.tryParse(Nbt.getString(p.getPersistentData(), KEY)));
         int next = i < 0 ? (dir > 0 ? 0 : guns.size() - 1) : Math.floorMod(i + dir, guns.size());
         return give(p, guns, next);
     }

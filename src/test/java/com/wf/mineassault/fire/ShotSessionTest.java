@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -35,8 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ShotSessionTest {
     static final Content C = PackLoader.link(PackTestHost.load(List.of(),
             Path.of(System.getProperty("mineassault.testPacks")), ns -> false));
-    static final GunDef RIFLE = C.guns().get(ResourceLocation.parse("matestg:rifle"));
-    static final ResourceLocation BALL = ResourceLocation.parse("wflib:5.56x45/ball");
+    static final GunDef RIFLE = C.guns().get(Ids.parse("matestg:rifle"));
+    static final ResourceLocation BALL = Ids.parse("wflib:5.56x45/ball");
     static final Holder<Item> MAG = magItem();
     static final ShotSession.Body STILL = new ShotSession.Body(Posture.STAND, Rest.NONE, 0, 0, 1, 1, false, false, 0, SwayTuning.DEFAULT);
     /** {@code ServerConfig} defaults: deadzone cap 5 + turn lag 1.5. */
@@ -61,7 +62,7 @@ class ShotSessionTest {
 
     static Holder<Item> magItem() {
         ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
-        return Holder.direct(new PackMagazineItem(C.magazines().get(ResourceLocation.parse("matest:stanag"))));
+        return Holder.direct(new PackMagazineItem(C.magazines().get(Ids.parse("matest:stanag"))));
     }
 
     /** Session + rifle, 10 in the magazine, ball chambered; shots stored like {@code ServerFire}. */

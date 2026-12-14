@@ -17,11 +17,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShotSchedulerTest {
-    static final ResourceLocation BALL = ResourceLocation.parse("wflib:5.56x45/ball");
+    static final ResourceLocation BALL = Ids.parse("wflib:5.56x45/ball");
     static final GunDef RIFLE = KeyLogicTest.gun("rifle");
     static final GunDef PISTOL = KeyLogicTest.gun("pistol");
 

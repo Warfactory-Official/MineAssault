@@ -29,6 +29,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.mineassault.gun.gametest.GunGameTest.*;
 
@@ -163,7 +164,7 @@ public final class CoopGameTest {
     /** Fired-out launcher (chamber empty, bolt spent): the assistant's round goes in and is chambered. */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 80)
     public static void launcherLoadViaCoopAction(GameTestHelper h) {
-        FakePlayer gunner = gunner(h, ResourceLocation.parse("matestg:launcher"));
+        FakePlayer gunner = gunner(h, Ids.parse("matestg:launcher"));
         FakePlayer mate = player(h, "ma_mate", 0.5, 0.5);
         ResourceLocation grenade = GunGameTest.rl("matest:r40mm");
         Guns.set(gunner.getMainHandItem(), Guns.state(gunner.getMainHandItem()).withChamber(Optional.empty(),

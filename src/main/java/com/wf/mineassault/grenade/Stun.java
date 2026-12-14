@@ -17,6 +17,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Stun: a mob held at NoAI (no goals, no movement, no attacks; gravity and knockback still apply) until a game
@@ -108,7 +109,7 @@ public final class Stun {
     /** A saved stun whose clock is gone (unloaded or restarted): lift it. */
     public static void onJoin(EntityJoinLevelEvent event) {
         if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide && !UNTIL.containsKey(mob)
-                && mob.getPersistentData().getBoolean(TAG)) {
+                && Nbt.getBoolean(mob.getPersistentData(), TAG)) {
             lift(mob);
         }
     }

@@ -15,7 +15,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
@@ -38,6 +37,7 @@ import java.util.Collection;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Local filming-world controls; never run against the replay server or a remote multiplayer server. */
 final class HarnessStage {
@@ -195,7 +195,7 @@ final class HarnessStage {
     /** {@code player} places {@code itemId} on the top face below {@code pos} through the item's normal placement. */
     private static BlockEntity placeAs(ServerPlayer player, String itemId, BlockPos pos) {
         if (!player.serverLevel().isEmptyBlock(pos)) throw new IllegalArgumentException(itemId + " position is occupied");
-        var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(itemId));
+        var item = BuiltInRegistries.ITEM.get(Ids.parse(itemId));
         if (item == Items.AIR) throw new IllegalStateException("Item is missing: " + itemId);
         ItemStack previous = player.getMainHandItem();
         try {
@@ -336,7 +336,7 @@ final class HarnessStage {
         return onServer(() -> {
             ServerPlayer p = online(args, "player");
             if (!p.getClass().getName().equals("carpet.patches.EntityPlayerMPFake")) throw new IllegalArgumentException("Only scripted players are armed");
-            return SoldierControl.arm(p, ResourceLocation.parse(args.get("gun").getAsString()), args.has("mags") ? args.get("mags").getAsInt() : 4);
+            return SoldierControl.arm(p, Ids.parse(args.get("gun").getAsString()), args.has("mags") ? args.get("mags").getAsInt() : 4);
         });
     }
 }

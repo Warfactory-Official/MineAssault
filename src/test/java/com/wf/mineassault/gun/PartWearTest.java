@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.mineassault.gun.Feeds.BALL;
 import static com.wf.mineassault.gun.Feeds.mag;
@@ -29,7 +30,7 @@ class PartWearTest {
     @Test
     void familyAndClassDefaultsResolve() {
         Maintenance rifle = gun("matestg:rifle").maintenance();
-        assertEquals(ResourceLocation.parse("matestg:rifles_family"), rifle.family());
+        assertEquals(Ids.parse("matestg:rifles_family"), rifle.family());
         assertEquals("Test rifle", rifle.familyName());
         assertEquals(GunClass.RIFLE_GAS, rifle.gunClass());
         assertEquals(GunClass.RIFLE_GAS.roles, rifle.parts().keySet());
@@ -40,7 +41,7 @@ class PartWearTest {
         assertFalse(rifle.modularBarrel());
         assertEquals(gun("matestg:carbine").maintenance().family(), rifle.family(), "shared family");
         assertTrue(gun("matestg:lmg").maintenance().modularBarrel(), "quick-change barrel => modular");
-        assertEquals(ResourceLocation.parse("matestg:pistol"), gun("matestg:pistol").maintenance().family(),
+        assertEquals(Ids.parse("matestg:pistol"), gun("matestg:pistol").maintenance().family(),
                 "no family def => own");
         assertEquals(GunClass.NONE, gun("matestg:disposable").maintenance().gunClass());
         assertTrue(gun("matestg:disposable").maintenance().parts().isEmpty());
@@ -49,9 +50,9 @@ class PartWearTest {
     @Test
     void catalogSharesFamilyPartsAndSplitsBarrels() {
         Map<ResourceLocation, Parts.Entry> cat = Parts.catalog(C);
-        Parts.Entry bolt = cat.get(ResourceLocation.parse("matestg:part/rifles_family/bolt_group"));
-        assertTrue(bolt.members().contains(ResourceLocation.parse("matestg:rifle")));
-        assertTrue(bolt.members().contains(ResourceLocation.parse("matestg:carbine")));
+        Parts.Entry bolt = cat.get(Ids.parse("matestg:part/rifles_family/bolt_group"));
+        assertTrue(bolt.members().contains(Ids.parse("matestg:rifle")));
+        assertTrue(bolt.members().contains(Ids.parse("matestg:carbine")));
         assertEquals(80, bolt.dp());
         GunDef rifle = gun("matestg:rifle");
         Parts.Key barrel = Parts.key(rifle, PartRole.BARREL);

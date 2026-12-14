@@ -26,6 +26,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.mineassault.fire.gametest.FireGameTest.*;
 import static com.wf.mineassault.gun.gametest.GunGameTest.*;
@@ -35,7 +36,7 @@ import static com.wf.mineassault.gun.gametest.GunGameTest.*;
 public final class BarrelGameTest {
     private static final ResourceLocation LMG = GunGameTest.LMG;
     private static final ResourceLocation RIFLE = GunGameTest.RIFLE;
-    private static final ResourceLocation TYPE = ResourceLocation.parse("matestg:lmg");
+    private static final ResourceLocation TYPE = Ids.parse("matestg:lmg");
 
     private BarrelGameTest() {
     }
