@@ -156,7 +156,7 @@ public final class HarnessMcp {
                "inputSchema": {"type":"object","properties":{"name":{"type":"string"},"action":{"type":"string","enum":["click","down","up"]}},"required":["name"]}},
               {"name": "gun_trace",
                "description": "Per drawn frame since the last gun_state reset (up to 900): [ms, sprint, ads, rightPalm x, y, w, leftPalm x, y, w] with x, y in NDC (beyond +-1 = off screen, w <= 0 = behind the camera).",
-               "inputSchema": {"type":"object","properties":{}}},
+               "inputSchema": {"type":"object","properties":{"watch":{"type":"string","description":"node name to log (empty = stop)"},"read_watch":{"type":"boolean","description":"return the watched node log: [ms, 3x3 rotation row-major]"}}}},
               {"name": "gun_state",
                "description": "The held gun's feed state (magazine item and rounds, internal rounds, chamber, seated cell, bolt), whether a clip is playing and its time / length, and the grip anchors' screen box (NDC) with frames outside the view since the last reset. reset: true alone starts tracking; reset with read: true reads then restarts.",
                "inputSchema": {"type":"object","properties":{"reset":{"type":"boolean"},"read":{"type":"boolean"}}}},
@@ -567,7 +567,12 @@ public final class HarnessMcp {
             case "key":
                 return text(key(mc, a));
             case "gun_trace":
-                return text(GunProbe.trace());
+                if (a.has("watch")) {
+                    String n = a.get("watch").getAsString();
+                    GunProbe.watch(n.isEmpty() ? null : n);
+                    return text("watching " + n);
+                }
+                return text(a.has("read_watch") ? GunProbe.watchTrace() : GunProbe.trace());
             case "gun_state":
                 if (a.has("reset") && a.get("reset").getAsBoolean() && !a.has("read")) {
                     GunProbe.INSTANCE.reset();
