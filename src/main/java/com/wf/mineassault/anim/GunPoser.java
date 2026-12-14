@@ -1180,6 +1180,10 @@ public class GunPoser {
                              @Nullable BlendMask sprintMask,
                              @Nullable BlendMask sprintRest, float[] out, BlendEvaluator.Scratch scratch) {
         blend.clear();
+        // Override layers sum per node with the clips under them (e_i = weight x mask) and normalise: a spinning rotor layer at
+        // weight 1 over the base at weight 1 showed half of itself (half rate, snapping back each half turn). Everything under
+        // a state layer is masked by 1 - w on the nodes the layer drives, so the pair sums to 1 and the layer takes its share.
+        BlendMask under = stateLayerClear(table, s, clips);
         BlendMask sprintOn = sprintMask, sprintOff = sprintRest;
         if (s.sprintClip != null && sprintOn == null) {
             BlendMask[] sprintDriven = driven.apply(s.sprintClip);
@@ -1191,17 +1195,17 @@ public class GunPoser {
         float w = s.sprintClip == null || sprintOn == null ? 0 : Math.min(1, s.sprintWeight);
         BlendMask[] fire = s.fireClip == null ? null : driven.apply(s.fireClip);
         if (fire == null) {
-            base(table, blend, s, clips, driven, 1 - w, BlendMask.ALL);
+            base(table, blend, s, clips, driven, 1 - w, under);
         } else {
-            base(table, blend, s, clips, driven, 1 - w, fire[1]);
-            base(table, blend, s, clips, driven, (1 - w) * (1 - s.fireWeight), fire[0]);
+            base(table, blend, s, clips, driven, 1 - w, both(table, fire[1], under));
+            base(table, blend, s, clips, driven, (1 - w) * (1 - s.fireWeight), both(table, fire[0], under));
         }
         if (w > 0) {
-            base(table, blend, s, clips, driven, w, sprintOff);
-            blend.override(clips.apply(s.sprintClip), s.sprintTime, w, sprintOn);
+            base(table, blend, s, clips, driven, w, both(table, sprintOff, under));
+            blend.override(clips.apply(s.sprintClip), s.sprintTime, w, both(table, sprintOn, under));
         }
         if (fire != null) {
-            blend.override(clips.apply(s.fireClip), s.fireTime, s.fireWeight, fire[0]);
+            blend.override(clips.apply(s.fireClip), s.fireTime, s.fireWeight, both(table, fire[0], under));
         }
         if (s.bipodClip != null) {
             blend.additive(clips.apply(s.bipodClip), s.bipodTime, 1, BlendMask.ALL, bipodRef);
@@ -1217,11 +1221,34 @@ public class GunPoser {
                 if (reference != null) {
                     blend.additive(motion, s.stateLayerTime[i], weight, BlendMask.ALL, reference);
                 }
-            } else {
-                blend.override(motion, s.stateLayerTime[i], weight, BlendMask.ALL);
+            } else if (motion != null) {
+                blend.override(motion, s.stateLayerTime[i], weight, BlendMask.drivenBy(table, motion));
             }
         }
         BlendEvaluator.evaluate(table, blend, out, scratch);
+    }
+
+    /** {@code 1 - w d} per node over the override state layers ({@code w} weight, {@code d} 1 on nodes the clip drives); ALL if none. */
+    private static BlendMask stateLayerClear(NodeTable table, GunAnimator.Sample s, Function<String, GltfAnimation> clips) {
+        float[] keep = null;
+        for (int i = 0; i < s.stateLayerCount; i++) {
+            GltfAnimation motion = s.stateLayerAdditive[i] ? null : clips.apply(s.stateLayerClip[i]);
+            if (motion == null) {
+                continue;
+            }
+            BlendMask driven = BlendMask.drivenBy(table, motion);
+            if (driven.isAll()) {
+                continue;
+            }
+            if (keep == null) {
+                keep = new float[table.nodeCount()];
+                java.util.Arrays.fill(keep, 1F);
+            }
+            for (int n = 0; n < keep.length; n++) {
+                keep[n] *= 1 - s.stateLayerWeight[i] * driven.weight(n);
+            }
+        }
+        return keep == null ? BlendMask.ALL : BlendMask.weights(table, keep);
     }
 
     private static void base(NodeTable table, AnimationBlend blend, GunAnimator.Sample s,

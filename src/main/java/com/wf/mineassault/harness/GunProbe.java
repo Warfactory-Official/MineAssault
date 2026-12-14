@@ -38,7 +38,10 @@ public final class GunProbe implements ViewObserver {
     /** Per drawn frame: sprint, ads and both palms' NDC (x, y, w); the last {@link #LOG} frames. */
     private static final int LOG = 900;
     private final java.util.ArrayDeque<float[]> log = new java.util.ArrayDeque<>();
-    private float lastSprint, lastAds;
+    private float lastSprint, lastAds, lastLayerTime;
+    /** Node watched by {@code gun_trace}: per drawn frame [ms, 3x3 rotation of its palette matrix]. */
+    private volatile String watch;
+    private final java.util.ArrayDeque<float[]> watchLog = new java.util.ArrayDeque<>();
     private final long t0 = System.nanoTime();
 
     private GunProbe() {
@@ -71,6 +74,7 @@ public final class GunProbe implements ViewObserver {
                          float[] clearance, boolean unloadPending) {
         lastSprint = sprint;
         lastAds = ads;
+        lastLayerTime = animation.stateLayerCount > 0 ? animation.stateLayerTime[0] : -1F;
     }
 
     @Override
@@ -103,6 +107,20 @@ public final class GunProbe implements ViewObserver {
 
     @Override
     public void nodes(String prefix, NodeTable table, SemanticRig rig, Matrix4f[] palette, Matrix4fc modelToPose) {
+        String w = watch;
+        if (w != null && "gun".equals(prefix)) {
+            int slot = table.slotOfName(w);
+            if (slot >= 0 && slot < palette.length) {
+                Matrix4f m = palette[slot];
+                float[] e = {(System.nanoTime() - t0) / 1e6F, m.m00(), m.m01(), m.m02(), m.m10(), m.m11(), m.m12(), m.m20(), m.m21(), m.m22(), lastLayerTime};
+                synchronized (watchLog) {
+                    watchLog.addLast(e);
+                    if (watchLog.size() > 6000) {
+                        watchLog.removeFirst();
+                    }
+                }
+            }
+        }
         if (!registered || !"gun".equals(prefix)) {
             return;
         }
@@ -158,6 +176,27 @@ public final class GunProbe implements ViewObserver {
             INSTANCE.reset();
         }
         return o.toString();
+    }
+
+    public static void watch(@org.jetbrains.annotations.Nullable String node) {
+        synchronized (INSTANCE.watchLog) {
+            INSTANCE.watchLog.clear();
+        }
+        INSTANCE.watch = node;
+    }
+
+    public static String watchTrace() {
+        JsonArray rows = new JsonArray();
+        synchronized (INSTANCE.watchLog) {
+            for (float[] e : INSTANCE.watchLog) {
+                JsonArray r = new JsonArray();
+                for (float v : e) {
+                    r.add(Math.round(v * 10000F) / 10000F);
+                }
+                rows.add(r);
+            }
+        }
+        return rows.toString();
     }
 
     /** The palm trace as [ms, sprint, ads, rx, ry, rw, lx, ly, lw] rows. */
