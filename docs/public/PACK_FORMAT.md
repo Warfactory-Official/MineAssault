@@ -435,6 +435,7 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 | `unjam` | clear a stoppage (reload key while jammed); fallback `charge`, else 1.5 s base pose; closed / manual: chambered round lost, open: top feed round lost |
 | `barrelChange` | own quick-change barrel swap (barrel key; `maintenance.modularBarrel` only); none => base pose for `barrel.swap.self` |
 | `service` | field part swap (service key); none => base pose for the part's `swap` |
+| `stab` | bayonet thrust, played by a feature that provides melee behavior |
 | `barrelAssist` | gunner side of a co-op barrel change; none => base pose for `barrel.swap.coop`; fire refused meanwhile |
 | `selector` | fire-mode lever: additive like `bipod`, `fireModes[i]` at `i / (n-1)` of its length, moves 1 mode per `modeSwitch` length; one clip, needs 2+ `fireModes`. Rig selector data (below) wins: no clip |
 | `switchIn` | underbarrel `weapon` only: host -> it armed; trigger, ADS, reload refused while it plays (client) |
