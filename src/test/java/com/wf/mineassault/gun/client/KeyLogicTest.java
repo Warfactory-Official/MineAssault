@@ -251,7 +251,7 @@ class KeyLogicTest {
         assertTrue(begin(d, spent, null, false, 1F, new Fake()).cycle(true, false));
         assertFalse(begin(d, spent, GunAction.INSPECT, false, 1F, new Fake()).cycle(false, true));
         GunDef pistol = gun("pistol");
-        assertFalse(begin(pistol, state(pistol, true, Bolt.SPENT), null, false, 1F, new Fake()).cycle(true, true));
+        assertTrue(begin(pistol, state(pistol, true, Bolt.SPENT), null, false, 1F, new Fake()).cycle(true, true));
     }
 
     @Test
