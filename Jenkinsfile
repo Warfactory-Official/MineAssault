@@ -2,7 +2,8 @@
 
 wfBuild(
     repo: 'MineAssault',
-    upstream: ['WfLib/main', 'WFMedical/neoforge-1.21.1'],
+    upstream: ['WfLib/main', 'Advanced-Hitbox-Framework/main', 'GemRender/main', 'WFMedical/neoforge-1.21.1'],
+    await: ['WfLib/main', 'Advanced-Hitbox-Framework/main', 'GemRender/main', 'WFMedical/neoforge-1.21.1'],
     jdk: '21',
     branches: ['master'],
     build: 'build --no-daemon --stacktrace',

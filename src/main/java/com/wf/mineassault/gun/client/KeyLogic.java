@@ -53,16 +53,28 @@ final class KeyLogic {
     private GunDef.FireMode modeTo;
     private float modeUntil;
     private float cycleUntil;
+    @Nullable
+    private GunAction cycleClip;
+    @Nullable
+    private GunActions.Kind cycleKind;
+    private boolean manualCharge;
     private boolean underTo;
     private float underUntil;
 
     /** Call after {@link #tickUnder}: underbarrel switch pending => keys refused. */
     void begin(GunDef def, GunState s, @Nullable GunAction act, boolean blocked, float now, Facts facts) {
+        begin(def, s, act, blocked, now, facts, false);
+    }
+
+    /** {@link #begin(GunDef, GunState, GunAction, boolean, float, Facts)} with the server {@code manualCharge}. */
+    void begin(GunDef def, GunState s, @Nullable GunAction act, boolean blocked, float now, Facts facts,
+               boolean manualCharge) {
         this.def = def;
         this.s = s;
         this.act = act;
         this.now = now;
         this.facts = facts;
+        this.manualCharge = manualCharge;
         armed = Underbarrel.armed(def, s);
         free = !blocked && ActionGate.keysFree(act) && underUntil == 0;
     }
@@ -187,10 +199,20 @@ final class KeyLogic {
 
     /**
      * {@code clicked}: manual cycle key. Auto-cycle (server rule) when spent and idle, unless a sent cycle is not yet
-     * in the bolt: 2nd cycle would eject a live round.
+     * in the bolt: 2nd cycle would eject a live round. Non-manual action: the key racks the bolt ({@code charge}) whatever
+     * the chamber holds; {@code manualCharge} only stops the automatic charge after a reload.
      */
     boolean cycle(boolean clicked, boolean autoCycle) {
+        return cycle(clicked, autoCycle, manualCharge);
+    }
+
+    boolean cycle(boolean clicked, boolean autoCycle, boolean manualCharge) {
+        cycleClip = null;
+        cycleKind = null;
         GunState ws = armed.state();
+        if (armed.def().action() != GunDef.Action.MANUAL) {
+            return charge(clicked);
+        }
         if (cycleUntil != 0 && (ws.bolt() != Bolt.SPENT || now > cycleUntil)) {
             cycleUntil = 0;
         }
@@ -198,8 +220,30 @@ final class KeyLogic {
         if (!cycle || !(start(GunActions.Kind.CYCLE, -1) instanceof ActionAdmission.Clip c)) {
             return false;
         }
+        cycleClip = c.clip();
+        cycleKind = c.kind();
         cycleUntil = now + (c.ticks() + ShotPrediction.MAX_RTT_TICKS) / 20F;
         return true;
+    }
+
+    /** Charging-handle key: only on {@code clicked}; no auto rack. */
+    boolean charge(boolean clicked) {
+        if (!clicked || !(start(GunActions.Kind.CHARGE, -1) instanceof ActionAdmission.Clip c)) {
+            return false;
+        }
+        cycleClip = c.clip();
+        cycleKind = c.kind();
+        return true;
+    }
+
+    @Nullable
+    GunAction cycleClip() {
+        return cycleClip;
+    }
+
+    @Nullable
+    GunActions.Kind cycleKind() {
+        return cycleKind;
     }
 
     /** Underbarrel switch to {@link #underTo}; trigger held off ({@link #underPending}) until synced or deadline. */

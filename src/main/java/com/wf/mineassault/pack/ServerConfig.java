@@ -14,6 +14,7 @@ public final class ServerConfig {
     public static final ModConfigSpec.ConfigValue<String> BREATH_HOLD_OVERRUN_COOLDOWN;
     public static final ModConfigSpec.DoubleValue BREATH_HOLD_MIN_STAMINA;
     public static final ModConfigSpec.EnumValue<Cycle> CYCLE_ACTION;
+    public static final ModConfigSpec.BooleanValue MANUAL_CHARGE;
     public static final ModConfigSpec.DoubleValue FLASHBANG_STUN_SECONDS;
     public static final ModConfigSpec.BooleanValue DURABILITY;
     public static final double DEFAULT_MAG_LOAD_SECONDS = 0.35;
@@ -43,6 +44,8 @@ public final class ServerConfig {
                 .defineInRange("breathHoldMinStamina", 0.30, 0.0, 1.0);
         CYCLE_ACTION = b.comment("Manual actions (pump, bolt): AUTOMATIC cycles after each shot, MANUAL waits for the cycle key; synced.")
                 .defineEnum("cycleAction", Cycle.AUTOMATIC);
+        MANUAL_CHARGE = b.comment("Charging handle: ON stops automatic charging after a reload; the cycle key racks it; synced.")
+                .define("manualCharge", false);
         FLASHBANG_STUN_SECONDS = b.comment("Seconds a mob that sees an M84 flashbang (mineassault:flashbang warhead) is stunned: "
                         + "no AI, movement or attacks; 0 disables the stun.")
                 .defineInRange("flashbangStunSeconds", 5.0, 0.0, 120.0);

@@ -161,6 +161,15 @@ class ActionAdmissionTest {
     }
 
     @Test
+    void chargeIsAdHocOnEveryNonManualAction() {
+        GunDef pistol = gun("matestg:pistol");
+        assertEquals(GunAction.CHARGE, assertInstanceOf(Clip.class,
+                plan(Kind.CHARGE, pistol, empty(pistol), null, new Fake(), -1)).clip());
+        GunDef shotgun = gun("matestg:shotgun");
+        assertNull(plan(Kind.CHARGE, shotgun, empty(shotgun), null, new Fake(), -1));
+    }
+
+    @Test
     void barrelNeedsModularBarrelAndSpare() {
         GunDef lmg = gun("matestg:lmg");
         assertTrue(lmg.maintenance().modularBarrel());

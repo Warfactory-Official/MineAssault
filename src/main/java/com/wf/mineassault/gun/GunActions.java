@@ -1,6 +1,7 @@
 package com.wf.mineassault.gun;
 
 import com.wf.mineassault.fx.ServerGunFx;
+import com.wf.mineassault.pack.ServerConfig;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
@@ -31,7 +32,7 @@ import java.util.*;
  * death, removal, weapons blocked => cancelled, nothing applied unless committed.
  */
 public final class GunActions {
-    public enum Kind {RELOAD, UNLOAD, CYCLE, MODE, UNJAM, BARREL, SERVICE, CLEAN}
+    public enum Kind {RELOAD, UNLOAD, CYCLE, MODE, UNJAM, BARREL, SERVICE, CLEAN, CHARGE}
 
     /**
      * {@code CANCELLED}: running action cancelled by weapons blocked, or co-op step on the holder's gun ended
@@ -56,6 +57,7 @@ public final class GunActions {
         ResourceLocation round;
         /** Headline; RELOAD: the clock's. */
         GunAction clip;
+        boolean manualCharge;
         /** SERVICE: role + spare slot + stack at start. */
         @Nullable
         PartRole role;
@@ -100,6 +102,7 @@ public final class GunActions {
         }
         Running running = RUNNING.get(p);
         Underbarrel.Armed armed = Underbarrel.armed(g.def(), Guns.state(held));
+        boolean manualCharge = ServerConfig.MANUAL_CHARGE.get();
         ActionAdmission.Plan plan = ActionAdmission.plan(kind, armed, running == null ? null : running.clock.loadPhase(),
                 new ActionAdmission.PlayerFacts(p), magSlot);
         if (plan instanceof ActionAdmission.StopLoad && running.clock.requestStop()) {
@@ -148,7 +151,8 @@ public final class GunActions {
             case ActionAdmission.Swap sw -> {
                 GunState s = armed.state();
                 Running run = new Running(Kind.RELOAD, inv.selected, g, ActionClock.swap(def, s,
-                        sw.incoming().contents().total(), seatedBoxed(s), sw.incoming().def().display().model() != null));
+                        sw.incoming().contents().total(), seatedBoxed(s), sw.incoming().def().display().model() != null,
+                        manualCharge));
                 run.magSlot = sw.slot();
                 run.magSnapshot = inv.items.get(sw.slot()).copy();
                 yield run;
@@ -158,6 +162,7 @@ public final class GunActions {
             return Result.REFUSED;
         }
         r.under = armed.under();
+        r.manualCharge = manualCharge;
         ServerGunFx.action(p, headline(r));
         if (advance(p, r)) {
             return Result.DONE;
@@ -200,7 +205,14 @@ public final class GunActions {
      */
     public static List<GunAction> magazineSteps(GunDef def, GunState s, int incoming, boolean seatedBoxed,
                                                  boolean incomingBoxed) {
+        return magazineSteps(def, s, incoming, seatedBoxed, incomingBoxed, false);
+    }
+
+    public static List<GunAction> magazineSteps(GunDef def, GunState s, int incoming, boolean seatedBoxed,
+                                                 boolean incomingBoxed, boolean manualCharge) {
         boolean open = def.action() == GunDef.Action.OPEN;
+        boolean emptyClosed = def.action() == GunDef.Action.CLOSED && s.chamber().isEmpty();
+        boolean manual = manualCharge && def.action() != GunDef.Action.MANUAL;
         boolean charge = ActionTimes.has(def, GunAction.CHARGE) && (open
                 ? def.feed() instanceof GunDef.Feed.Magazine && !GunLogic.tactical(def, s) : s.chamber().isEmpty());
         boolean feed = incoming > 0 && ActionTimes.has(def, GunAction.BELT_FEED);
@@ -219,7 +231,8 @@ public final class GunActions {
             steps.add(GunAction.RELOAD_TACTICAL);
             if (incomingBoxed && ActionTimes.has(def, GunAction.MAG_IN_TACTICAL)) steps.add(GunAction.MAG_IN_TACTICAL);
             charge = false;
-        } else if (charge && (open || !ActionTimes.has(def, GunAction.RELOAD_EMPTY))) {
+        } else if ((charge || manual && emptyClosed)
+                && (open || manual || !ActionTimes.has(def, GunAction.RELOAD_EMPTY))) {
             steps.add(GunAction.RELOAD_TACTICAL);
             if (incomingBoxed && ActionTimes.has(def, GunAction.MAG_IN_TACTICAL)) steps.add(GunAction.MAG_IN_TACTICAL);
         } else {
@@ -228,7 +241,7 @@ public final class GunActions {
             charge = false;
         }
         if (feed) steps.add(GunAction.BELT_FEED);
-        if (charge) steps.add(GunAction.CHARGE);
+        if (charge && !manual) steps.add(GunAction.CHARGE);
         return steps;
     }
 
@@ -343,6 +356,14 @@ public final class GunActions {
                     }
                     return true;
                 }
+                case CHARGE -> {
+                    GunLogic.Cycled c = GunLogic.charge(def, s);
+                    set(gun, armed, c.after());
+                    if (c.ejected() != null) {
+                        new PlayerRounds(p).give(c.ejected(), 1);
+                    }
+                    return true;
+                }
                 case UNJAM -> {
                     if (s.bolt() == Bolt.JAMMED) {
                         set(gun, armed, GunLogic.clearJam(def, s));
@@ -428,7 +449,7 @@ public final class GunActions {
         } else if (!r.clock.quickFlip()) {
             finishSwap(p, r, gun, armed);
         } else if (GunLogic.quick(armed.def(), armed.state())) {
-            set(gun, armed, GunLogic.flip(armed.def(), armed.state()));
+            set(gun, armed, GunLogic.flip(armed.def(), armed.state(), autoChamber(armed.def(), r.manualCharge)));
         }
     }
 
@@ -440,7 +461,7 @@ public final class GunActions {
         if (!ItemStack.matches(cand, r.magSnapshot) || !fits(def, s, cand)) {
             return;
         }
-        GunLogic.Swapped sw = GunLogic.swap(def, s, Guns.magRef(cand));
+        GunLogic.Swapped sw = GunLogic.swap(def, s, Guns.magRef(cand), autoChamber(def, r.manualCharge));
         set(gun, armed, sw.after());
         inv.items.set(r.magSlot, ItemStack.EMPTY);
         var out = MagazineActions.ejected(sw.ejected().orElse(null));
@@ -509,7 +530,8 @@ public final class GunActions {
                 return false;
             }
             case LOAD_END -> {
-                set(gun, armed, GunLogic.chamberIfEmpty(def, s.withSpent(0)));
+                GunState end = s.withSpent(0);
+                set(gun, armed, autoChamber(def, r.manualCharge) ? GunLogic.chamberIfEmpty(def, end) : end);
                 return true;
             }
             default -> throw new IllegalStateException(r.clock.phase().name());
@@ -518,5 +540,9 @@ public final class GunActions {
 
     public static Optional<Kind> running(ServerPlayer p) {
         return Optional.ofNullable(RUNNING.get(p)).map(r -> r.kind);
+    }
+
+    private static boolean autoChamber(GunDef def, boolean manualCharge) {
+        return !(manualCharge && def.action() == GunDef.Action.CLOSED);
     }
 }

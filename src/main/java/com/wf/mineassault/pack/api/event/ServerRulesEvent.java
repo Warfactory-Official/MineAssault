@@ -11,22 +11,38 @@ public final class ServerRulesEvent extends Event {
     private final long breathHoldOverrunCooldownTicks;
     private final float breathHoldMinStamina;
     private final boolean autoCycle;
+    private final boolean manualCharge;
     private final boolean durability;
     private final float magLoadSeconds;
     private final SwayTuning sway;
 
     public ServerRulesEvent(boolean hipCrosshair, float turnInertiaMultiplier, long breathHoldLimitTicks,
                             long breathHoldOverrunCooldownTicks, float breathHoldMinStamina, boolean autoCycle,
-                            boolean durability, float magLoadSeconds, SwayTuning sway) {
+                            boolean manualCharge, boolean durability, float magLoadSeconds, SwayTuning sway) {
         this.hipCrosshair = hipCrosshair;
         this.turnInertiaMultiplier = turnInertiaMultiplier;
         this.breathHoldLimitTicks = breathHoldLimitTicks;
         this.breathHoldOverrunCooldownTicks = breathHoldOverrunCooldownTicks;
         this.breathHoldMinStamina = breathHoldMinStamina;
         this.autoCycle = autoCycle;
+        this.manualCharge = manualCharge;
         this.durability = durability;
         this.magLoadSeconds = magLoadSeconds;
         this.sway = sway;
+    }
+
+    public ServerRulesEvent(boolean hipCrosshair, float turnInertiaMultiplier, long breathHoldLimitTicks,
+                            long breathHoldOverrunCooldownTicks, float breathHoldMinStamina, boolean autoCycle,
+                            boolean durability, float magLoadSeconds, SwayTuning sway) {
+        this(hipCrosshair, turnInertiaMultiplier, breathHoldLimitTicks, breathHoldOverrunCooldownTicks,
+                breathHoldMinStamina, autoCycle, false, durability, magLoadSeconds, sway);
+    }
+
+    public ServerRulesEvent(boolean hipCrosshair, float turnInertiaMultiplier, long breathHoldLimitTicks,
+                            long breathHoldOverrunCooldownTicks, float breathHoldMinStamina, boolean autoCycle,
+                            boolean durability, float magLoadSeconds, SwayTuning sway, boolean manualCharge) {
+        this(hipCrosshair, turnInertiaMultiplier, breathHoldLimitTicks, breathHoldOverrunCooldownTicks,
+                breathHoldMinStamina, autoCycle, manualCharge, durability, magLoadSeconds, sway);
     }
 
     public boolean hipCrosshair() {
@@ -51,6 +67,11 @@ public final class ServerRulesEvent extends Event {
 
     public boolean autoCycle() {
         return autoCycle;
+    }
+
+    /** Server {@code manualCharge}. */
+    public boolean manualCharge() {
+        return manualCharge;
     }
 
     /** Server {@code durability}: part / suppressor wear on. */

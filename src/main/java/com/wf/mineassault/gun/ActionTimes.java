@@ -16,6 +16,7 @@ public final class ActionTimes {
             Map.entry(GunAction.LOAD_START, 0.4f), Map.entry(GunAction.LOAD_LOOP, 0.5f),
             Map.entry(GunAction.LOAD_END, 0.4f), Map.entry(GunAction.UNLOAD, 1.0f), Map.entry(GunAction.CYCLE, 0.6f),
             Map.entry(GunAction.MODE_SWITCH, 0f), Map.entry(GunAction.BELT_LINK, 2.0f),
+            Map.entry(GunAction.CHARGE, 0.6f),
             Map.entry(GunAction.RELOAD_QUICK, 1.0f), Map.entry(GunAction.UNJAM, 1.5f)));
 
     private ActionTimes() {

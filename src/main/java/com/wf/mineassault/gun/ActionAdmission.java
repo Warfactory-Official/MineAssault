@@ -97,6 +97,7 @@ public final class ActionAdmission {
         return switch (kind) {
             case MODE -> d.fireModes().size() < 2 ? null : clip(kind, d, GunAction.MODE_SWITCH);
             case CYCLE -> d.action() != GunDef.Action.MANUAL ? null : clip(kind, d, GunAction.CYCLE);
+            case CHARGE -> d.action() == GunDef.Action.MANUAL ? null : clip(kind, d, GunAction.CHARGE);
             case UNLOAD -> {
                 if (d.cellFeed()) {
                     yield s.cell().isEmpty() ? null : clip(kind, d, GunAction.UNLOAD);

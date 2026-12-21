@@ -28,8 +28,8 @@ final class ActionGate {
         return keysFree(act) || act == GunAction.BELT_LINK;
     }
 
-    /** ADS held: idle, firing, cycle, mode switch. */
+    /** ADS held: idle, firing, cycle, charge, mode switch. */
     static boolean adsFree(@Nullable GunAction act) {
-        return idleOrFiring(act) || act == GunAction.CYCLE || act == GunAction.MODE_SWITCH;
+        return idleOrFiring(act) || act == GunAction.CYCLE || act == GunAction.CHARGE || act == GunAction.MODE_SWITCH;
     }
 }

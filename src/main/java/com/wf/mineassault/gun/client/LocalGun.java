@@ -97,6 +97,8 @@ public final class LocalGun {
     private static final float[] FRAME_OFFSET = new float[2], FRAME_LEAD = new float[2];
     /** Server {@code cycleAction} AUTOMATIC: spent manual action cycles once the fire clip ends. */
     private static boolean autoCycle = true;
+    /** Server {@code manualCharge}: closed-bolt charging waits for {@link GunKeys#CYCLE}. */
+    private static boolean manualCharge;
     private static int slot = -1;
     @Nullable
     private static GunItem held;
@@ -174,6 +176,10 @@ public final class LocalGun {
     @Nullable
     public static GunAnimator underAnimator() {
         return underAnim;
+    }
+
+    static boolean manualCharge() {
+        return manualCharge;
     }
 
     /** Hands on the underbarrel's grips [0, 1] at {@code now}, smoothstep over {@link #HOLD_S}. */
@@ -777,6 +783,7 @@ public final class LocalGun {
     static void onServerRules(ServerRulesEvent rules) {
         breath.rules(rules.breathHoldLimitTicks(), rules.breathHoldOverrunCooldownTicks(), rules.breathHoldMinStamina());
         autoCycle = rules.autoCycle();
+        manualCharge = rules.manualCharge();
         Durability.client(rules.durability());
         aim.tuning = rules.sway();
     }
@@ -1128,14 +1135,15 @@ public final class LocalGun {
         while (GunKeys.CYCLE.consumeClick()) {
             cycleClicked = true;
         }
-        if (keyLogic.cycle(cycleClicked, autoCycle)) {
+        if (keyLogic.cycle(cycleClicked, autoCycle, manualCharge)) {
+            GunAction action = keyLogic.cycleClip();
             if (armed.under()) {
-                underPlay(GunAction.CYCLE, now);
+                underPlay(action, now);
             } else {
-                anim.play(GunAction.CYCLE, now);
+                anim.play(action, now);
             }
             cues(p, w);
-            send(GunActions.Kind.CYCLE);
+            send(keyLogic.cycleKind());
         }
         while (GunKeys.UNDERBARREL.consumeClick()) {
             if (keyLogic.underSwitch()) {
@@ -1273,7 +1281,7 @@ public final class LocalGun {
                 MagIncoming incoming = new MagIncoming(sw.incoming().def(), in.total(), in.isEmpty() ? null : in.top());
                 magSwap.swap(s.mag().orElse(null), armed.under(), now, incoming);
                 anim.sequence(GunActions.magazineSteps(def, s, incoming.rounds(), GunActions.seatedBoxed(s),
-                        incoming.def().display().model() != null), now);
+                        incoming.def().display().model() != null, manualCharge), now);
             }
             case ActionAdmission.Cell c -> {
                 slot = c.slot();

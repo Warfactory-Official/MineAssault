@@ -239,6 +239,15 @@ public final class GunLogic {
         return new Cycled(s.chamber().orElse(null), chamberIfEmpty(def, open));
     }
 
+    /** Charging handle: live round ejected, closed bolt chambers next, bolt READY. */
+    public static Cycled charge(GunDef def, GunState s) {
+        if (def.action() == Action.MANUAL) {
+            throw new IllegalArgumentException(def.id() + ": charge on " + def.action().key() + " action");
+        }
+        GunState open = s.withChamber(Optional.empty(), Bolt.READY);
+        return new Cycled(s.chamber().orElse(null), chamberIfEmpty(def, open));
+    }
+
     /** reloadTactical vs reloadEmpty: open bolt => seated mag not empty; else chambered. Cell: one seated. */
     public static boolean tactical(GunDef def, GunState s) {
         if (def.cellFeed()) {
@@ -253,10 +262,15 @@ public final class GunLogic {
     }
 
     public static Swapped swap(GunDef def, GunState s, MagRef in) {
+        return swap(def, s, in, true);
+    }
+
+    public static Swapped swap(GunDef def, GunState s, MagRef in, boolean chamber) {
         if (!canSwapTo(def, s, in)) {
             throw new IllegalArgumentException(def.id() + ": cannot swap to " + in.item().getRegisteredName());
         }
-        return new Swapped(s.mag(), chamberIfEmpty(def, s.withMag(Optional.of(in.seated()))));
+        GunState seated = s.withMag(Optional.of(in.seated()));
+        return new Swapped(s.mag(), chamber ? chamberIfEmpty(def, seated) : seated);
     }
 
     /** reloadQuick: seated coupled magazine's fed half dry, another holding rounds. */
@@ -266,10 +280,15 @@ public final class GunLogic {
 
     /** Next half with rounds feeds, chambered if empty. */
     public static GunState flip(GunDef def, GunState s) {
+        return flip(def, s, true);
+    }
+
+    public static GunState flip(GunDef def, GunState s, boolean chamber) {
         if (!quick(def, s)) {
             throw new IllegalArgumentException(def.id() + ": nothing to flip");
         }
-        return chamberIfEmpty(def, s.withMag(Optional.of(s.mag().orElseThrow().seated())));
+        GunState seated = s.withMag(Optional.of(s.mag().orElseThrow().seated()));
+        return chamber ? chamberIfEmpty(def, seated) : seated;
     }
 
     /** Magazine removed; chamber kept. */

@@ -245,7 +245,7 @@ public final class MaHud {
         Signals.num(SUBJECT, "spares", g -> GunHud.spares(Minecraft.getInstance().player, armed().def()));
         Signals.num(SUBJECT, "modes", g -> armed().def().fireModes().size());
         Signals.bool(SUBJECT, "disposable", g -> armed().def().disposable() != null);
-        Signals.bool(SUBJECT, "manual", g -> armed().def().action() == GunDef.Action.MANUAL);
+        Signals.bool(SUBJECT, "manual", g -> true);
         Signals.bool(SUBJECT, "slots", g -> !g.def().slots().isEmpty());
         Signals.bool(SUBJECT, "magnifiable", g -> {
             memo();

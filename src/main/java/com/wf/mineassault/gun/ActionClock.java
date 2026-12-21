@@ -66,7 +66,12 @@ final class ActionClock {
 
     /** Magazine swap: {@link GunActions#magazineSteps} timeline + commit point. */
     static ActionClock swap(GunDef def, GunState s, int incoming, boolean seatedBoxed, boolean incomingBoxed) {
-        List<GunAction> steps = GunActions.magazineSteps(def, s, incoming, seatedBoxed, incomingBoxed);
+        return swap(def, s, incoming, seatedBoxed, incomingBoxed, false);
+    }
+
+    static ActionClock swap(GunDef def, GunState s, int incoming, boolean seatedBoxed, boolean incomingBoxed,
+                            boolean manualCharge) {
+        List<GunAction> steps = GunActions.magazineSteps(def, s, incoming, seatedBoxed, incomingBoxed, manualCharge);
         int[] ends = new int[steps.size()];
         int ticks = 0;
         for (int i = 0; i < ends.length; i++) {
