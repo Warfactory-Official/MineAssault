@@ -1,5 +1,6 @@
 package com.wf.mineassault.gun.client;
 
+import com.wf.wflib.core.api.client.KeyContext;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.aim.client.FreeLook;
 import com.wf.mineassault.gun.GunItem;
@@ -24,6 +25,7 @@ public final class GunClient {
 
     public static void register(IEventBus modBus) {
         PainSway.YIELDS.register(MineAssault.id("gun"), 0, p -> p.getMainHandItem().getItem() instanceof GunItem);
+        KeyContext.weapon(p -> p.getMainHandItem().getItem() instanceof GunItem);
         modBus.addListener(RegisterKeyMappingsEvent.class, GunKeys::register);
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> e.register(FreeLook.KEY));
         modBus.addListener(RegisterClientTooltipComponentFactoriesEvent.class, CompatibilityRowsClient::register);

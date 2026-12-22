@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import com.wf.wflib.core.api.client.KeyContext;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -32,11 +32,12 @@ import java.util.Arrays;
  */
 public final class StanceInput {
     private static final String CATEGORY = "key.categories.mineassault";
-    static final KeyMapping LEAN_LEFT = key("lean_left", GLFW.GLFW_KEY_Z);
-    static final KeyMapping LEAN_RIGHT = key("lean_right", GLFW.GLFW_KEY_C);
+    static final KeyMapping LEAN_LEFT = key("lean_left", GLFW.GLFW_KEY_Q);
+    static final KeyMapping LEAN_RIGHT = key("lean_right", GLFW.GLFW_KEY_E);
     static final KeyMapping KNEEL = key("kneel", GLFW.GLFW_KEY_X);
     static final KeyMapping PRONE = key("prone", GLFW.GLFW_KEY_Y);
-    static final KeyMapping BIPOD = key("bipod", GLFW.GLFW_KEY_N);
+    static final KeyMapping BIPOD = new KeyMapping("key.mineassault.bipod", KeyContext.ARMED,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_APOSTROPHE, CATEGORY);
     /** Held: movement keys step the stance (Arma): W / S level, A / D side. Default = vanilla sprint's key. */
     static final KeyMapping ADJUST = key("stance_adjust", GLFW.GLFW_KEY_LEFT_CONTROL);
     private static final KeyMapping[] ALL = {LEAN_LEFT, LEAN_RIGHT, KNEEL, PRONE, BIPOD, ADJUST};
@@ -63,7 +64,7 @@ public final class StanceInput {
     }
 
     private static KeyMapping key(String name, int key) {
-        return new KeyMapping("key.mineassault." + name, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, key,
+        return new KeyMapping("key.mineassault." + name, KeyContext.HANDS, InputConstants.Type.KEYSYM, key,
                 CATEGORY);
     }
 
@@ -292,7 +293,7 @@ public final class StanceInput {
     /** Stance-adjust key held: mapping state, else GLFW (a modifier-key bind never reports {@code isDown}). */
     static boolean adjusting(Minecraft mc) {
         // glfwGetKey only takes keyboard codes; a mouse bind would raise a GLFW error every frame
-        return !ADJUST.isUnbound() && mc.screen == null && (ADJUST.isDown()
+        return !ADJUST.isUnbound() && KeyContext.HANDS.isActive() && (ADJUST.isDown()
                 || ADJUST.getKey().getType() == InputConstants.Type.KEYSYM && InputConstants.isKeyDown(mc.getWindow().getWindow(), ADJUST.getKey().getValue()));
     }
 

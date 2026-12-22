@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import com.wf.wflib.core.api.client.KeyContext;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -21,7 +21,7 @@ import org.lwjgl.glfw.GLFW;
  * {@link LocalGun#scroll}. On foot only: vehicles own their free camera.
  */
 public final class FreeLook {
-    public static final KeyMapping KEY = new KeyMapping("key.mineassault.free_look", KeyConflictContext.IN_GAME,
+    public static final KeyMapping KEY = new KeyMapping("key.mineassault.free_look", KeyContext.HANDS,
             InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_4, "key.categories.mineassault");
     /** Head turn limits off the body, deg. */
     static final float YAW_MAX = 135, PITCH_MAX = 80;
@@ -39,7 +39,7 @@ public final class FreeLook {
     /** Mapping state, else GLFW: a modifier-key bind (Alt) never reports {@code isDown}. */
     static boolean down() {
         Minecraft mc = Minecraft.getInstance();
-        return !KEY.isUnbound() && mc.screen == null && (KEY.isDown()
+        return !KEY.isUnbound() && KeyContext.HANDS.isActive() && (KEY.isDown()
                 || KEY.getKey().getType() == InputConstants.Type.KEYSYM
                 && InputConstants.isKeyDown(mc.getWindow().getWindow(), KEY.getKey().getValue()));
     }

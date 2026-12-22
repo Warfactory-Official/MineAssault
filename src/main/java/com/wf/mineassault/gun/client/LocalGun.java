@@ -1,5 +1,6 @@
 package com.wf.mineassault.gun.client;
 
+import com.wf.wflib.core.api.client.KeyClaims;
 import com.wf.mineassault.fire.AltFeature;
 import com.wf.mineassault.fire.TriggerClock;
 import com.wf.mineassault.fire.TriggerInput;
@@ -1080,7 +1081,9 @@ public final class LocalGun {
 
     private static void keys(LocalPlayer p, GunDef def, GunState s, boolean blocked, float now) {
         while (GunKeys.MAG_CHECK.consumeClick()) {
-            hudUntil = now + HUD_SHOW_S;
+            if (!KeyClaims.taken(GunKeys.MAG_CHECK)) {
+                hudUntil = now + HUD_SHOW_S;
+            }
         }
         while (GunKeys.ZOOM.consumeClick()) {
             ViewPort.get().cycleScope(1);
@@ -1124,7 +1127,7 @@ public final class LocalGun {
             }
         }
         while (GunKeys.MODE.consumeClick()) {
-            if (keyLogic.mode()) {
+            if (!KeyClaims.taken(GunKeys.MODE) && keyLogic.mode()) {
                 anim.play(GunAction.MODE_SWITCH, now);
                 cues(p, w);
                 send(GunActions.Kind.MODE);
@@ -1169,7 +1172,9 @@ public final class LocalGun {
             SightControl.magnifier(s, now);
         }
         while (GunKeys.SENSOR.consumeClick()) {
-            SightControl.sensor(def, s, now);
+            if (!KeyClaims.taken(GunKeys.SENSOR)) {
+                SightControl.sensor(def, s, now);
+            }
         }
         while (GunKeys.RANGEFIND.consumeClick()) {
             RangeReadout.measure(def, s);
