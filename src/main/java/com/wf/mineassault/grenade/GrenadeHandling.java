@@ -57,19 +57,34 @@ public final class GrenadeHandling {
     private static final class Hold {
         final int slot;
         final GrenadeItem item;
+        /** The configuration pulled: same item with other components is another grenade. */
+        final ItemStack stack;
         final boolean cocked;
         State state = State.PRIMED;
         long spoonAt = -1;
 
-        Hold(int slot, GrenadeItem item, boolean cocked) {
+        Hold(int slot, ItemStack stack, boolean cocked) {
             this.slot = slot;
-            this.item = item;
+            this.item = (GrenadeItem) stack.getItem();
+            this.stack = stack.copyWithCount(1);
             this.cocked = cocked;
         }
 
+        boolean is(ItemStack other) {
+            return ItemStack.isSameItemSameComponents(other, stack);
+        }
+
+        int fuseTicks() {
+            LiveGrenade live = LiveGrenade.of(item.def());
+            return live == null ? item.def().fuseTicks() : live.fuseTicks(stack);
+        }
+
+        int cooked(long now) {
+            return state == State.COOKING ? (int) (now - spoonAt) : 0;
+        }
+
         int fuseLeft(long now) {
-            GrenadeDef def = item.def();
-            return state == State.COOKING ? (int) (def.fuseTicks() - (now - spoonAt)) : def.fuseTicks();
+            return fuseTicks() - cooked(now);
         }
     }
 
@@ -94,7 +109,7 @@ public final class GrenadeHandling {
                 if (h == null && !Gates.inactive(p) && p.getMainHandItem().getItem() instanceof GrenadeItem g
                         && !p.getCooldowns().isOnCooldown(g)) {
                     boolean cocked = c == Command.PULL_PIN_COCKED;
-                    HOLDS.put(p.getUUID(), new Hold(p.getInventory().selected, g, cocked));
+                    HOLDS.put(p.getUUID(), new Hold(p.getInventory().selected, p.getMainHandItem(), cocked));
                     sound(p, Grenades.PIN.get(), 1.0f);
                     body(p, GrenadePoses.Move.PIN, cocked);
                 }
@@ -128,14 +143,20 @@ public final class GrenadeHandling {
             sound(p, Grenades.SPOON.get(), 1.0f);
         }
         GrenadeDef def = h.item.def();
-        Vec3 velocity = p.getLookAngle().scale(def.throwSpeed()).add(ThrownCharge.inherited(p));
-        ThrownCharge.launch(p, take(p, h), def.charge(), Math.max(1, h.fuseLeft(now)), velocity);
+        LiveGrenade live = LiveGrenade.of(def);
+        Vec3 velocity = p.getLookAngle().scale(live == null ? def.throwSpeed() : live.throwSpeed(h.stack))
+                .add(ThrownCharge.inherited(p));
+        if (live == null) {
+            ThrownCharge.launch(p, take(p, h), def.charge(), Math.max(1, h.fuseLeft(now)), velocity);
+        } else {
+            live.launch(p, take(p, h), hand(p), velocity, h.cooked(now));
+        }
         body(p, GrenadePoses.Move.THROW, false);
         p.getCooldowns().addCooldown(h.item, THROW_COOLDOWN);
     }
 
     private static boolean holds(ServerPlayer p, Hold h) {
-        return p.getInventory().selected == h.slot && p.getMainHandItem().getItem() == h.item && !Gates.inactive(p);
+        return p.getInventory().selected == h.slot && h.is(p.getMainHandItem()) && !Gates.inactive(p);
     }
 
     /** PRIMED => re-pinned; COOKING => dropped live. */
@@ -185,24 +206,24 @@ public final class GrenadeHandling {
     /** {@link #take} from the hand slot, else the inventory, the open menu, the cursor; none => empty. */
     private static ItemStack take(ServerPlayer p, Hold h) {
         Inventory inv = p.getInventory();
-        if (inv.getItem(h.slot).is(h.item)) {
+        if (h.is(inv.getItem(h.slot))) {
             return take(p, inv.getItem(h.slot));
         }
         for (int i = 0; i < inv.getContainerSize(); i++) {
-            if (inv.getItem(i).is(h.item)) {
+            if (h.is(inv.getItem(i))) {
                 return take(p, inv.getItem(i));
             }
         }
         // mayPlace: result slots show a preview, not a held item.
         for (Slot s : p.containerMenu.slots) {
-            if (s.container != inv && s.getItem().is(h.item) && s.mayPlace(s.getItem())) {
+            if (s.container != inv && h.is(s.getItem()) && s.mayPlace(s.getItem())) {
                 ItemStack look = take(p, s.getItem());
                 s.setChanged();
                 return look;
             }
         }
         ItemStack carried = p.containerMenu.getCarried();
-        return carried.is(h.item) ? take(p, carried) : ItemStack.EMPTY;
+        return h.is(carried) ? take(p, carried) : ItemStack.EMPTY;
     }
 
     static Vec3 hand(Player p) {
@@ -226,8 +247,13 @@ public final class GrenadeHandling {
         GrenadeDef def = h.item.def();
         Vec3 toss = new Vec3(p.getRandom().nextGaussian() * DROP_SPEED, DROP_SPEED, p.getRandom().nextGaussian()
                 * DROP_SPEED).add(ThrownCharge.inherited(p));
-        p.level().addFreshEntity(ThrownCharge.create(p.level(), hand(p), toss, look, def.charge(),
-                Math.max(1, h.fuseLeft(now)), p));
+        LiveGrenade live = LiveGrenade.of(def);
+        if (live == null) {
+            p.level().addFreshEntity(ThrownCharge.create(p.level(), hand(p), toss, look, def.charge(),
+                    Math.max(1, h.fuseLeft(now)), p));
+        } else {
+            live.launch(p, look, hand(p), toss, h.cooked(now));
+        }
         if (h.state == State.PRIMED) {
             sound(p, Grenades.SPOON.get(), 1.0f);
         }
@@ -259,7 +285,12 @@ public final class GrenadeHandling {
         } else if (h.state == State.COOKING && h.fuseLeft(now) <= 0) {
             HOLDS.remove(p.getUUID());
             body(p, GrenadePoses.Move.NONE, false);
-            ThrownCharge.cookOff(p, take(p, h), h.item.def().charge(), hand(p));
+            LiveGrenade live = LiveGrenade.of(h.item.def());
+            if (live == null) {
+                ThrownCharge.cookOff(p, take(p, h), h.item.def().charge(), hand(p));
+            } else {
+                live.launch(p, take(p, h), hand(p), Vec3.ZERO, h.cooked(now));
+            }
             sync(p);
         }
     }
@@ -268,7 +299,7 @@ public final class GrenadeHandling {
     public static void onToss(ItemTossEvent e) {
         ItemStack tossed = e.getEntity().getItem();
         if (e.getPlayer() instanceof ServerPlayer p && HOLDS.get(p.getUUID()) instanceof Hold h
-                && h.state == State.COOKING && !holds(p, h) && tossed.is(h.item)) {
+                && h.state == State.COOKING && !holds(p, h) && h.is(tossed)) {
             dropLive(p, h, take(p, tossed));
             e.setCanceled(tossed.isEmpty());
             sync(p);
