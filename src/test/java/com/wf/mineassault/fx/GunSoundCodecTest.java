@@ -4,6 +4,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+import com.wf.wflib.audio.api.Report;
 import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,5 +34,14 @@ class GunSoundCodecTest {
             assertEquals(in, GunEvent.CODEC.decode(b));
             assertEquals(0, b.readableBytes());
         }
+    }
+
+    @Test
+    void reportRoundTrips() {
+        GunReport in = new GunReport(1234, Report.SHOTGUN, true, 1.5, 64.25, -3, 98765432101L);
+        ByteBuf b = Unpooled.buffer();
+        GunReport.CODEC.encode(b, in);
+        assertEquals(in, GunReport.CODEC.decode(b));
+        assertEquals(0, b.readableBytes());
     }
 }

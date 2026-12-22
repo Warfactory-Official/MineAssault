@@ -191,6 +191,9 @@ com.wf.mineassault.fx.FxSystem -> net.neoforged.neoforge.network.registration.Pa
 com.wf.mineassault.fx.GunEvent -> net.minecraft.network.codec.ByteBufCodecs
 com.wf.mineassault.fx.GunEvent -> net.minecraft.network.codec.StreamCodec
 com.wf.mineassault.fx.GunEvent -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
+com.wf.mineassault.fx.GunReport -> net.minecraft.network.codec.ByteBufCodecs
+com.wf.mineassault.fx.GunReport -> net.minecraft.network.codec.StreamCodec
+com.wf.mineassault.fx.GunReport -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
 com.wf.mineassault.fx.GunSound -> net.minecraft.network.codec.ByteBufCodecs
 com.wf.mineassault.fx.GunSound -> net.minecraft.network.codec.StreamCodec
 com.wf.mineassault.fx.GunSound -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -223,6 +226,7 @@ com.wf.mineassault.fx.client.FxClient -> net.neoforged.neoforge.common.NeoForge
 com.wf.mineassault.fx.client.FxWorld -> net.minecraft.client.Camera#getPosition
 com.wf.mineassault.fx.client.GunAudio -> net.minecraft.client.resources.sounds.SoundInstance#getLocation
 com.wf.mineassault.fx.client.GunFx -> net.minecraft.world.level.Level#getGameTime
+com.wf.mineassault.fx.client.GunFx -> net.minecraft.world.phys.Vec3#<init>
 com.wf.mineassault.fx.client.GunSoundEvents -> net.minecraft.client.sounds.SoundManager#play
 com.wf.mineassault.fx.client.ImpactFx -> net.minecraft.client.Camera#getPosition
 com.wf.mineassault.fx.client.ImpactFx -> net.minecraft.core.Direction#getNearest

@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.wf.ahf.config.AhfConfig;
 import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.mineassault.fx.GunEvent;
+import com.wf.mineassault.fx.GunReport;
 import com.wf.mineassault.fx.GunSound;
 import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.fx.HitConfirm;
@@ -17,8 +18,10 @@ import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.view.SpectateView;
 import com.wf.mineassault.view.ThirdPersonGuns;
+import com.wf.wflib.audio.api.Report;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.audio.api.client.Emitter;
+import com.wf.wflib.audio.api.client.Reports;
 import com.wf.wflib.audio.api.client.Voices;
 import com.wf.wflib.fx.api.Replay;
 import com.wf.wflib.fx.api.ReplayClock;
@@ -30,6 +33,7 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -106,6 +110,9 @@ public final class GunFx {
             }
         }
         SoundSpec tail = suppressed ? null : GunSoundKeys.fireTail(def, round);
+        if (local && !suppressed && fired != null) {
+            Reports.own(shooter.getId(), Report.of(Round.of(fired).calibre()), () -> RangedSounds.source(shooter), tail == null);
+        }
         if (tail != null) {
             SoundInstance prev = TAILS.put(shooter.getId(), tail(shooter, tail, local));
             if (prev != null && !GunAudio.cancel(prev)) {
@@ -394,6 +401,16 @@ public final class GunFx {
                     ? bodies(gun.def()) : BODIES;
             GunAudio.at(GunAudio.Kind.FIRE, RangedSounds.at(g), 0, "", i -> BODY.started(g.shooter(), (Emitter) i, cap));
         }));
+    }
+
+    /** Another shooter's {@link GunReport}, with its shot. */
+    public static void onReport(GunReport g) {
+        Player self = Minecraft.getInstance().player;
+        if (Replay.skipping() || self != null && g.shooter() == self.getId() && !Replay.active()) {
+            return;
+        }
+        hold(new Held(g.stamp(), () -> Reports.at(g.shooter(), g.report(), new Vec3(g.x(), g.y(), g.z()),
+                GunAudio.now(0), g.tail())));
     }
 
     private static int bodies(GunDef def) {

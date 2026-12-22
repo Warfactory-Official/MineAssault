@@ -11,6 +11,7 @@ import com.wf.wflib.round.api.Rounds;
 import com.wf.wflib.round.api.client.ClientRounds;
 import com.wf.wflib.round.api.client.RoundObserver;
 import com.wf.wflib.round.api.client.RoundPasses;
+import com.wf.wflib.round.api.client.RoundCracks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -19,12 +20,13 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
  * Pass of another shooter's round near the listener (camera): closest approach of its step <= {@link #RADIUS} =>
- * {@code crack} (speed > {@link Acoustics#C}; absent => built-in {@code mineassault:crack.<class>}, plus optional {@code whine}
- * layered on the same emission) or {@code flyby}.
+ * {@code whine} (speed > {@link Acoustics#C}, on the emission of WFLib's crack; {@code crack} key: {@link #crack}) or
+ * {@code flyby}.
  * Once per shot per listener while any of its rounds live at the pass flies (pellets fold: {@link RoundPasses.Fold}). Crack emitted {@link Acoustics#emissionBack}
  * before the closest point, heard {@link Acoustics#crackAfterClosest} after it; flyby from the closest point. Step spans
  * render time {@code [tick, tick + 1]} (drawn position = lerp(previous, position, pt)). Client thread.
@@ -32,12 +34,6 @@ import java.util.Locale;
 public final class NearMiss implements RoundObserver {
     private static final Logger LOG = LogUtils.getLogger();
     static final double RADIUS = 8;
-    /** Built-in crack class bounds, calibre mm: < 6.5 small, < 10 medium, else large (SOUND_PROPOSAL). */
-    static final float SMALL_BELOW = 6.5F;
-    static final float MEDIUM_BELOW = 10;
-    static final SoundSpec CRACK_SMALL = builtIn("small");
-    static final SoundSpec CRACK_MEDIUM = builtIn("medium");
-    static final SoundSpec CRACK_LARGE = builtIn("large");
 
     private static final RoundPasses.Fold HEARD = new RoundPasses.Fold();
     private static final double[] C = new double[2];
@@ -53,28 +49,24 @@ public final class NearMiss implements RoundObserver {
     private NearMiss() {
     }
 
-    private static SoundSpec builtIn(String cls) {
-        return new SoundSpec(MineAssault.id("crack." + cls), 1, 1, 0.1F, 24, 0);
-    }
-
     public static void register() {
         ClientRounds.OBSERVERS.register(MineAssault.id("near_miss"), 0, new NearMiss());
+        RoundCracks.OVERRIDE.set(MineAssault.MOD_ID, NearMiss::crack);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> HEARD.clear());
         NeoForge.EVENT_BUS.addListener(NearMiss::onFrame);
     }
 
-    static SoundSpec defaultCrack(float caliberMm) {
-        return caliberMm < SMALL_BELOW ? CRACK_SMALL : caliberMm < MEDIUM_BELOW ? CRACK_MEDIUM : CRACK_LARGE;
+    /** Pack {@code crack} in place of the built-in one. */
+    private static List<SoundSpec> crack(ClientRounds.Round r) {
+        Round def = Round.orNull(r.preset().id());
+        SoundSpec s = def == null ? null : def.sounds().get("crack");
+        return s == null ? List.of() : List.of(s);
     }
 
     /** Pass sound of {@code r} at {@code speed} m/s; null => none. */
     @Nullable
     static SoundSpec passSound(Round r, double speed) {
-        if (speed > Acoustics.C) {
-            SoundSpec s = r.sounds().get("crack");
-            return s != null ? s : defaultCrack(r.caliberMm());
-        }
-        return r.sounds().get("flyby");
+        return r.sounds().get(speed > Acoustics.C ? "whine" : "flyby");
     }
 
     @Override
@@ -106,9 +98,9 @@ public final class NearMiss implements RoundObserver {
         Vec3 dir = b.subtract(a).normalize();
         Vec3 closest = a.add(b.subtract(a).scale(f));
         double tClosest = GunAudio.now(0) + f / 20;
-        boolean crack = speed > Acoustics.C;
-        Vec3 from = crack ? closest.subtract(dir.scale(Acoustics.emissionBack(d, speed))) : closest;
-        double heard = tClosest + (crack ? Acoustics.crackAfterClosest(d, speed) : Acoustics.delay(d));
+        boolean supersonic = speed > Acoustics.C;
+        Vec3 from = supersonic ? closest.subtract(dir.scale(Acoustics.emissionBack(d, speed))) : closest;
+        double heard = tClosest + (supersonic ? Acoustics.crackAfterClosest(d, speed) : Acoustics.delay(d));
         double travel = from.distanceTo(ear);
         if (FxProbe.PROBE.nearMiss) {
             probed = r;
@@ -120,13 +112,8 @@ public final class NearMiss implements RoundObserver {
         }
         String note = !FxProbe.PROBE.log ? "" : String.format(Locale.ROOT,
                 "miss=%.3f speed=%.1f closest=%.4f closedForm=%.4f", d, speed, tClosest, heard);
-        GunAudio.schedule(crack ? GunAudio.Kind.CRACK : GunAudio.Kind.FLYBY,
+        GunAudio.schedule(supersonic ? GunAudio.Kind.WHINE : GunAudio.Kind.FLYBY,
                 GunAudio.point(s, from.x, from.y, from.z), heard - Acoustics.delay(travel), travel, note);
-        SoundSpec whine = crack ? def.sounds().get("whine") : null;
-        if (whine != null) {
-            GunAudio.schedule(GunAudio.Kind.WHINE, GunAudio.point(whine, from.x, from.y, from.z),
-                    heard - Acoustics.delay(travel), travel, note);
-        }
     }
 
     @Override

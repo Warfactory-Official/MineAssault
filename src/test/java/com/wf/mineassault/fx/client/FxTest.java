@@ -76,19 +76,11 @@ class FxTest {
     }
 
     @Test
-    void passSoundBySpeedAndCalibre() {
+    void passSoundBySpeed() {
         RoundDef d556 = C.rounds().get(Ids.parse("matest:r556"));
         Round r556 = new Round(d556.variant(), Ammo.calibre(d556.variant().calibre()), d556.sounds());
-        assertSame(r556.sounds().get("crack"), NearMiss.passSound(r556, 900), "pack crack");
-        RoundDef d12g = C.rounds().get(Ids.parse("matest:r12g"));
-        Round r12g = new Round(d12g.variant(), C.calibres().get(d12g.variant().calibre()), d12g.sounds());
-        assertNull(r12g.sounds().get("crack"));
-        assertSame(NearMiss.defaultCrack(r12g.caliberMm()), NearMiss.passSound(r12g, 400), "built-in crack");
-        assertNull(NearMiss.passSound(r12g, 300), "subsonic, no flyby => none");
-        assertSame(NearMiss.CRACK_SMALL, NearMiss.defaultCrack(5.56F));
-        assertSame(NearMiss.CRACK_MEDIUM, NearMiss.defaultCrack(7.62F));
-        assertSame(NearMiss.CRACK_LARGE, NearMiss.defaultCrack(12.7F));
-        assertSame(NearMiss.CRACK_MEDIUM, NearMiss.defaultCrack(6.5F), "6.5 is medium");
+        assertNull(NearMiss.passSound(r556, 900), "supersonic, no whine");
+        assertSame(r556.sounds().get("flyby"), NearMiss.passSound(r556, 300));
     }
 
     @Test

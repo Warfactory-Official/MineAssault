@@ -160,8 +160,8 @@ Per variant: every round def naming it (the variant def + references), load orde
 | `impact.<surface>` | round stops or pierces at `<surface>` |
 | `impact` | surface without own key |
 | `flyby` | near miss: closest approach to listener != shooter <= 8 blocks, <= 343 m/s there; once per listener per shot while any of its rounds live at the pass flies (pellets fold); absent => none |
-| `crack` | same, > 343 m/s; absent => built-in `mineassault:crack.<small|medium|large>` (calibre `bulletMm` < 6.5 / < 10 / else); never `flyby` |
-| `whine` | with `crack` (same emission); absent => none |
+| `crack` | replaces WFLib's built-in crack (`wflib:crack.<small|medium|large>.<near|far>`, `bulletMm` < 6.5 / < 10 / else; miss distance <= 60 blocks), > 343 m/s; never `flyby` |
+| `whine` | with the crack, miss distance <= 8 blocks; absent => none |
 | `fire`, `fireSuppressed`, `fire3p`, `fireSuppressed3p`, `fireDistant`, `fireTail` | gun key of the same name, loaded round's key first; per key round > gun, gun fallback chain unchanged (`fireSuppressed` > `fire`). Remote `fireTail`, cook-off: gun key only |
 
 - Pass: sound `range` = audibility only. Every round / gun sound of another source starts after its travel time at 343 m/s.
@@ -520,17 +520,17 @@ The activation transition plays `enter`, then `loop`; release plays `exit`, then
 | `ugl` | `GestureReloadMk20UGL` split 2.1 s: loadStart / loadEnd | STALKER: idle aim fire draw takedown switchIn switchOut unload unjam inspect (A3 UGL hold = rifle hold) |
 
 ### sounds
-sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 0 = 0, range: float blocks > 0 = 16, delay: float s >= 0 = 0}`; WFLib gain curve over `range` (WFLib guide §31a4); `event` in some pack's `sounds.json`. Pitch per play `pitch + u * pitchRandom`, `u` uniform [0,1).
+sound = `{event: RL, volume: float = 1, pitch: float = 1, pitchRandom: float >= 0 = 0, range: float blocks > 0 = 16, delay: float s >= 0 = 0}`; WFLib gain curve over `range` (WFLib `docs/audio.md`); `event` in some pack's `sounds.json`. Pitch per play `pitch + u * pitchRandom`, `u` uniform [0,1).
 
 | key | when |
 |---|---|
 | `fire` | shot; start fades this shooter's oldest `fire` chain sound past 1 live (gun has `fireTail`) / 3 |
 | `fireSuppressed` | shot, suppressed (`suppressor` fitted or `flash` `suppressed`); fallback `fire` |
-| `fireDistant` | shot, listener beyond `fire.range`; suppressed => none |
+| `fireDistant` | shot, listener beyond `fire.range`; suppressed => none. Every unsuppressed shot also plays WFLib's `Report` of its calibre (thump, far report, echo; 300-2000 blocks) |
 | `fireLast` | last shot; fallback `fire` |
 | `fire3p` | shot, listener != shooter within `fire.range` (`fire` chain's); fallback `fire` chain |
 | `fireSuppressed3p` | same, suppressed; fallback `fireSuppressed` > `fire3p` > `fire` |
-| `fireTail` | each shot, not suppressed; start stops this gun's previous tail |
+| `fireTail` | in place of the `Report`'s echo; each shot, not suppressed; start stops this gun's previous tail |
 | `casing` | spent case's first contact (shot for `action` open/closed, `cycle` start for `manual`); case not drawn => shooter feet after `delay` |
 | `holster` | unequip (own gun only) |
 | `hit`, `hitHead`, `kill` | shooter only: server-confirmed hit / headshot / kill, strongest per tick; `hitHead` fallback `hit`; `kill` absent => hit chain |

@@ -9,11 +9,18 @@ import net.minecraft.world.phys.Vec3;
 
 /** Pack gun sounds as WFLib emitters: reach = pack {@code range}, loudness = pack {@code volume}. */
 public final class RangedSounds {
+    /** Of the bounding height: chest. At eye height a strafing listener's own shots pan hard to one side. */
+    private static final double SOURCE_HEIGHT = 0.65;
+
     private RangedSounds() {
     }
 
+    static Vec3 source(Entity e) {
+        return e.position().add(0, e.getBbHeight() * SOURCE_HEIGHT, 0);
+    }
+
     public static Emitter following(Entity e, SoundSpec s) {
-        return Emitter.following(s, AudioCategory.WEAPONS, e, Vec3.ZERO, false);
+        return Emitter.tracking(s, AudioCategory.WEAPONS, () -> e.isRemoved() ? null : source(e), false);
     }
 
     /** Pitch rolled by the server: one roll for every listener. */

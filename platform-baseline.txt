@@ -82,6 +82,9 @@ src/main/java/com/wf/mineassault/fx/FxSystem.java:net.neoforged.neoforge.network
 src/main/java/com/wf/mineassault/fx/GunEvent.java:net.minecraft.network.codec.ByteBufCodecs
 src/main/java/com/wf/mineassault/fx/GunEvent.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/mineassault/fx/GunEvent.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
+src/main/java/com/wf/mineassault/fx/GunReport.java:net.minecraft.network.codec.ByteBufCodecs
+src/main/java/com/wf/mineassault/fx/GunReport.java:net.minecraft.network.codec.StreamCodec
+src/main/java/com/wf/mineassault/fx/GunReport.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
 src/main/java/com/wf/mineassault/fx/GunSound.java:net.minecraft.network.codec.ByteBufCodecs
 src/main/java/com/wf/mineassault/fx/GunSound.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/mineassault/fx/GunSound.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload

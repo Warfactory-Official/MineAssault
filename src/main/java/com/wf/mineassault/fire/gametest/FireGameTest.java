@@ -12,6 +12,7 @@ import com.wf.mineassault.aim.SpreadKey;
 import com.wf.mineassault.fire.*;
 import com.wf.mineassault.fire.ServerFire.Verdict;
 import com.wf.mineassault.fx.GunEvent;
+import com.wf.mineassault.fx.GunReport;
 import com.wf.mineassault.fx.GunSound;
 import com.wf.mineassault.gun.*;
 import com.wf.mineassault.gun.gametest.GunGameTest;
@@ -21,6 +22,7 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Mechanics;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.pack.gametest.PackGameTest;
+import com.wf.wflib.audio.api.Report;
 import com.wf.wflib.ammo.api.Casing;
 import com.wf.wflib.damage.api.StrikeContext;
 import com.wf.wflib.magazine.api.MagContents;
@@ -634,7 +636,7 @@ public final class FireGameTest {
 
     /**
      * Fire sound by range, split at {@code fire.range} 64: {@code fire3p} (own range 48) to players 10 and 55 away,
-     * {@code fireDistant} (256, volume 0.8, reach kept) 100 away, nothing 300 away; {@link GunEvent} (with the
+     * {@code fireDistant} (256, volume 0.8, reach kept) 100 away, only the {@link GunReport} 300 away; {@link GunEvent} (with the
      * fired round) to a tracker. Shooter: {@code fire3p} + its {@link GunEvent} (Flashback recording).
      */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 40)
@@ -663,6 +665,9 @@ public final class FireGameTest {
                         h.assertTrue(m.size() == 1 && m.getFirst().range() == 256 && m.getFirst().volume() == 0.8F,
                                 "mid: fireDistant " + m);
                         h.assertTrue(sounds(far, s.p).isEmpty(), "far " + sounds(far, s.p));
+                        for (Shooter q : List.of(near, far)) {
+                            h.assertTrue(reports(q, s.p).equals(List.of(Report.RIFLE)), "report " + reports(q, s.p));
+                        }
                         List<GunSound> own = sounds(s, s.p);
                         h.assertTrue(own.size() == 1 && own.getFirst().event().equals(fire3p), "shooter: fire3p " + own);
                         h.assertTrue(events(near, s.p).equals(List.of(GunAction.FIRE)), "tracker " + events(near, s.p));
@@ -702,6 +707,7 @@ public final class FireGameTest {
                         h.assertTrue(n.size() == 1 && n.getFirst().volume() == 0.5F && n.getFirst().range() == 32,
                                 "near: fireSuppressed3p " + n);
                         h.assertTrue(sounds(mid, s.p).isEmpty(), "mid: no fireDistant " + sounds(mid, s.p));
+                        h.assertTrue(reports(near, s.p).isEmpty(), "suppressed: no report");
                     } finally {
                         cleanUp(h, near);
                         cleanUp(h, mid);
@@ -718,6 +724,11 @@ public final class FireGameTest {
             viewer.p.connection.chunkSender.onChunkBatchReceivedByClient(64);
         }
         viewer.p.serverLevel().getChunkSource().move(viewer.p);
+    }
+
+    static List<Report> reports(Shooter to, ServerPlayer from) {
+        return to.sent.stream().filter(GunReport.class::isInstance).map(GunReport.class::cast)
+                .filter(g -> g.shooter() == from.getId()).map(GunReport::report).toList();
     }
 
     static List<GunSound> sounds(Shooter to, ServerPlayer from) {

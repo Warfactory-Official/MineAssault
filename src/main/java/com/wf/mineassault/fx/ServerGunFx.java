@@ -9,6 +9,7 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.wflib.audio.api.Report;
 import com.wf.wflib.audio.api.SoundSpec;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -23,7 +24,7 @@ public final class ServerGunFx {
     private ServerGunFx() {
     }
 
-    /** One accepted shot: {@link GunSoundKeys#fire3p} within {@code fire.range}, else {@code fireDistant}. */
+    /** One accepted shot: {@link GunSoundKeys#fire3p} within {@code fire.range}, else {@code fireDistant}; {@link GunReport}. */
     public static void fired(ServerPlayer p, GunDef def, GunState after, boolean last, Round round) {
         fired(p, def, after, last, round, last ? GunAction.FIRE_LAST : GunAction.FIRE);
     }
@@ -49,6 +50,16 @@ public final class ServerGunFx {
                 if (s != null) {
                     PacketDistributor.sendToPlayer(q, new GunSound(p.getId(), s.event(), p.getX(), p.getEyeY(),
                             p.getZ(), s.volume(), s.pitch() + u * s.pitchRandom(), s.range(), seed, stamp));
+                }
+            }
+        }
+        if (!suppressed) {
+            Report report = Report.of(round.calibre());
+            GunReport packet = new GunReport(p.getId(), report, GunSoundKeys.fireTail(def, round) == null, p.getX(),
+                    p.getEyeY(), p.getZ(), stamp);
+            for (ServerPlayer q : p.serverLevel().players()) {
+                if (q.distanceTo(p) < report.reach()) {
+                    PacketDistributor.sendToPlayer(q, packet);
                 }
             }
         }

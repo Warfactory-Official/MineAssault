@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-"""Built-in FX assets -> src/main/resources/assets/mineassault: particle textures, default crack sounds,
-lock tones, generic reticles.
+"""Built-in FX assets -> src/main/resources/assets/mineassault: particle textures, lock tones, generic reticles.
 
-python3 tools/fx_assets.py [ma_synth pack dir = content/T2/ma_synth]
+python3 tools/fx_assets.py
 python3 tools/fx_assets.py tones          lock tones only (ffmpeg libvorbis)
-python3 tools/fx_assets.py reticles       reticles only
-Crack oggs copied from the converters' `sound_fx.py` output (`ma_synth:crack.<class>`)."""
+python3 tools/fx_assets.py reticles       reticles only"""
 import json
 import math
-import shutil
 import struct
 import subprocess
 import sys
@@ -96,21 +93,6 @@ def textures():
     hr = np.hypot(hx, hy) * (1 + 0.04 * np.cos(np.arctan2(hy, hx) * 7))
     hole = np.where(hr < 0.36, 1.0, np.clip(0.8 * (1 - (hr - 0.36) / 0.6), 0, 1) ** 1.3)
     save(rgba(np.zeros_like(hr), hole), d / 'hole.png')
-
-
-def cracks(synth):
-    events = {}
-    for cls in ('small', 'medium', 'large'):
-        src = sorted((synth / 'assets/ma_synth/sounds/crack' / cls).glob('*.ogg'), key=lambda p: int(p.stem))
-        if not src:
-            sys.exit(f'no crack/{cls} oggs under {synth}')
-        dst = ASSETS / 'sounds/crack' / cls
-        shutil.rmtree(dst, ignore_errors=True)
-        dst.mkdir(parents=True)
-        for f in src:
-            shutil.copyfile(f, dst / f.name)
-        events[f'crack.{cls}'] = {'sounds': [{'name': f'mineassault:crack/{cls}/{f.stem}'} for f in src]}
-    write_events(events)
 
 
 def write_events(events):
@@ -457,9 +439,7 @@ def main():
     if sys.argv[1:] == ['reticles']:
         reticles()
         return
-    synth = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'content/T2/ma_synth'
     textures()
-    cracks(synth)
     tones()
     reticles()
 

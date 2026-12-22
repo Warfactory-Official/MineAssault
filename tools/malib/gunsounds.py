@@ -292,12 +292,12 @@ def rewrite(gun: dict, builder: Builder, entry: dict, src: Path) -> dict:
 
 
 def whine(builder: Builder, src: Path) -> list[str]:
-    """Round `whine` key = `<src>/../whine` clips, on every default round that has a `crack` except `NO_WHINE` (buckshot)."""
+    """Round `whine` key = `<src>/../whine` clips, on every default round that has a `flyby` except `NO_WHINE` (buckshot)."""
     event = builder.add('whine', sorted((src.parent / 'whine').glob('*.ogg')))
     report = []
     for path in sorted(glob.glob(str(ROOT / 'content/packs/*/mineassault/*/rounds/*.json'))):
         rnd = json.loads(Path(path).read_text())
-        if Path(path).stem in NO_WHINE or 'crack' not in rnd.get('sounds', {}):
+        if Path(path).stem in NO_WHINE or 'flyby' not in rnd.get('sounds', {}):
             continue
         rnd['sounds']['whine'] = {'event': event, 'range': WHINE_RANGE}
         Path(path).write_text(json.dumps(rnd, indent=2, ensure_ascii=False) + '\n')
