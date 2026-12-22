@@ -478,6 +478,8 @@ def stageGameTestPacks = tasks.register('stageGameTestPacks') {
     group = 'mineassault'
     description = 'Ensures the GameTest pack path links to content/testing.'
     dependsOn linkContentViews
+    // a fresh world each run: soldiers left by a failed test are saved in it and break the next run
+    doLast { delete rootProject.file('run/gametest/world') }
 }
 tasks.named('prepareGameTestServerRun').configure { dependsOn stageGameTestPacks }
 

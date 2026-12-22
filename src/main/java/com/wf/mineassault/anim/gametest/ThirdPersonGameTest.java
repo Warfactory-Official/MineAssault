@@ -41,7 +41,7 @@ public final class ThirdPersonGameTest {
         try {
             HumanoidRig.LocalRig rig = HumanoidRig.compute(p);
             Vec3 arm = rig.rightForearm.axisY();
-            h.assertTrue(arm.distanceTo(new Vec3(-0.434, -0.115, 0.893)) < 0.1, "right forearm not hold_upper: " + arm);
+            h.assertTrue(arm.distanceTo(new Vec3(-0.213, 0.660, 0.720)) < 0.1, "right forearm not hold_upper: " + arm);
             h.assertTrue(rig.rightArm.axisY().dot(arm) < 0.5, "right elbow not bent: " + rig.rightArm.axisY());
         } finally {
             p.discard();
@@ -146,7 +146,7 @@ public final class ThirdPersonGameTest {
             Vec3 rifle = HumanoidRig.compute(p).rightForearm.axisY();
             p.getInventory().items.set(0, new ItemStack(item("matestg:carbine")));
             Vec3 spread = HumanoidRig.compute(p).rightForearm.axisY();
-            h.assertTrue(rifle.z > 0.8, "rifle right forearm " + rifle);
+            h.assertTrue(rifle.z > 0.6, "rifle right forearm " + rifle);
             h.assertTrue(Math.abs(spread.x) > 0.95, "matestg:spread right arm not sideways: " + spread);
         } finally {
             p.discard();

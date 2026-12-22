@@ -134,7 +134,7 @@ public final class ReloadGameTest {
         }
         view = view();
         try {
-            edit(def(view, "rifle.json"), "\"semi\",\n  \"auto\"", "\"auto\",\n  \"semi\"");
+            edit(def(view, "rifle.json"), "\"semi\",\n    \"auto\"", "\"auto\",\n    \"semi\"");
             ContentReload.read(host(view));
             h.fail("default fire mode change accepted");
         } catch (PackException e) {

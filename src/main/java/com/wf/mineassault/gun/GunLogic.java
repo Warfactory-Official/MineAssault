@@ -125,7 +125,9 @@ public final class GunLogic {
         if (def.feed() instanceof GunDef.Feed.Cell c) {
             long units = Cells.stored(def, s);
             // held draw: a tick takes up to ceil(perSecond / 20); less than that left cannot fire (and must reload)
-            long per = c.perShot() > 0 ? c.perShot() : Math.max(1, (c.perSecond() + 19) / 20);
+            // by the selected mode: a gun can have both a held beam and single shots
+            long per = c.perShot() > 0 && !def.mechanics().effective(s.mode(), false).delivery().held() ? c.perShot()
+                    : Math.max(1, (c.perSecond() + 19) / 20);
             return (int) Math.min(Integer.MAX_VALUE, units / per);
         }
         int f = internalFeed(def) ? s.internal().total() : s.mag().map(MagRef::live).orElse(0);
