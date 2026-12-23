@@ -60,7 +60,6 @@
 - `models/mac_can.glb`: Original MineAssault model
 - `models/can_338.glb`: Original MineAssault model
 - `models/can_50.glb`: Original MineAssault model
-- `models/can_am.glb`: Original MineAssault model
 - `models/mg_can.glb`: Original MineAssault model
 - `models/trash_panda.glb`: "Q Honey Badger SD (Low-Poly)" suppressor by GoldberGr (https://sketchfab.com/goldbergr), CC-BY-4.0
 - `models/cs5_can.glb`: Original MineAssault model

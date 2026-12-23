@@ -425,6 +425,15 @@
     }
   },
   "slots": {
+    "barrel": {
+      "accepts": [
+        "ma_attachments:ak74_brake",
+        "ma_attachments:aks74u_booster"
+      ],
+      "hide": [
+        "aek971 compensator_5"
+      ]
+    },
     "sight": {
       "accepts": [
         "ma_attachments:1p63",

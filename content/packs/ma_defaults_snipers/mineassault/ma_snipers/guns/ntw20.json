@@ -612,14 +612,6 @@
       },
       "default": "ma_sniper_optics:ntw20_scope"
     },
-    "barrel": {
-      "accepts": [
-        "ma_attachments:can_am"
-      ],
-      "hide": [
-        "ma_muzzle_device"
-      ]
-    },
     "bipod": {
       "accepts": [
         "ma_attachments:bipod_ntw20"

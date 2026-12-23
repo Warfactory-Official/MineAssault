@@ -477,15 +477,6 @@
       },
       "default": "ma_sniper_optics:trex_scope"
     },
-    "barrel": {
-      "accepts": [
-        "ma_attachments:can_am"
-      ],
-      "hide": [
-        "ma_muzzle_device",
-        "ma_muzzle_device 2"
-      ]
-    },
     "bipod": {
       "accepts": [
         "ma_attachments:bipod_trex"

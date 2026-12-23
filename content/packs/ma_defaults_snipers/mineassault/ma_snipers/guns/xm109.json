@@ -625,16 +625,6 @@
       },
       "default": "ma_sniper_optics:xm109_scope"
     },
-    "barrel": {
-      "accepts": [
-        "ma_attachments:can_am"
-      ],
-      "hide": [
-        "ma_muzzle_device",
-        "ma_muzzle_device 2",
-        "ma_muzzle_device 3"
-      ]
-    },
     "rail_top_front": {
       "accepts": [
         "ma_attachments:atacr",

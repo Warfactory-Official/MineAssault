@@ -624,3 +624,21 @@
 {"gun": "assault/type_89", "op": "muzzle-device", "back": 60.0, "time": "2026-12-23T16:28:13+00:00"}
 {"gun": "assault/sg_552", "op": "muzzle-device", "back": 48.0, "time": "2026-12-23T16:28:16+00:00"}
 {"gun": "assault/xm8", "op": "muzzle-device", "back": 54.0, "time": "2026-12-23T16:28:16+00:00"}
+{"gun": "assault/ak_101", "op": "frame", "role": "mount_socket:barrel", "at": [-11.16, 44.26, -391.91], "time": "2026-12-23T17:28:20+00:00"}
+{"gun": "assault/ak_102", "op": "frame", "role": "mount_socket:barrel", "at": [-9.38, 42.95, -343.7], "time": "2026-12-23T17:28:29+00:00"}
+{"gun": "assault/ak_104", "op": "frame", "role": "mount_socket:barrel", "at": [-11.3, 42.67, -343.71], "time": "2026-12-23T17:28:37+00:00"}
+{"gun": "assault/ak_105", "op": "frame", "role": "mount_socket:barrel", "at": [-10.23, 42.16, -343.66], "time": "2026-12-23T17:28:45+00:00"}
+{"gun": "assault/ak_107", "op": "frame", "role": "mount_socket:barrel", "at": [-10.39, 39.55, -391.95], "time": "2026-12-23T17:28:48+00:00"}
+{"gun": "assault/ak_108", "op": "frame", "role": "mount_socket:barrel", "at": [-11.74, 39.4, -391.98], "time": "2026-12-23T17:28:51+00:00"}
+{"gun": "assault/ak_109", "op": "frame", "role": "mount_socket:barrel", "at": [-11.1, 42.95, -392.02], "time": "2026-12-23T17:29:05+00:00"}
+{"gun": "assault/aek_971", "op": "frame", "role": "mount_socket:barrel", "at": [-3.9, 53.59, -366.81], "time": "2026-12-23T17:29:17+00:00"}
+{"gun": "assault/aek_972", "op": "frame", "role": "mount_socket:barrel", "at": [-10.03, 50.17, -404.93], "time": "2026-12-23T17:29:21+00:00"}
+{"gun": "assault/aek_972", "op": "muzzle-device", "back": 75.0, "time": "2026-12-23T17:29:21+00:00"}
+{"gun": "assault/aek_971", "op": "trs", "nodes": ["raw:^aek971\\ compensator_5$"], "time": "2026-12-23T17:41:01+00:00"}
+{"gun": "assault/ak_101", "op": "trs", "nodes": ["raw:^6P20_muzzle_brake_21$"], "time": "2026-12-23T17:41:15+00:00"}
+{"gun": "assault/ak_102", "op": "trs", "nodes": ["raw:^muzzle_boost_19$"], "time": "2026-12-23T17:41:22+00:00"}
+{"gun": "assault/ak_104", "op": "trs", "nodes": ["raw:^Muzzle_boost_24$"], "time": "2026-12-23T17:41:28+00:00"}
+{"gun": "assault/ak_105", "op": "trs", "nodes": ["raw:^Circle_3$"], "time": "2026-12-23T17:41:34+00:00"}
+{"gun": "assault/ak_107", "op": "trs", "nodes": ["raw:^6P20_muzzle_brake_18$"], "time": "2026-12-23T17:41:36+00:00"}
+{"gun": "assault/ak_108", "op": "trs", "nodes": ["raw:^6P20_muzzle_brake_24$"], "time": "2026-12-23T17:41:39+00:00"}
+{"gun": "assault/ak_109", "op": "trs", "nodes": ["raw:^6P20_muzzle_brake_23$"], "time": "2026-12-23T17:41:50+00:00"}

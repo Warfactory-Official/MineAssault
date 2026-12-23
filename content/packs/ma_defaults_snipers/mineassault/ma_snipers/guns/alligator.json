@@ -616,16 +616,6 @@
         }
       },
       "default": "ma_sniper_optics:alligator_scope"
-    },
-    "barrel": {
-      "accepts": [
-        "ma_attachments:can_am"
-      ],
-      "hide": [
-        "ma_muzzle_device",
-        "ma_muzzle_device 2",
-        "ma_muzzle_device 3"
-      ]
     }
   },
   "barrel": {

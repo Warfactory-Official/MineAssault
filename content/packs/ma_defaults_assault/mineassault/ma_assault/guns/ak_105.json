@@ -442,6 +442,15 @@
     }
   },
   "slots": {
+    "barrel": {
+      "accepts": [
+        "ma_attachments:ak74_brake",
+        "ma_attachments:aks74u_booster"
+      ],
+      "hide": [
+        "Circle_3"
+      ]
+    },
     "sight": {
       "accepts": [
         "ma_attachments:1p63",

@@ -425,6 +425,16 @@
     }
   },
   "slots": {
+    "barrel": {
+      "accepts": [
+        "ma_attachments:ak74_brake",
+        "ma_attachments:aks74u_booster"
+      ],
+      "hide": [
+        "ma_muzzle_device",
+        "ma_muzzle_device 2"
+      ]
+    },
     "sight": {
       "accepts": [
         "ma_attachments:1p63",
