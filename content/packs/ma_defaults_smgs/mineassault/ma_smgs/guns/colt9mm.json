@@ -389,7 +389,14 @@
   "slots": {
     "barrel": {
       "accepts": [
-        "ma_attachments:gemtech_tundra"
+        "ma_attachments:a2_birdcage",
+        "ma_attachments:gemtech_tundra",
+        "ma_attachments:osprey_45",
+        "ma_attachments:trilug_9mm"
+      ],
+      "hide": [
+        "ma_muzzle_device",
+        "ma_muzzle_device 2"
       ]
     }
   },

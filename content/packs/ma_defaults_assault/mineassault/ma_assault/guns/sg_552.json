@@ -395,10 +395,16 @@
   "slots": {
     "barrel": {
       "accepts": [
-        "ma_attachments:gemtech_tundra",
-        "ma_attachments:suppressor",
+        "ma_attachments:a2_birdcage",
+        "ma_attachments:brake_556",
+        "ma_attachments:kac_nt4",
+        "ma_attachments:prong_556",
         "ma_attachments:surefire_rc2",
         "ma_attachments:velos_lbp"
+      ],
+      "hide": [
+        "ma_muzzle_device",
+        "ma_muzzle_device 2"
       ]
     },
     "sight": {

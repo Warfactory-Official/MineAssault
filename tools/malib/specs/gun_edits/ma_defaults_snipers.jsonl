@@ -232,3 +232,19 @@
 {"gun": "snipers/osv96", "op": "post", "time": "2026-12-23T11:35:59+00:00"}
 {"gun": "snipers/wa2000", "op": "post", "time": "2026-12-23T11:36:04+00:00"}
 {"gun": "snipers/hecate2", "op": "post", "time": "2026-12-23T11:36:11+00:00"}
+{"gun": "snipers/dtsrs", "op": "muzzle-device", "back": 56.0, "time": "2026-12-23T16:26:55+00:00"}
+{"gun": "snipers/l96a1", "op": "muzzle-device", "back": 46.0, "time": "2026-12-23T16:27:16+00:00"}
+{"gun": "snipers/m24a2", "op": "muzzle-device", "back": 19.0, "time": "2026-12-23T16:27:25+00:00"}
+{"gun": "snipers/wa2000", "op": "muzzle-device", "back": 76.0, "time": "2026-12-23T16:28:17+00:00"}
+{"gun": "snipers/trex", "op": "muzzle-device", "back": 186.0, "radius": 75, "time": "2026-12-23T16:29:34+00:00"}
+{"gun": "snipers/m82a1", "op": "muzzle-device", "back": 94.0, "radius": 75, "time": "2026-12-23T16:29:34+00:00"}
+{"gun": "snipers/cs5", "op": "muzzle-device", "back": 210.0, "radius": 75, "time": "2026-12-23T16:29:35+00:00"}
+{"gun": "snipers/c14", "op": "muzzle-device", "back": 47.0, "radius": 75, "time": "2026-12-23T16:29:37+00:00"}
+{"gun": "snipers/hecate2", "op": "muzzle-device", "back": 101.0, "radius": 75, "time": "2026-12-23T16:29:37+00:00"}
+{"gun": "snipers/alligator", "op": "muzzle-device", "back": 171.0, "radius": 75, "time": "2026-12-23T16:29:37+00:00"}
+{"gun": "snipers/ntw20", "op": "muzzle-device", "back": 111.0, "radius": 75, "time": "2026-12-23T16:29:38+00:00"}
+{"gun": "snipers/gm6_lynx", "op": "muzzle-device", "back": 88.0, "radius": 75, "time": "2026-12-23T16:29:39+00:00"}
+{"gun": "snipers/as50", "op": "muzzle-device", "back": 107.0, "radius": 75, "time": "2026-12-23T16:29:39+00:00"}
+{"gun": "snipers/ba50", "op": "muzzle-device", "back": 98.0, "radius": 75, "time": "2026-12-23T16:29:41+00:00"}
+{"gun": "snipers/xm109", "op": "muzzle-device", "back": 131.0, "radius": 75, "time": "2026-12-23T16:29:41+00:00"}
+{"gun": "snipers/awm", "op": "muzzle-device", "back": 59.0, "radius": 32, "time": "2026-12-23T16:36:05+00:00"}

@@ -824,6 +824,8 @@ final class DefParser {
         }
         boolean suppressor = definitionObject.bool("suppressor", false);
         boolean hideFlash = definitionObject.bool("hideFlash", false);
+        GunDef.Device device = definitionObject.choice("device", GunDef.Device.class,
+                suppressor ? GunDef.Device.SUPPRESSOR : null);
         float massKg = definitionObject.num("massKg", 0, Range.NONNEG);
         MassProperties massProperties = massProperties(definitionObject, massKg, s);
         float rear = definitionObject.num("rear", 0, Range.ANY);
@@ -846,7 +848,7 @@ final class DefParser {
         definitionObject.end();
         return new AttachmentDef(id, display, slot, Map.copyOf(modifiers), sight, magnifier, suppressor, hideFlash,
                 massKg, rear, slots, alternateSights, null, massProperties, hostUnits, laser, sensors,
-                rangefinder, flashlight, weapon, durability);
+                rangefinder, flashlight, weapon, durability, device);
     }
 
     @Nullable
@@ -1579,8 +1581,10 @@ final class DefParser {
         });
         String rail = definitionObject.str("rail");
         List<Slot> excludes = definitionObject.list("excludes", DefParser::slotKey, false, true);
+        List<String> hide = definitionObject.list("hide", JsonIn::string, false, true);
         definitionObject.end();
-        return new GunDef.SlotDef(accepts, def, Map.copyOf(placement), rail, List.copyOf(excludes));
+        return new GunDef.SlotDef(accepts, def, Map.copyOf(placement), rail, List.copyOf(excludes),
+                List.copyOf(hide));
     }
 
     @Nullable

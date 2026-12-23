@@ -369,6 +369,7 @@ final class Validator {
         g.parts().roundNodes().keySet().forEach(hidden::add);
         g.parts().shellNodes().keySet().forEach(hidden::add);
         g.parts().magazineRender().values().forEach(r -> hidden.addAll(r.hide()));
+        g.slots().values().forEach(sd -> hidden.addAll(sd.hide()));
         g.slots().values().forEach(sd -> sd.placement().values().forEach(pl -> hidden.addAll(pl.hide())));
         List<RigNode> frames = new ArrayList<>();
         for (RigRole role : POSED_ROLES) {
@@ -1067,6 +1068,7 @@ final class Validator {
                     && ad.semanticRig().has(RigRole.MOUNT_END)) {
                 defaultLength.merge(sd.rail(), ad.mountingFootprintMm(host), Float::sum);
             }
+            sd.hide().forEach(n -> toggled(d, info, n, where + ".hide"));
             sd.placement().forEach((a, pl) -> {
                 if (!sd.accepts().contains(a)) {
                     err(d, where + ".placement " + a + ": not in accepts");

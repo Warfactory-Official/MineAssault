@@ -659,6 +659,8 @@ class PackLoaderTest {
                         RIFLE, "animations.sprint.phase"),
                 new Case("placement node", edit(RIFLE, o -> placement(o).addProperty("node", "noSuchNode")), RIFLE,
                         "unknown field 'node'"),
+                new Case("slot hide node", edit(RIFLE, o -> o.getAsJsonObject("slots").getAsJsonObject("barrel")
+                        .add("hide", JsonParser.parseString("[\"noSuchNode\"]"))), RIFLE, "slots.barrel.hide"),
                 new Case("sound event", edit(RIFLE, o -> sound(o, "fire").addProperty("event", "matest:missing")), RIFLE,
                         "sounds.fire: event matest:missing in no sounds.json"),
                 new Case("sound segment", edit(RIFLE, o -> o.getAsJsonObject("sounds").add("reloadTactical.5", sound(o, "fire"))),

@@ -512,10 +512,14 @@
     },
     "barrel": {
       "accepts": [
-        "ma_attachments:gemtech_tundra",
-        "ma_attachments:suppressor",
+        "ma_attachments:ak74_brake",
+        "ma_attachments:aks74u_booster",
+        "ma_attachments:kac_nt4",
         "ma_attachments:surefire_rc2",
         "ma_attachments:velos_lbp"
+      ],
+      "hide": [
+        "ma_muzzle_device"
       ]
     },
     "rail_top": {

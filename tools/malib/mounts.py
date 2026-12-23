@@ -42,7 +42,7 @@ def slots(spec: dict, mount: dict, fitted: dict) -> dict:
 
 
 def merged(gun: dict, spec: dict, mount: dict, fitted: dict) -> dict:
-    """Gun def with the mount's rails + slots over its own (gun placements of still-accepted ids kept); `rails` /
+    """Gun def with the mount's rails + slots over its own (gun placements of still-accepted ids + slot `hide` kept); `rails` /
     `slots` ahead of `barrel` (generator order). `railNodes` {rail: node}: node in gun `hide`, `show` while anything
     sits on a slot of that rail."""
     if not mount:
@@ -54,7 +54,8 @@ def merged(gun: dict, spec: dict, mount: dict, fitted: dict) -> dict:
     for k, v in slots(spec, mount, fitted).items():
         placement = {rl: dict(p) for rl, p in ((own.get(k) or {}).get('placement') or {}).items()
                      if v and rl in v['accepts']}
-        mounted[k] = v and ({**v, 'placement': placement} if placement else v)
+        hide = (own.get(k) or {}).get('hide')
+        mounted[k] = v and {**v, **({'placement': placement} if placement else {}), **({'hide': hide} if hide else {})}
     for rail, node in mount.get('railNodes', {}).items():
         out['hide'] = [*(n for n in out.get('hide') or [] if n != node), node]
         for k, v in mounted.items():

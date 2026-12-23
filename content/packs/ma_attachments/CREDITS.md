@@ -53,3 +53,31 @@
 - `models/reflex_rds.glb`: Original MineAssault model (tools/blender_attachments.py)
 - `models/rail_laser.glb`: Original MineAssault model (tools/blender_attachments.py)
 - `models/ak_side_rail.glb`: Warzone 0.1 (jonnyboy) AKM side mount, cut from the gun model
+- `models/kac_nt4.glb`: Original MineAssault model
+- `models/osprey_45.glb`: Original MineAssault model
+- `models/kac_mk23.glb`: Original MineAssault model
+- `models/trilug_9mm.glb`: Original MineAssault model
+- `models/mac_can.glb`: Original MineAssault model
+- `models/can_338.glb`: Original MineAssault model
+- `models/can_50.glb`: Original MineAssault model
+- `models/can_am.glb`: Original MineAssault model
+- `models/mg_can.glb`: Original MineAssault model
+- `models/trash_panda.glb`: "Q Honey Badger SD (Low-Poly)" suppressor by GoldberGr (https://sketchfab.com/goldbergr), CC-BY-4.0
+- `models/cs5_can.glb`: Original MineAssault model
+- `models/rm277_can.glb`: Original MineAssault model
+- `models/a2_birdcage.glb`: muzzle device cut from the `m16a4` gun model (see that pack's CREDITS)
+- `models/prong_556.glb`: muzzle device cut from the `scar_l_gb` gun model (see that pack's CREDITS)
+- `models/brake_556.glb`: muzzle device cut from the `scar16s` gun model (see that pack's CREDITS)
+- `models/birdcage_762.glb`: muzzle device cut from the `m110` gun model (see that pack's CREDITS)
+- `models/prong_762.glb`: muzzle device cut from the `scar_h_gb` gun model (see that pack's CREDITS)
+- `models/brake_762.glb`: muzzle device cut from the `scar_h_pr` gun model (see that pack's CREDITS)
+- `models/ak74_brake.glb`: muzzle device cut from the `ak_74m` gun model (see that pack's CREDITS)
+- `models/akm_slant.glb`: muzzle device cut from the `akm` gun model (see that pack's CREDITS)
+- `models/aks74u_booster.glb`: muzzle device cut from the `aks_74u` gun model (see that pack's CREDITS)
+- `models/rk62_prong.glb`: muzzle device cut from the `rk_62` gun model (see that pack's CREDITS)
+- `models/brake_338.glb`: muzzle device cut from the `awm` gun model (see that pack's CREDITS)
+- `models/brake_338_tank.glb`: muzzle device cut from the `c14` gun model (see that pack's CREDITS)
+- `models/brake_50.glb`: muzzle device cut from the `ba50` gun model (see that pack's CREDITS)
+- `models/brake_50_hecate.glb`: muzzle device cut from the `hecate2` gun model (see that pack's CREDITS)
+- `models/brake_50_arrow.glb`: muzzle device cut from the `m82a1` gun model (see that pack's CREDITS)
+- `models/pistol_comp.glb`: Original MineAssault model

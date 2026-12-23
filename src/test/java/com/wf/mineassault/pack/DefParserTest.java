@@ -772,4 +772,17 @@ class DefParserTest {
                 """), (path, message) -> errors.add(path + ": " + message));
         assertTrue(errors.stream().anyMatch(e -> e.contains("zeta")), errors.toString());
     }
+
+    @Test
+    void muzzleDeviceDefaultsToTheSuppressor() {
+        String def = """
+                {"slot": "barrel", "model": "test:models/a.glb", "massKg": 0.1%s}
+                """;
+        Sink sink = (path, message) -> fail(path + ": " + message);
+        assertEquals(GunDef.Device.SUPPRESSOR, DefParser.attachment(Ids.parse("test:can"),
+                JsonParser.parseString(def.formatted(", \"suppressor\": true")), sink).device());
+        assertEquals(GunDef.Device.BRAKE, DefParser.attachment(Ids.parse("test:brake"),
+                JsonParser.parseString(def.formatted(", \"device\": \"brake\"")), sink).device());
+        assertNull(DefParser.attachment(Ids.parse("test:plain"), JsonParser.parseString(def.formatted("")), sink).device());
+    }
 }

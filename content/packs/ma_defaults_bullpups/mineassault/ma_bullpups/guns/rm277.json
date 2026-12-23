@@ -30,7 +30,7 @@
   },
   "recoil": {
     "mechanism": "short_stroke",
-    "device": "flash_hider",
+    "device": "bare",
     "character": "ma_recoil:battle",
     "prone": {
       "pitch": 0.75,
@@ -41,7 +41,7 @@
     "time": 0.2,
     "zoom": 1.2
   },
-  "massKg": 3.6,
+  "massKg": 3.0,
   "model": "ma_bullpups:models/rm277.glb",
   "display": {
     "thirdPerson": {
@@ -531,11 +531,14 @@
     },
     "barrel": {
       "accepts": [
-        "ma_attachments:gemtech_tundra",
+        "ma_attachments:birdcage_762",
+        "ma_attachments:brake_762",
+        "ma_attachments:prong_762",
+        "ma_attachments:rm277_can",
         "ma_attachments:suppressor",
-        "ma_attachments:surefire_rc2",
-        "ma_attachments:velos_lbp"
-      ]
+        "ma_attachments:trash_panda"
+      ],
+      "default": "ma_attachments:rm277_can"
     },
     "rail_top": {
       "accepts": [

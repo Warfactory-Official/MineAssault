@@ -326,7 +326,9 @@
   "slots": {
     "barrel": {
       "accepts": [
-        "ma_attachments:gemtech_tundra"
+        "ma_attachments:kac_mk23",
+        "ma_attachments:osprey_45",
+        "ma_attachments:pistol_comp"
       ]
     }
   },

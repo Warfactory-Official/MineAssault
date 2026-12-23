@@ -600,3 +600,27 @@
 {"gun": "assault/ak_109", "op": "frame", "role": "mount_socket:grip", "at": [-10.7, 46.0, -14.0], "time": "2026-12-23T15:47:25+00:00"}
 {"gun": "assault/aek_971", "op": "def", "path": "slots.grip", "value": {"accepts": ["ma_attachments:gp25"]}, "time": "2026-12-23T15:47:36+00:00"}
 {"gun": "assault/aek_971", "op": "frame", "role": "mount_socket:grip", "at": [-4.2, 56.2, -2.0], "time": "2026-12-23T15:47:36+00:00"}
+{"gun": "assault/aai_acr", "op": "muzzle-device", "back": 150.0, "time": "2026-12-23T16:26:39+00:00"}
+{"gun": "assault/beryl", "op": "muzzle-device", "back": 54.0, "time": "2026-12-23T16:26:40+00:00"}
+{"gun": "assault/acr", "op": "muzzle-device", "back": 53.0, "time": "2026-12-23T16:26:42+00:00"}
+{"gun": "assault/bren_2", "op": "muzzle-device", "back": 63.0, "time": "2026-12-23T16:26:45+00:00"}
+{"gun": "assault/arx160", "op": "muzzle-device", "back": 63.0, "time": "2026-12-23T16:26:48+00:00"}
+{"gun": "assault/g36c", "op": "muzzle-device", "back": 30.0, "time": "2026-12-23T16:26:55+00:00"}
+{"gun": "assault/galil", "op": "muzzle-device", "back": 47.0, "time": "2026-12-23T16:27:00+00:00"}
+{"gun": "assault/g36", "op": "muzzle-device", "back": 50.0, "time": "2026-12-23T16:27:06+00:00"}
+{"gun": "assault/grot", "op": "muzzle-device", "back": 51.0, "time": "2026-12-23T16:27:10+00:00"}
+{"gun": "assault/g95", "op": "muzzle-device", "back": 68.0, "time": "2026-12-23T16:27:12+00:00"}
+{"gun": "assault/hk33", "op": "muzzle-device", "back": 55.0, "time": "2026-12-23T16:27:13+00:00"}
+{"gun": "assault/hk433", "op": "muzzle-device", "back": 37.0, "time": "2026-12-23T16:27:18+00:00"}
+{"gun": "assault/hk416", "op": "muzzle-device", "back": 53.0, "time": "2026-12-23T16:27:18+00:00"}
+{"gun": "assault/mcx_spear_assaulter", "op": "muzzle-device", "back": 29.0, "time": "2026-12-23T16:27:39+00:00"}
+{"gun": "assault/mcx_spear", "op": "muzzle-device", "back": 50.0, "time": "2026-12-23T16:27:40+00:00"}
+{"gun": "assault/m70", "op": "muzzle-device", "back": 14.0, "time": "2026-12-23T16:27:41+00:00"}
+{"gun": "assault/rk_62", "op": "muzzle-device", "back": 64.0, "time": "2026-12-23T16:27:53+00:00"}
+{"gun": "assault/sg_553", "op": "muzzle-device", "back": 48.0, "time": "2026-12-23T16:28:07+00:00"}
+{"gun": "assault/sg_551", "op": "muzzle-device", "back": 52.0, "time": "2026-12-23T16:28:10+00:00"}
+{"gun": "assault/sg_550", "op": "muzzle-device", "back": 61.0, "time": "2026-12-23T16:28:12+00:00"}
+{"gun": "assault/vz_58", "op": "muzzle-device", "back": 12.0, "time": "2026-12-23T16:28:13+00:00"}
+{"gun": "assault/type_89", "op": "muzzle-device", "back": 60.0, "time": "2026-12-23T16:28:13+00:00"}
+{"gun": "assault/sg_552", "op": "muzzle-device", "back": 48.0, "time": "2026-12-23T16:28:16+00:00"}
+{"gun": "assault/xm8", "op": "muzzle-device", "back": 54.0, "time": "2026-12-23T16:28:16+00:00"}

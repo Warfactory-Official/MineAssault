@@ -167,3 +167,4 @@
 {"gun": "lmgs/pkm", "op": "post", "time": "2026-12-23T11:35:35+00:00"}
 {"gun": "lmgs/mg42", "op": "frame", "role": "grip_left", "by": [0, -25, 80], "time": "2026-12-23T11:42:54+00:00"}
 {"gun": "lmgs/m60", "op": "frame", "role": "grip_left", "by": [-25, -25, 80], "time": "2026-12-23T11:43:09+00:00"}
+{"gun": "lmgs/m249", "op": "muzzle-device", "back": 54.0, "time": "2026-12-23T16:27:25+00:00"}

@@ -265,3 +265,19 @@
 {"gun": "bullpups/tkb408", "op": "mag-base", "time": "2026-12-22T18:24:40+00:00"}
 {"gun": "bullpups/vhs2", "op": "mag-base", "time": "2026-12-22T18:24:51+00:00"}
 {"gun": "bullpups/tkb408", "op": "irons", "rear": [0.19, 97.839, 12.997], "front": [0.19, 94.09, -361.6], "time": "2026-12-23T08:36:20+00:00"}
+{"gun": "bullpups/aug", "op": "muzzle-device", "back": 63.0, "time": "2026-12-23T16:26:40+00:00"}
+{"gun": "bullpups/f2000", "op": "muzzle-device", "back": 38.0, "time": "2026-12-23T16:26:53+00:00"}
+{"gun": "bullpups/famas", "op": "muzzle-device", "back": 49.0, "time": "2026-12-23T16:27:10+00:00"}
+{"gun": "bullpups/l86a2", "op": "muzzle-device", "back": 54.0, "time": "2026-12-23T16:27:23+00:00"}
+{"gun": "bullpups/l85a3", "op": "muzzle-device", "back": 79.0, "time": "2026-12-23T16:27:26+00:00"}
+{"gun": "bullpups/l85a2", "op": "muzzle-device", "back": 80.0, "time": "2026-12-23T16:27:26+00:00"}
+{"gun": "bullpups/mdr", "op": "muzzle-device", "back": 70.0, "time": "2026-12-23T16:27:34+00:00"}
+{"gun": "bullpups/malyuk", "op": "muzzle-device", "back": 79.0, "time": "2026-12-23T16:27:37+00:00"}
+{"gun": "bullpups/mkr", "op": "muzzle-device", "back": 80.0, "time": "2026-12-23T16:27:48+00:00"}
+{"gun": "bullpups/p90", "op": "muzzle-device", "back": 49.0, "time": "2026-12-23T16:27:50+00:00"}
+{"gun": "bullpups/sar21", "op": "muzzle-device", "back": 54.0, "time": "2026-12-23T16:27:55+00:00"}
+{"gun": "bullpups/rfb", "op": "muzzle-device", "back": 50.0, "time": "2026-12-23T16:27:58+00:00"}
+{"gun": "bullpups/qbz95", "op": "muzzle-device", "back": 53.0, "time": "2026-12-23T16:28:04+00:00"}
+{"gun": "bullpups/tavor", "op": "muzzle-device", "back": 48.0, "time": "2026-12-23T16:28:14+00:00"}
+{"gun": "bullpups/vhs2", "op": "muzzle-device", "back": 41.0, "time": "2026-12-23T16:28:28+00:00"}
+{"gun": "bullpups/rm277", "op": "muzzle-device", "back": 90.0, "radius": 34, "time": "2026-12-23T16:36:09+00:00"}

@@ -27,7 +27,7 @@
   },
   "recoil": {
     "mechanism": "manual",
-    "device": "flash_hider",
+    "device": "bare",
     "character": "ma_recoil:bolt",
     "prone": {
       "pitch": 0.25,
@@ -38,7 +38,7 @@
     "time": 0.25,
     "zoom": 1.5
   },
-  "massKg": 5.4,
+  "massKg": 4.8,
   "model": "ma_snipers:models/cs5.glb",
   "display": {
     "thirdPerson": {
@@ -618,11 +618,14 @@
     },
     "barrel": {
       "accepts": [
-        "ma_attachments:gemtech_tundra",
+        "ma_attachments:brake_338",
+        "ma_attachments:brake_762",
+        "ma_attachments:can_338",
+        "ma_attachments:cs5_can",
         "ma_attachments:suppressor",
-        "ma_attachments:surefire_rc2",
-        "ma_attachments:velos_lbp"
-      ]
+        "ma_attachments:trash_panda"
+      ],
+      "default": "ma_attachments:cs5_can"
     },
     "rail_top_front": {
       "accepts": [

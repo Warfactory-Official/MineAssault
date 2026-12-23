@@ -389,7 +389,15 @@
   "slots": {
     "barrel": {
       "accepts": [
-        "ma_attachments:suppressor"
+        "ma_attachments:birdcage_762",
+        "ma_attachments:brake_762",
+        "ma_attachments:prong_762",
+        "ma_attachments:suppressor",
+        "ma_attachments:trash_panda"
+      ],
+      "hide": [
+        "ma_muzzle_device",
+        "ma_muzzle_device 2"
       ]
     }
   },

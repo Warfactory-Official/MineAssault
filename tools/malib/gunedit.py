@@ -872,6 +872,86 @@ def island_mask(tri: np.ndarray, p: np.ndarray, lo, hi) -> np.ndarray:
     return mask
 
 
+def op_muzzle_device(gun: Gun, back: float, radius: float = 20.0, cut: bool = True, name: str = 'ma_muzzle_device'):
+    """Factory muzzle device: every triangle within `radius` mm of the bore, ahead of the plane `back` mm behind `muzzle`
+    -> node `name` (triangles across the plane split, attributes interpolated); barrel socket -> bore at the plane; def
+    `slots.barrel.hide` = the node(s). `cut: false`: nothing split, socket only (can swallows a lugged / threaded barrel)."""
+    body, sc = gun.body, gun.body.scene
+    muzzle = gun.slot('muzzle')
+    frame = gun.to_root(muzzle)
+    ahead = -frame[:3, 2] / np.linalg.norm(frame[:3, 2])
+    origin = gun.at(muzzle) - ahead * back
+    socket = gun.slot('mount_socket:barrel')
+    slot_def = gun.definition['slots']['barrel']
+    slot_def.pop('hide', None)
+    made, moved, split = [], 0, 0
+    for slot in list(sc.subtree(body.root)) if cut else ():
+        node = body.doc['nodes'][slot]
+        if 'mesh' not in node:
+            continue
+        mesh, front = body.doc['meshes'][node['mesh']], []
+        for prim in mesh['primitives']:
+            tri = sc.triangles(prim).reshape(-1, 3)
+            p = sc.positions(slot, prim) * gun.mm - origin
+            d = p @ ahead
+            off = np.linalg.norm(p - d[:, None] * ahead, axis=1)
+            near = (off[tri] <= radius).all(1) & (d[tri] <= back + 5).all(1)
+            whole = near & (d[tri] >= -1e-3).all(1)
+            across = near & ~whole & (d[tri] > 0.05).any(1)
+            if not whole.any() and not across.any():
+                continue
+            if 'skin' in node or sum(1 for n in body.doc['nodes'] if n.get('mesh') == node['mesh']) > 1:
+                raise ValueError(f'{gun.id}: mesh {node["mesh"]} skinned / shared')
+            attrs = {k: sc.floats(v) for k, v in prim['attributes'].items()}
+            attrs = {k: v.reshape(len(p), -1) for k, v in attrs.items()}
+            extra, ahead_faces, back_faces = [], [], []
+            for t in tri[across]:
+                for side, out in ((1, ahead_faces), (-1, back_faces)):
+                    ring = []
+                    for a, b in zip(t, np.roll(t, -1)):
+                        if d[a] * side >= 0:
+                            ring.append(int(a))
+                        if d[a] * d[b] < 0:
+                            extra.append((int(a), int(b), d[a] / (d[a] - d[b])))
+                            ring.append(len(p) + len(extra) - 1)
+                    out += [(ring[0], ring[i], ring[i + 1]) for i in range(1, len(ring) - 1)]
+            if extra:
+                split += int(across.sum())
+                a, b, f = (np.array(v) for v in zip(*extra))
+                accessors = {}
+                for k, v in attrs.items():
+                    w = np.concatenate([v, v[a] + (v[b] - v[a]) * f[:, None]])
+                    if k == 'NORMAL':
+                        w /= np.linalg.norm(w, axis=1, keepdims=True).clip(1e-12)
+                    accessors[k] = body.floats(w, {2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[w.shape[1]])
+                    if k == 'POSITION':
+                        body.doc['accessors'][-1].update(min=w.min(0).tolist(), max=w.max(0).tolist())
+                prim['attributes'] = accessors
+            rest = np.concatenate([tri[~whole & ~across], np.array(back_faces, int).reshape(-1, 3)])
+            taken = np.concatenate([tri[whole], np.array(ahead_faces, int).reshape(-1, 3)])
+            moved += len(taken)
+            front.append({**prim, 'indices': body.indices(taken)})
+            prim['indices'] = body.indices(rest) if len(rest) else None
+        if not front:
+            continue
+        mesh['primitives'] = [q for q in mesh['primitives'] if q['indices'] is not None]  # emptied => gltfpack drops
+        if not mesh['primitives']:
+            del node['mesh']
+        label = name if not made else f'{name} {len(made) + 1}'
+        body.doc['meshes'].append({'name': label, 'primitives': front})
+        body.doc['nodes'].append({'name': label, 'mesh': len(body.doc['meshes']) - 1,
+                                  **{k: node[k] for k in ('matrix', 'translation', 'rotation', 'scale') if k in node}})
+        body.doc['nodes'][sc.parents[slot]].setdefault('children', []).append(len(body.doc['nodes']) - 1)
+        made.append(label)
+    if cut and not made:
+        raise ValueError(f'{gun.id}: no triangles ahead of {back} mm')
+    body.rescan()
+    gun.place(socket, origin)
+    if made:
+        slot_def['hide'] = made
+    return f'{moved} triangles ({split} split) -> {made}; socket {back} mm behind the muzzle'
+
+
 def op_held_round(gun: Gun):
     """`ma_held_round` (role held_round) at the `load_socket` frame, same parent: mesh nodes = the first `roundNodes`
     node's meshes at their seated root pose (round channel => the seated round carried from the hand)."""
@@ -2570,7 +2650,7 @@ def op_mag_rounds(gun: Gun, mag: str, calibre: dict, colours: list, rounds: list
     return f'{mag}: {len(rounds)} rounds x {len(tris)} tris'
 
 
-OPS = {'frame': op_frame, 'part': op_part, 'selector': op_selector, 'irons': op_irons, 'post': op_post,
+OPS = {'frame': op_frame, 'muzzle-device': op_muzzle_device, 'part': op_part, 'selector': op_selector, 'irons': op_irons, 'post': op_post,
        'grip-trigger': op_grip_trigger, 'def': op_def, 'leaf': op_leaf, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'belt-mouth': op_belt_mouth, 'box-lid': op_box_lid, 'reparent': op_reparent, 'prune': op_prune, 'unlink': op_unlink, 'dedupe': op_dedupe, 'trs': op_trs,
        'held-round': op_held_round, 'rescale': op_rescale, 'round-ring': op_round_ring, 'copy': op_copy, 'gate': op_gate, 'pump-stop': op_pump_stop, 'chamber': op_chamber,
        'chamber-seat': op_chamber_seat, 'port': op_port, 'bolt-body': op_bolt_body, 'round-frames': op_round_frames,

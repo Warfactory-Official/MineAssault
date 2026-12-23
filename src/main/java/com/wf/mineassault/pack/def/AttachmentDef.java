@@ -16,6 +16,7 @@ import java.util.Map;
  * {@code rear}: body reach behind MOUNT along the parent rail (face clearance, sights); mm, {@code hostUnits} => model
  * units. {@code slots}: nested; rail = interface of this model. {@code weapon}: underbarrel weapon (internal feed; id + display + rig =
  * the attachment's), fired from its own MUZZLE while selected ({@code Underbarrel}). {@code durability}: suppressors only.
+ * {@code device}: recoil behaviour replacing the gun's built-in muzzle device; null => not a muzzle device.
  */
 public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,
                             @Nullable Sight sight, @Nullable Magnifier magnifier, boolean suppressor,
@@ -24,7 +25,7 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
                             @Nullable MassProperties massProperties, boolean hostUnits, @Nullable Laser laser,
                             List<Sensor> sensors, @Nullable Rangefinder rangefinder,
                             @Nullable Flashlight flashlight, @Nullable GunDef weapon,
-                            @Nullable Durability durability) {
+                            @Nullable Durability durability, @Nullable GunDef.Device device) {
 
     public AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,
                          @Nullable Sight sight, @Nullable Magnifier magnifier, boolean suppressor,
@@ -35,7 +36,7 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
                          @Nullable Flashlight flashlight, @Nullable GunDef weapon) {
         this(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear, slots,
                 alternateSights, semanticRig, massProperties, hostUnits, laser, sensors, rangefinder, flashlight, weapon,
-                suppressor ? Durability.SUPPRESSOR : null);
+                suppressor ? Durability.SUPPRESSOR : null, suppressor ? GunDef.Device.SUPPRESSOR : null);
     }
 
     /** Suppressor wear: {@code dp} to 0 condition, {@code wear} points per shot through it. */
@@ -46,19 +47,19 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
     public AttachmentDef withSemanticRig(SemanticRig rig) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
                 slots, alternateSights, rig, massProperties, hostUnits, laser, sensors, rangefinder, flashlight,
-                weapon == null ? null : weapon.withSemanticRig(rig), durability);
+                weapon == null ? null : weapon.withSemanticRig(rig), durability, device);
     }
 
     public AttachmentDef withWeapon(GunDef weapon) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
                 slots, alternateSights, semanticRig, massProperties, hostUnits, laser, sensors, rangefinder, flashlight,
-                weapon, durability);
+                weapon, durability, device);
     }
 
     public AttachmentDef withMassProperties(@Nullable MassProperties properties) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
                 slots, alternateSights, semanticRig, properties, hostUnits, laser, sensors, rangefinder, flashlight,
-                weapon, durability);
+                weapon, durability, device);
     }
 
     public Sight sight(int channel) {

@@ -438,15 +438,14 @@
   "slots": {
     "barrel": {
       "accepts": [
-        "ma_attachments:pbs1"
+        "ma_attachments:ak74_brake",
+        "ma_attachments:akm_slant",
+        "ma_attachments:pbs1",
+        "ma_attachments:rk62_prong"
       ],
-      "placement": {
-        "ma_attachments:pbs1": {
-          "hide": [
-            "akm compensator_5"
-          ]
-        }
-      }
+      "hide": [
+        "akm compensator_5"
+      ]
     },
     "grip": {
       "accepts": [

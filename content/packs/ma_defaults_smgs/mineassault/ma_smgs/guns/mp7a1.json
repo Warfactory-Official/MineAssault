@@ -473,7 +473,13 @@
     },
     "barrel": {
       "accepts": [
-        "ma_attachments:gemtech_tundra"
+        "ma_attachments:gemtech_tundra",
+        "ma_attachments:kac_nt4"
+      ],
+      "hide": [
+        "ma_muzzle_device",
+        "ma_muzzle_device 2",
+        "ma_muzzle_device 3"
       ]
     },
     "rail_top": {

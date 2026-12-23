@@ -402,7 +402,7 @@ public final class RecoilPhysics {
 
     /**
      * Per-shot factor on the built profile: {@code J / refImpulse x sqrt(refMass / loadedKg)} ({@code I} ~ M at
-     * fixed length, impulsive peak ~ 1 / sqrt(I)); a fitted suppressor replaces the built-in device. {@code loadedKg}:
+     * fixed length, impulsive peak ~ 1 / sqrt(I)); a fitted muzzle device replaces the built-in one. {@code loadedKg}:
      * whole carried gun after the shot (underbarrel => its host).
      */
     public static float shotFactor(GunDef def, GunState s, Round rd, KineticPreset preset, float velocityFactor,
@@ -413,8 +413,8 @@ public final class RecoilPhysics {
         }
         GunDef.Device device = p.device();
         for (Holder<Item> a : s.fitted()) {
-            if (a.value() instanceof AttachmentItem ai && ai.def().suppressor()) {
-                device = GunDef.Device.SUPPRESSOR;
+            if (a.value() instanceof AttachmentItem ai && ai.def().device() != null) {
+                device = ai.def().device();
             }
         }
         float j = impulse(p, shot(def, rd, preset, velocityFactor), device).rear();

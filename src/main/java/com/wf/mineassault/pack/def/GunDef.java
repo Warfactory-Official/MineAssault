@@ -471,7 +471,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         }
     }
 
-    /** Built-in muzzle device; a fitted suppressor replaces it. */
+    /** Built-in muzzle device; a fitted one ({@link AttachmentDef#device}) replaces it. */
     public enum Device implements Named {
         BARE("bare"), FLASH_HIDER("flash_hider"), BOOSTER("booster"), SLANT_COMP("slant_comp"),
         AK74_BRAKE("ak74_brake"), BRAKE("brake"), BIG_BRAKE("big_brake"), SUPPRESSOR("suppressor");
@@ -559,12 +559,14 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     /**
      * {@code rail} null: fixed slot at the parent's {@code mount_socket} interface keyed by the slot. {@code excludes}:
      * sibling slots that must stay empty while this one is filled (shared space), either side declaring suffices.
+     * {@code hide}: parent nodes hidden while anything is fitted (factory muzzle device).
      */
     public record SlotDef(List<ResourceLocation> accepts, @Nullable ResourceLocation defaultAttachment,
-                          Map<ResourceLocation, Placement> placement, @Nullable String rail, List<Slot> excludes) {
+                          Map<ResourceLocation, Placement> placement, @Nullable String rail, List<Slot> excludes,
+                          List<String> hide) {
         public SlotDef(List<ResourceLocation> accepts, @Nullable ResourceLocation defaultAttachment,
                        Map<ResourceLocation, Placement> placement, @Nullable String rail) {
-            this(accepts, defaultAttachment, placement, rail, List.of());
+            this(accepts, defaultAttachment, placement, rail, List.of(), List.of());
         }
     }
 

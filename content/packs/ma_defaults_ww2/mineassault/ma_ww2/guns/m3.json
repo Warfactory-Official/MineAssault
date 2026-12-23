@@ -349,7 +349,9 @@
   "slots": {
     "barrel": {
       "accepts": [
-        "ma_attachments:gemtech_tundra"
+        "ma_attachments:kac_mk23",
+        "ma_attachments:mac_can",
+        "ma_attachments:osprey_45"
       ]
     }
   },

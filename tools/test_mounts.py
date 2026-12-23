@@ -17,6 +17,7 @@ PACKS = Path(__file__).resolve().parents[1] / 'content/packs'
 SPEC = mounts.load()
 PITCH_MM = 10
 FACE_MM = 30
+CAN_MM = {'mac10': 24}  # smallest accepted can's radius where above the default
 
 
 def attachments():
@@ -88,6 +89,29 @@ class MountsTest(unittest.TestCase):
                     at, rotation = (f['at'], f['rotation']) if isinstance(f, dict) else (f, [0, 0, 0, 1])
                     self.assertTrue(np.allclose(frames(doc)[(role, interface)] * root_metres, at, atol=1e-2), key)
                     self.assertTrue(np.allclose(rotations(doc)[(role, interface)], rotation, atol=1e-6), key)
+
+    def test_nothing_shown_sticks_out_through_a_fitted_can(self):
+        from malib import gunedit
+        for path in sorted(PACKS.glob('ma_defaults_*/mineassault/*/guns/*.json')):
+            slot = json.loads(path.read_text()).get('slots', {}).get('barrel')
+            if not slot:
+                continue
+            with self.subTest(path.stem):
+                gun = gunedit.Gun(f'{gunedit.short_name(path.parents[3].name)}/{path.stem}')
+                sc, socket = gun.body.scene, gun.to_root(gun.slot('mount_socket:barrel'))
+                ahead, origin = -socket[:3, 2] / np.linalg.norm(socket[:3, 2]), socket[:3, 3] * gun.mm
+                gone = {i for r, n in enumerate(sc.nodes) if n.get('name') in slot.get('hide', []) for i in sc.subtree(r)}
+                worst = 0
+                for i in sc.subtree(gun.body.root):
+                    if i in gone or 'mesh' not in sc.nodes[i]:
+                        continue
+                    for prim in sc.doc['meshes'][sc.nodes[i]['mesh']]['primitives']:
+                        p = (sc.positions(i, prim) * gun.mm)[np.unique(sc.triangles(prim))] - origin
+                        d = p @ ahead
+                        off = np.linalg.norm(p - d[:, None] * ahead, axis=1)
+                        near = (d > 30) & (off < 40)
+                        worst = max(worst, off[near].max(initial=0))
+                self.assertLess(worst, CAN_MM.get(path.stem, 17.5))
 
     def test_every_accepted_sight_fits_a_notch(self):
         for gun_id, mount, definition, doc in guns():

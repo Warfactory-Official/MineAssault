@@ -614,10 +614,10 @@
     },
     "barrel": {
       "accepts": [
-        "ma_attachments:gemtech_tundra",
-        "ma_attachments:suppressor",
-        "ma_attachments:surefire_rc2",
-        "ma_attachments:velos_lbp"
+        "ma_attachments:can_am"
+      ],
+      "hide": [
+        "ma_muzzle_device"
       ]
     },
     "bipod": {

@@ -330,7 +330,7 @@ Physics, built at link (`aim.RecoilPhysics`; calibration + sources: memory `ma-r
 | field | type | unit | default |
 |---|---|---|---|
 | `mechanism` | `manual revolver long_stroke short_stroke direct_gas delayed blowback short_recoil gas_pistol long_recoil balanced shifted_pulse recoilless` | force-time pulse | req |
-| `device` | `bare flash_hider booster slant_comp ak74_brake brake big_brake suppressor` | built-in muzzle device; fitted suppressor replaces | `bare` |
+| `device` | `bare flash_hider booster slant_comp ak74_brake brake big_brake suppressor` | built-in muzzle device; fitted attachment `device` / suppressor replaces | `bare` |
 | `brace` | `shoulder pistol mounted` | human spring + contact | `pose.hold`, else rig `butt` => shoulder, else pistol; attachment `weapon` => shoulder, host mass 3.5 kg + attachment `massKg` |
 | `character` | RL | `recoils` def: personality | none (physics only) |
 | `feel` | float > 0 | factor on the built climb; escape hatch, prefer facts | 1 |
@@ -387,6 +387,7 @@ Gun-level only:
 | `placement` | map attachment RL -> placement | {} | n |
 | `rail` | rail name (gun: `rails` key; attachment: own model rail interface) | none | n |
 | `excludes` | sibling slot key[]: those stay empty while this one is filled (either side declaring suffices; shared space, e.g. bottom rail vs underbarrel socket) | [] | n |
+| `hide` | string[]: gun nodes hidden while anything is fitted (factory muzzle device) | [] | n |
 
 placement: `{hide: string[], show: string[]}` = gun nodes while fitted (`show` beats gun `hide`; every context).
 - Frame: parent `mount_socket` (rail: rail frame at the notch) x `S(child / parent metres-per-unit)` x `inverse(mount)`; slot cant = socket roll. Socket / rail nodes posed: nested under a moving part (`feed_cover`, `chamber`) => attachment rides it (`gun-edit reparent`).
@@ -732,6 +733,7 @@ Gun `maintenance` / family def `maintenance`; precedence gun > family > class. S
 | `suppressor` | bool | | false | n |
 | `durability` | `{dp: float > 0 = 1000, wear: float >= 0 = 0.25}` | suppressor only (else load error): `wear` dp per shot through it; condition `c = 1 - used / dp`: `c < 0.6` => `fireDistant` heard to `range * (0.6 - c) / 0.6`, `c < 0.3` => muzzle flash, `c = 0` => unsuppressed (stays fitted). dp on the mount, `mineassault:dp` on the item when removed | suppressor => defaults | n |
 | `hideFlash` | bool | | false | n |
+| `device` | gun `recoil.device` key | recoil behaviour while fitted | `suppressor: true` => `suppressor`, else none | n |
 | `weapon` | [weapon](#weapon) | underbarrel weapon fired from this attachment's `muzzle` | none | n |
 | `massKg` | float >= 0 | | 0 | n |
 | `centerOfMass` | vec3 | metres in attachment-local axes | geometry-bounds center | n |

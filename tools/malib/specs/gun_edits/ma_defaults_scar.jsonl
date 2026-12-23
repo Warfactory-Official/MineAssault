@@ -249,3 +249,13 @@
 {"gun": "scar/scar_l_tt", "op": "mag-base", "time": "2026-12-22T18:24:13+00:00"}
 {"gun": "scar/scar_sc", "op": "mag-base", "time": "2026-12-22T18:24:41+00:00"}
 {"gun": "scar/scar_h_sf", "op": "post", "time": "2026-12-23T11:35:55+00:00"}
+{"gun": "scar/mk20_gb", "op": "muzzle-device", "back": 110.0, "time": "2026-12-23T16:27:48+00:00"}
+{"gun": "scar/mk17", "op": "muzzle-device", "back": 119.0, "time": "2026-12-23T16:27:54+00:00"}
+{"gun": "scar/mk16", "op": "muzzle-device", "back": 61.0, "time": "2026-12-23T16:27:57+00:00"}
+{"gun": "scar/scar_h_gb", "op": "muzzle-device", "back": 117.0, "time": "2026-12-23T16:27:59+00:00"}
+{"gun": "scar/scar_l_gb", "op": "muzzle-device", "back": 71.0, "time": "2026-12-23T16:28:01+00:00"}
+{"gun": "scar/scar_h_sf", "op": "muzzle-device", "back": 91.0, "time": "2026-12-23T16:28:03+00:00"}
+{"gun": "scar/scar_l_nk", "op": "muzzle-device", "back": 90.0, "time": "2026-12-23T16:28:04+00:00"}
+{"gun": "scar/scar_h_tt", "op": "muzzle-device", "back": 113.0, "time": "2026-12-23T16:28:08+00:00"}
+{"gun": "scar/scar16s", "op": "muzzle-device", "back": 70.0, "time": "2026-12-23T16:28:09+00:00"}
+{"gun": "scar/scar_l_tt", "op": "muzzle-device", "back": 57.0, "time": "2026-12-23T16:28:11+00:00"}

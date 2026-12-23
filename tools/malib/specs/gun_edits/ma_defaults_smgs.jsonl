@@ -205,3 +205,9 @@
 {"gun": "smgs/vector", "op": "stow", "name": "stock arm", "nodes": "raw:^vector stock", "hinge": [13, 109, 138], "turn": 180, "axis": "y", "grab": [-18, 60, 350], "time": "2026-12-23T15:43:31+00:00"}
 {"gun": "smgs/mac10", "op": "frame", "role": "butt", "at": [3, 60, 400], "time": "2026-12-23T15:55:03+00:00"}
 {"gun": "smgs/mac10", "op": "irons", "time": "2026-12-23T16:02:59+00:00"}
+{"gun": "smgs/colt9mm", "op": "muzzle-device", "back": 50.0, "time": "2026-12-23T16:27:02+00:00"}
+{"gun": "smgs/mp7a1", "op": "muzzle-device", "back": 47.0, "time": "2026-12-23T16:27:47+00:00"}
+{"gun": "smgs/ump45", "op": "muzzle-device", "back": 30, "cut": false, "time": "2026-12-23T16:28:17+00:00"}
+{"gun": "smgs/mac10", "op": "muzzle-device", "back": 74, "cut": false, "time": "2026-12-23T16:28:19+00:00"}
+{"gun": "smgs/vector", "op": "muzzle-device", "back": 34, "cut": false, "time": "2026-12-23T16:28:21+00:00"}
+{"gun": "smgs/mp5a3", "op": "muzzle-device", "back": 38, "cut": false, "time": "2026-12-23T16:28:23+00:00"}

@@ -10,7 +10,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.stream.IntStream;
 
-/** Fitted gun-level attachments' placement {@code hide} / {@code show} as node slots; {@code show} beats {@code def.hide}. */
+/** Fitted gun-level attachments' slot {@code hide} + placement {@code hide} / {@code show} as node slots; {@code show} beats {@code def.hide}. */
 public record PlacementNodes(int[] hide, int[] show) {
     public static final PlacementNodes NONE = new PlacementNodes(new int[0], new int[0]);
 
@@ -18,7 +18,11 @@ public record PlacementNodes(int[] hide, int[] show) {
         IntStream.Builder hide = IntStream.builder(), show = IntStream.builder();
         for (Map.Entry<Slot, Mount> e : s.attachments().entrySet()) {
             GunDef.SlotDef sd = def.slots().get(e.getKey());
-            GunDef.Placement pl = sd == null ? null : sd.placement().get(e.getValue().def().id());
+            if (sd == null) {
+                continue;
+            }
+            sd.hide().forEach(n -> hide.add(t.slotOfName(n)));
+            GunDef.Placement pl = sd.placement().get(e.getValue().def().id());
             if (pl == null) {
                 continue;
             }

@@ -455,15 +455,13 @@
   "slots": {
     "barrel": {
       "accepts": [
+        "ma_attachments:ak74_brake",
+        "ma_attachments:aks74u_booster",
         "ma_attachments:pbs4"
       ],
-      "placement": {
-        "ma_attachments:pbs4": {
-          "hide": [
-            "ak74m compensator_13"
-          ]
-        }
-      }
+      "hide": [
+        "ak74m compensator_13"
+      ]
     },
     "grip": {
       "accepts": [

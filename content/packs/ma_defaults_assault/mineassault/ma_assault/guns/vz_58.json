@@ -421,10 +421,15 @@
   "slots": {
     "barrel": {
       "accepts": [
-        "ma_attachments:gemtech_tundra",
+        "ma_attachments:ak74_brake",
+        "ma_attachments:akm_slant",
+        "ma_attachments:rk62_prong",
         "ma_attachments:suppressor",
-        "ma_attachments:surefire_rc2",
-        "ma_attachments:velos_lbp"
+        "ma_attachments:trash_panda"
+      ],
+      "hide": [
+        "ma_muzzle_device",
+        "ma_muzzle_device 2"
       ]
     }
   },

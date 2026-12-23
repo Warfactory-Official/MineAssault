@@ -171,3 +171,9 @@
 {"gun": "rifles/c8_iur", "op": "frame", "role": "mount_socket:grip", "at": [4.4, 9.1, 2.9], "time": "2026-12-23T14:11:53+00:00"}
 {"gun": "rifles/ar10a4", "op": "frame", "role": "mount_socket:grip", "at": [-0.0, 6.3, 22.2], "time": "2026-12-23T14:12:12+00:00"}
 {"gun": "rifles/aks_74u", "op": "stow", "name": "stock arm", "nodes": "raw:^aks74u stock", "hinge": [-26, 25, 137], "turn": -178, "axis": "y", "grab": [-10, 30, 260], "time": "2026-12-23T15:43:27+00:00"}
+{"gun": "rifles/ar10a4", "op": "muzzle-device", "back": 49.0, "time": "2026-12-23T16:27:07+00:00"}
+{"gun": "rifles/c8_iur", "op": "muzzle-device", "back": 52.0, "time": "2026-12-23T16:27:13+00:00"}
+{"gun": "rifles/m16a4", "op": "muzzle-device", "back": 47.0, "time": "2026-12-23T16:27:30+00:00"}
+{"gun": "rifles/m4a1", "op": "muzzle-device", "back": 50.0, "time": "2026-12-23T16:27:42+00:00"}
+{"gun": "rifles/mk12", "op": "muzzle-device", "back": 57.0, "time": "2026-12-23T16:27:56+00:00"}
+{"gun": "rifles/mk18", "op": "muzzle-device", "back": 38.0, "time": "2026-12-23T16:28:00+00:00"}

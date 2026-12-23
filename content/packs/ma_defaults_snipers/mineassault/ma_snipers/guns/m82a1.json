@@ -629,10 +629,13 @@
     },
     "barrel": {
       "accepts": [
-        "ma_attachments:gemtech_tundra",
-        "ma_attachments:suppressor",
-        "ma_attachments:surefire_rc2",
-        "ma_attachments:velos_lbp"
+        "ma_attachments:brake_50",
+        "ma_attachments:brake_50_arrow",
+        "ma_attachments:brake_50_hecate",
+        "ma_attachments:can_50"
+      ],
+      "hide": [
+        "ma_muzzle_device"
       ]
     }
   },

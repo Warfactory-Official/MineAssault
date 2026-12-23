@@ -399,7 +399,7 @@
   "slots": {
     "barrel": {
       "accepts": [
-        "ma_attachments:gemtech_tundra"
+        "ma_attachments:mac_can"
       ]
     }
   },
