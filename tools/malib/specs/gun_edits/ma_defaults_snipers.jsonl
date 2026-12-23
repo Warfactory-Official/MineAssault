@@ -224,3 +224,11 @@
 {"gun": "snipers/wa2000", "op": "mag-base", "time": "2026-12-22T18:24:03+00:00"}
 {"gun": "snipers/xm109", "op": "mag-base", "time": "2026-12-22T18:24:12+00:00"}
 {"gun": "snipers/osv96", "op": "irons", "rear": [-19.569, 116.091, 208.859], "front": [-19.558, 125.417, -647.862], "time": "2026-12-23T08:38:41+00:00"}
+{"gun": "snipers/alligator", "op": "post", "time": "2026-12-23T11:34:24+00:00"}
+{"gun": "snipers/ba50", "op": "post", "time": "2026-12-23T11:34:46+00:00"}
+{"gun": "snipers/as50", "op": "post", "time": "2026-12-23T11:35:10+00:00"}
+{"gun": "snipers/m82a1", "op": "post", "time": "2026-12-23T11:35:17+00:00"}
+{"gun": "snipers/dtsrs", "op": "post", "time": "2026-12-23T11:35:53+00:00"}
+{"gun": "snipers/osv96", "op": "post", "time": "2026-12-23T11:35:59+00:00"}
+{"gun": "snipers/wa2000", "op": "post", "time": "2026-12-23T11:36:04+00:00"}
+{"gun": "snipers/hecate2", "op": "post", "time": "2026-12-23T11:36:11+00:00"}

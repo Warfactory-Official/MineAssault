@@ -389,6 +389,89 @@ def op_irons(gun: Gun, rear=None, front=None, centre: bool = True):
             f'{passes} passes')
 
 
+def op_post(gun: Gun, mrad: float = 2.6, share: float = 0.55, reach: float = 3.0, down: float = 12.0):
+    """Front post widened across the line to `mrad` from the eye (<= `share` of the rear opening), RIGID grafts too: each
+    vertex level under the tip x max(1, target / its width); tip height, centre, wider levels kept. `reach` / `down` mm =
+    post extent looked at beside / under the tip."""
+    rs, fs = gun.slot('sight_rear'), gun.slot('sight_front')
+    rear, front = gun.at(rs) / gun.mm, gun.at(fs) / gun.mm
+    up = gun.to_root(rs)[:3, 1]
+    up = up / np.linalg.norm(up)
+    cheek = next((gun.at(i) / gun.mm for i, n in enumerate(gun.body.doc['nodes']) if gun.body.role(n) == 'cheek'), None)
+    f, u, r = irons.basis(front - rear, up)
+    at = irons.eye(rear, front, up, cheek)
+    mesh = drawn_mesh(gun)
+    view = irons.View(mesh, at, f, u, r, irons.near_cut(mesh, at, f, gun.body.metres), gun.body.metres, front, front)
+    if irons.rear_sight(view, (gun.body.doc['nodes'][rs].get('extras') or {}).get(irons.REAR_KEY))['status'] == 'none':
+        view.rear_depth = float((rear - at) @ f)
+    post = irons.front_post(view)
+    if post is None:
+        raise ValueError(f'{gun.id}: no front post found')
+    xs = post['x'] + np.linspace(-0.05, 0.05, 2001)
+    rear_hit = np.flatnonzero(view.is_rear(xs, np.full(len(xs), post['z'] - 1.5e-3)))
+    left, right = rear_hit[rear_hit < 1000], rear_hit[rear_hit > 1000]
+    gap = xs[right[0]] - xs[left[-1]] if len(left) and len(right) and 1000 not in rear_hit else np.inf
+    half = min(mrad / 1000, share * gap) * post['depth'] * gun.mm / 2
+    if post['width'] * post['depth'] * gun.mm / 2 >= half:
+        raise ValueError(f'{gun.id}: post already {post["width"] * 1000:.2f} mrad')
+    tip = at + (f + post['x'] * r + post['z'] * u) * post['depth']
+    axes = np.array([r, u, f])
+    sc, doc = gun.body.scene, gun.body.doc
+    near = []  # (node, position accessor, points mm in the tip frame, triangles in reach)
+    for slot in sc.subtree(gun.body.root):
+        if 'mesh' not in sc.nodes[slot]:
+            continue
+        for prim in doc['meshes'][sc.nodes[slot]['mesh']]['primitives']:
+            p = (sc.positions(slot, prim) - tip) @ axes.T * gun.mm
+            t = sc.triangles(prim).reshape(-1, 3)
+            inside = (np.abs(p[:, 0]) < reach) & (p[:, 1] < 0.6) & (p[:, 1] > -down) & (np.abs(p[:, 2]) < 10)
+            t = t[inside[t].any(1)]
+            if len(t):
+                near.append((slot, prim['attributes']['POSITION'], p, t, inside))
+    key = lambda q: tuple(np.round(q, 2) + 0.0)  # noqa: E731
+    links: dict[tuple, set] = {}
+    for _, _, p, t, inside in near:
+        for tri in t:
+            keys = [key(p[i]) for i in tri if inside[i]]
+            for k in keys:
+                links.setdefault(k, set()).update(keys)
+    todo = [k for k in links if abs(k[0]) <= half and k[1] > -0.3 and abs(k[2]) < 2.5]
+    found = set(todo)
+    while todo:
+        fresh = links[todo.pop()] - found
+        found |= fresh
+        todo += fresh
+    levels = sorted({k[1] for k in found}, reverse=True)
+    factor, start = {}, 0
+    for i in range(1, len(levels) + 1):
+        if i == len(levels) or levels[i - 1] - levels[i] > 0.25:
+            band = set(levels[start:i])
+            width = max(abs(k[0]) for k in found if k[1] in band)
+            factor.update({y: max(1.0, half / width) if width > 1e-3 else 1.0 for y in band})
+            start = i
+    if factor.get(levels[0], 1.0) == 1.0:
+        raise ValueError(f'{gun.id}: tip vertices not found')
+    moved = set()
+    for slot, index, p, t, inside in near:
+        users = [n for n in range(len(doc['nodes'])) if 'mesh' in doc['nodes'][n] and any(
+            q['attributes']['POSITION'] == index for q in doc['meshes'][doc['nodes'][n]['mesh']]['primitives'])]
+        values, offset = _accessor(gun, index)
+        inverse = np.linalg.inv(gun.to_root(slot)[:3, :3])
+        for i in np.unique(t):
+            k = key(p[i])
+            if not inside[i] or k not in found or factor[k[1]] == 1.0 or (index, i) in moved:
+                continue
+            if len(users) != 1:
+                raise ValueError(f'{gun.id}: post mesh shared by nodes {users}')
+            values[i] += inverse @ (r * p[i, 0] * (factor[k[1]] - 1) / gun.mm)
+            moved.add((index, i))
+        gun.body.binary[offset:offset + values.size * 4] = values.astype('<f4').tobytes()
+        doc['accessors'][index].update(min=values.min(0).tolist(), max=values.max(0).tolist())
+    gun.body.rescan()
+    return (f'post {post["width"] * 1000:.2f} -> {2 * half / post["depth"] / gun.mm * 1000:.2f} mrad '
+            f'({2 * half:.2f} mm), {len(moved)} vertices')
+
+
 def drawn_mesh(gun: Gun) -> irons.Mesh:
     """Root-frame triangles minus def `hide` subtrees (as the game and irons.check_model draw it)."""
     sc, doc = gun.body.scene, gun.body.doc
@@ -2407,7 +2490,7 @@ def op_mag_rounds(gun: Gun, mag: str, calibre: dict, colours: list, rounds: list
     return f'{mag}: {len(rounds)} rounds x {len(tris)} tris'
 
 
-OPS = {'frame': op_frame, 'part': op_part, 'selector': op_selector, 'irons': op_irons,
+OPS = {'frame': op_frame, 'part': op_part, 'selector': op_selector, 'irons': op_irons, 'post': op_post,
        'grip-trigger': op_grip_trigger, 'def': op_def, 'leaf': op_leaf, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'belt-mouth': op_belt_mouth, 'box-lid': op_box_lid, 'reparent': op_reparent, 'prune': op_prune, 'unlink': op_unlink, 'dedupe': op_dedupe, 'trs': op_trs,
        'held-round': op_held_round, 'rescale': op_rescale, 'round-ring': op_round_ring, 'copy': op_copy, 'gate': op_gate, 'pump-stop': op_pump_stop, 'chamber': op_chamber,
        'chamber-seat': op_chamber_seat, 'port': op_port, 'bolt-body': op_bolt_body, 'round-frames': op_round_frames,

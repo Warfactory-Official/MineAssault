@@ -566,3 +566,14 @@
 {"gun": "assault/ak_202", "op": "irons", "rear": [-9.4, 101.668, -40.379], "front": [-9.4, 98.08, -322.18], "time": "2026-12-23T08:41:54+00:00"}
 {"gun": "assault/ak_203", "op": "irons", "rear": [-9.76, 102.536, -1.403], "front": [-9.77, 98.66, -382.49], "time": "2026-12-23T08:42:02+00:00"}
 {"gun": "assault/ak_205", "op": "irons", "rear": [-9.295, 101.725, -40.5], "front": [-9.3, 98.14, -322.2], "time": "2026-12-23T08:42:13+00:00"}
+{"gun": "assault/ak_200", "op": "post", "time": "2026-12-23T11:33:53+00:00"}
+{"gun": "assault/ak_201", "op": "post", "time": "2026-12-23T11:34:06+00:00"}
+{"gun": "assault/ak_203", "op": "post", "time": "2026-12-23T11:34:17+00:00"}
+{"gun": "assault/ak_101", "op": "post", "time": "2026-12-23T11:35:01+00:00"}
+{"gun": "assault/aek_972", "op": "post", "time": "2026-12-23T11:35:13+00:00"}
+{"gun": "assault/aai_acr", "op": "post", "time": "2026-12-23T11:35:49+00:00"}
+{"gun": "assault/hk433", "op": "post", "time": "2026-12-23T11:35:56+00:00"}
+{"gun": "assault/ak_109", "op": "post", "time": "2026-12-23T11:36:01+00:00"}
+{"gun": "assault/grot", "op": "post", "time": "2026-12-23T11:36:07+00:00"}
+{"gun": "assault/g95", "op": "post", "time": "2026-12-23T11:36:21+00:00"}
+{"gun": "assault/mcx_spear", "op": "post", "time": "2026-12-23T11:36:32+00:00"}
