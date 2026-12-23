@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_ugl:pump_tactical",
+  "action": "draw",
+  "model": "ma_motions_ugl:models/motions/pump_tactical/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.987,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.407
+  ]
+}

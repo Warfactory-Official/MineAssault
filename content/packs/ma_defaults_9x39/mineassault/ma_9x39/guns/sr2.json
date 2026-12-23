@@ -114,18 +114,10 @@
       "range": 8.0,
       "delay": 0.5
     },
-    "draw.0": {
-      "event": "ma_motions_ak:ak47/ak47_draw",
-      "range": 16
-    },
     "modeSwitch": {
       "event": "ma_motions_ak:fire_select",
       "range": 16,
       "delay": 0.27
-    },
-    "draw.1": {
-      "event": "ma_motions_ak:fire_select",
-      "range": 16
     },
     "magCheck.0": {
       "event": "ma_motions_ak:ak47/ak47_inspect_raise_grab",
@@ -145,15 +137,6 @@
     },
     "magCheck.4": {
       "event": "ma_motions_ak:ak47/ak47_inspect_magin",
-      "range": 16
-    },
-    "takedown.0": {
-      "event": "ma_motions_ak:fire_select",
-      "range": 16,
-      "delay": 0.252
-    },
-    "takedown.1": {
-      "event": "ma_motions_ak:ak47/ak47_put_away",
       "range": 16
     },
     "reloadTactical.0.0": {
@@ -397,6 +380,43 @@
     "unjam.4": {
       "event": "ma_motions_ak:ak47/ak47_reload_empty_mvt",
       "range": 16
+    },
+    "draw.0": {
+      "event": "ma_motions_ak:ak47/ak47_draw",
+      "range": 16
+    },
+    "draw.1.0": {
+      "event": "ma_motions_stock:stock/swing_release",
+      "range": 16
+    },
+    "draw.1.1": {
+      "event": "ma_motions_stock:stock/swing_lock",
+      "range": 16,
+      "delay": 0.21
+    },
+    "draw.2": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16,
+      "delay": 0.325
+    },
+    "takedown.1": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16,
+      "delay": 0.135
+    },
+    "takedown.2.0": {
+      "event": "ma_motions_stock:stock/swing_release",
+      "range": 16
+    },
+    "takedown.2.1": {
+      "event": "ma_motions_stock:stock/swing_lock",
+      "range": 16,
+      "delay": 0.17
+    },
+    "takedown.3": {
+      "event": "ma_motions_ak:ak47/ak47_put_away",
+      "range": 16,
+      "delay": 0.02
     }
   },
   "barrel": {
@@ -414,5 +434,46 @@
   "commit": {
     "reloadTactical": 1.08,
     "reloadEmpty": 1.08
+  },
+  "animations": {
+    "draw": [
+      {
+        "clip": "@motion/ma_motions_stock:stock_lever_tactical/draw",
+        "start": 0.0,
+        "end": 0.4
+      },
+      {
+        "clip": "@motion/ma_motions_stock:stock_lever_tactical/draw",
+        "start": 0.4,
+        "end": 0.74
+      },
+      {
+        "clip": "@motion/ma_motions_stock:stock_lever_tactical/draw",
+        "start": 0.74,
+        "end": 1.6
+      }
+    ],
+    "takedown": [
+      {
+        "clip": "@motion/ma_motions_stock:stock_lever_tactical/takedown",
+        "start": 0.0,
+        "end": 0.15
+      },
+      {
+        "clip": "@motion/ma_motions_stock:stock_lever_tactical/takedown",
+        "start": 0.15,
+        "end": 0.74
+      },
+      {
+        "clip": "@motion/ma_motions_stock:stock_lever_tactical/takedown",
+        "start": 0.74,
+        "end": 1.04
+      },
+      {
+        "clip": "@motion/ma_motions_stock:stock_lever_tactical/takedown",
+        "start": 1.04,
+        "end": 1.5
+      }
+    ]
   }
 }

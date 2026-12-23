@@ -63,6 +63,7 @@ ROLE_HINTS = {
     'bolt': 'moving bolt (operation bolt)',
     'bolt_grab': 'hand on the bolt (operation bolt_manipulation)',
     'cover_grab': 'hand on the feed cover',
+    'stock_grab': 'hand on the folding stock, under its extras.mineassaultStow node',
     'chamber_grab': 'hand hold on the chamber part (MGL front frame): rides its swing',
     'slide': 'moving slide (operation slide)',
     'trigger': 'trigger (operation trigger)',

@@ -13,7 +13,8 @@
       "ma_sounds_stalker",
       "ma_motions_smg",
       "ma_motions_pistol",
-      "ma_recoil"
+      "ma_recoil",
+      "ma_motions_stock"
     ]
   }
 }

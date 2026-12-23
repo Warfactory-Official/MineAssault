@@ -117,7 +117,7 @@ def main():
     hud.add_argument('--dump', type=Path, help='full tools/blender/stalker_hud_dump.py output: trimmed into the spec '
                      '`stalker.frames` first')
     a3 = commands.add_parser('a3-hud', help='Arma 3 first-person clips (spec a3_launchers, tools/a3_dump) -> motion source '
-                             'glTF + motion assets of the spec families (rpg, gl, ugl)')
+                             'glTF + motion assets of the spec families (rpg, gl)')
     a3.add_argument('spec', type=spec_arg)
     a3.add_argument('families', nargs='*', help='spec families (default: all)')
     a3.add_argument('--source-only', action='store_true', help='write the source glTF + def, skip motion extraction')
@@ -131,9 +131,6 @@ def main():
                                  '(spec stalker_sprint)')
     sprint.add_argument('step', choices=['resolve', 'dump', 'build'])
     sprint.add_argument('weapons', nargs='*', help='dump: weapons (default all)')
-    ugl = commands.add_parser('ugl-rig', help='underbarrel launcher models (spec `targets`) <- the family\'s `under:` '
-                              'contacts, in place')
-    ugl.add_argument('spec', type=spec_arg)
 
     check = commands.add_parser('motion-check', help='layered source / extraction / target / end-to-end report')
     check.add_argument('spec', type=spec_arg)
@@ -340,10 +337,6 @@ def main():
         else:
             for path in stalker_sprint.build():
                 print(path)
-    elif args.command == 'ugl-rig':
-        from malib import ugl_rig
-        for path in ugl_rig.rig(args.spec):
-            print(path)
     elif args.command == 'ca-prepare':
         from malib import ca_prepare
         print('\n'.join(ca_prepare.command(args.kits)))

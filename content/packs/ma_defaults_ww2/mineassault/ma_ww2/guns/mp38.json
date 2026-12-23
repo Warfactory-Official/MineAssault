@@ -112,10 +112,6 @@
       "range": 8.0,
       "delay": 0.5
     },
-    "draw.0": {
-      "event": "ma_motions_mp40:victor45/victor_draw",
-      "range": 16
-    },
     "reloadTactical.0": {
       "event": "ma_motions_mp40:victor45/victor_reload_raise",
       "range": 16
@@ -331,6 +327,28 @@
       "event": "ma_synth:foley/victor45_victor_inspect_boltpull_home",
       "range": 16,
       "delay": 0.057
+    },
+    "draw.0": {
+      "event": "ma_motions_mp40:victor45/victor_draw",
+      "range": 16
+    },
+    "draw.1.0": {
+      "event": "ma_motions_stock:stock/swing_release",
+      "range": 16
+    },
+    "draw.1.1": {
+      "event": "ma_motions_stock:stock/swing_lock",
+      "range": 16,
+      "delay": 0.21
+    },
+    "takedown.2.0": {
+      "event": "ma_motions_stock:stock/swing_release",
+      "range": 16
+    },
+    "takedown.2.1": {
+      "event": "ma_motions_stock:stock/swing_lock",
+      "range": 16,
+      "delay": 0.17
     }
   },
   "barrel": {
@@ -344,5 +362,46 @@
     "wear": {
       "spread": 0.224
     }
+  },
+  "animations": {
+    "draw": [
+      {
+        "clip": "@motion/ma_motions_stock:stock_plain_tactical/draw",
+        "start": 0.0,
+        "end": 0.4
+      },
+      {
+        "clip": "@motion/ma_motions_stock:stock_plain_tactical/draw",
+        "start": 0.4,
+        "end": 0.74
+      },
+      {
+        "clip": "@motion/ma_motions_stock:stock_plain_tactical/draw",
+        "start": 0.74,
+        "end": 1.36
+      }
+    ],
+    "takedown": [
+      {
+        "clip": "@motion/ma_motions_stock:stock_plain_tactical/takedown",
+        "start": 0.0,
+        "end": 0.15
+      },
+      {
+        "clip": "@motion/ma_motions_stock:stock_plain_tactical/takedown",
+        "start": 0.15,
+        "end": 0.4
+      },
+      {
+        "clip": "@motion/ma_motions_stock:stock_plain_tactical/takedown",
+        "start": 0.4,
+        "end": 0.7
+      },
+      {
+        "clip": "@motion/ma_motions_stock:stock_plain_tactical/takedown",
+        "start": 0.7,
+        "end": 1.16
+      }
+    ]
   }
 }

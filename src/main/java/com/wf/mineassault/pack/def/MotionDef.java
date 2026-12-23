@@ -14,11 +14,13 @@ import java.util.Set;
 public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
                         String clip, float start, float end, float speed, List<Float> cuts, @Nullable Float commit,
                         float tail, boolean reverse, @Nullable Held beltHeld, @Nullable Held lever,
-                        boolean framed) {
+                        @Nullable Held stock, boolean framed) {
     /** Actions with a {@code lever} window: {@code draw} safe -> mode, {@code takedown} mode -> safe. */
     public static final Set<GunAction> LEVER = Set.of(GunAction.DRAW, GunAction.TAKEDOWN, GunAction.MODE_SWITCH);
+    /** Actions with a {@code stock} window: {@code draw} unfolds, {@code takedown} folds. */
+    public static final Set<GunAction> STOCK = Set.of(GunAction.DRAW, GunAction.TAKEDOWN);
 
-    /** Clip s. {@code beltHeld}: belt lead rides the off hand, grabbed -> in the tray; {@code lever}: selector turns. */
+    /** Clip s. {@code beltHeld}: belt lead rides the off hand, grabbed -> in the tray; {@code lever}: selector turns; {@code stock}: stock moves. */
     public record Held(float from, float to) {
     }
 
@@ -52,6 +54,11 @@ public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction 
             throw new IllegalArgumentException("motion lever needs a " + LEVER.stream().map(GunAction::key).sorted()
                     .toList() + " action, no reverse and start <= from < to <= end");
         }
+        if (stock != null && !(STOCK.contains(action) && !reverse && start <= stock.from() && stock.from() < stock.to()
+                && stock.to() <= end)) {
+            throw new IllegalArgumentException("motion stock needs a " + STOCK.stream().map(GunAction::key).sorted()
+                    .toList() + " action, no reverse and start <= from < to <= end");
+        }
         // mode index runs both ways through one window
         if (lever != null && action == GunAction.MODE_SWITCH
                 && Math.abs(lever.from() - start - (end - lever.to())) > 1e-3F) {
@@ -62,7 +69,15 @@ public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction 
     public MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
                      String clip, float start, float end, float speed, List<Float> cuts, @Nullable Float commit,
                      float tail, boolean reverse) {
-        this(id, family, action, model, clip, start, end, speed, cuts, commit, tail, reverse, null, null, false);
+        this(id, family, action, model, clip, start, end, speed, cuts, commit, tail, reverse, null, null, null, false);
+    }
+
+    /** Folded share of the stock at clip s {@code time}: 0 open, 1 folded; no {@code stock} window => 0. */
+    public float folded(float time) {
+        if (stock == null) return 0;
+        float u = Math.clamp((time - stock.from()) / (stock.to() - stock.from()), 0, 1);
+        u *= u * (3 - 2 * u);
+        return action == GunAction.DRAW ? 1 - u : u;
     }
 
     public MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,

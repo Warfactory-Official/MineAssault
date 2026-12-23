@@ -12,6 +12,8 @@ Keys `[t, value]` (+ `"linear"`: segment to the next key linear, else smoothstep
   at `"stop"`, a hold, or a clip end; weapon = damped spring chasing the keys (axes detuned => peaks apart), clip
   `impulses` [t, {turn deg/s, move m/s}] kick it.
 - `undriven` [part]: unkeyed in an action's clips => no channel (`idleEmpty` pose shows through).
+- `under` {model, def, socket}: underbarrel launcher on the gun's `socket` mount; its roles = points / part roles / contacts
+  `under:<role>`; `orient` takes a role name too.
 Spec `reuse` {action: donor def RL}: def copied under this family (donor glb kept).
 """
 from __future__ import annotations
@@ -119,6 +121,13 @@ def blend(a: np.ndarray, b: np.ndarray, f: float) -> np.ndarray:
     return out
 
 
+def rigid_metres(world: np.ndarray, metres: float) -> np.ndarray:
+    frame = world.copy()
+    frame[:3, :3] /= np.linalg.norm(frame[:3, :3], axis=0)
+    frame[:3, 3] *= metres
+    return frame
+
+
 class Keyed:
     def __init__(self, spec: dict):
         self.spec = spec
@@ -140,6 +149,22 @@ class Keyed:
                 frame[:3, :3] /= np.linalg.norm(frame[:3, :3], axis=0)
                 frame[:3, 3] *= self.metres
                 self.roles[role] = frame
+        if 'under' in k:
+            self.mount(gun, pose, k['under'])
+
+    def mount(self, gun: Gltf, pose: Pose, under: dict):
+        """Launcher roles at its mount on the reference gun -> `under:<role>`."""
+        model = Gltf(ROOT / under['model'])
+        scale = metres_per_unit(load_def(ROOT / under['def']))
+        rest = model.world()
+        extras = [n.get('extras') or {} for n in model.nodes]
+        socket = next(i for i, n in enumerate(gun.nodes) if (n.get('extras') or {}).get('mineassaultRole') == 'mount_socket'
+                      and n['extras'].get('mineassaultInterface') == under['socket'])
+        frame = rigid_metres(pose.world[socket], self.metres)
+        mount = rigid_metres(rest[next(i for i, e in enumerate(extras) if e.get('mineassaultRole') == 'mount')], scale)
+        for slot, e in enumerate(extras):
+            if 'mineassaultRole' in e:
+                self.roles['under:' + e['mineassaultRole']] = frame @ np.linalg.inv(mount) @ rigid_metres(rest[slot], scale)
 
     def paddle(self) -> np.ndarray:
         frame = np.eye(4)
@@ -155,6 +180,8 @@ class Keyed:
     def orient(self, name: str, side: str) -> np.ndarray:
         if name == 'grip':
             return quaternion_matrix(self.k['hold'][side])[:3, :3]
+        if name in self.roles:
+            return self.roles[name][:3, :3]
         o = self.k['orient'][name]
         y = np.asarray(o['forearm'], float)
         y /= np.linalg.norm(y)

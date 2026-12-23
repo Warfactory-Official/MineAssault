@@ -474,8 +474,7 @@
       "accepts": [
         "ma_attachments:m203",
         "ma_attachments:m203_classic",
-        "ma_attachments:m320",
-        "ma_attachments:masterkey"
+        "ma_attachments:m320"
       ]
     },
     "rail_top": {

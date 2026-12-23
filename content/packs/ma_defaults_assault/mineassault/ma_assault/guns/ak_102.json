@@ -445,6 +445,11 @@
           ]
         }
       }
+    },
+    "grip": {
+      "accepts": [
+        "ma_attachments:gp25"
+      ]
     }
   },
   "barrel": {

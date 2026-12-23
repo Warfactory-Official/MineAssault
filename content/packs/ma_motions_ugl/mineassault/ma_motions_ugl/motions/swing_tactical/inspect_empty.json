@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_ugl:swing_tactical",
+  "action": "inspectEmpty",
+  "model": "ma_motions_ugl:models/motions/swing_tactical/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 2.0,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.4,
+    0.64,
+    1.32,
+    1.52
+  ]
+}

@@ -622,6 +622,8 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
         definition['cuts'] = [round(t, 6) for t in source.segment['starts'][1:]]
     if action in spec.get('levers', {}):
         definition['lever'] = [round(out_time(source.segment, t) - first, 6) for t in spec['levers'][action]]
+    if action in spec.get('stocks', {}):
+        definition['stock'] = [round(out_time(source.segment, t) - first, 6) for t in spec['stocks'][action]]
     held = [round(out_time(source.segment, t) - first, 6) for t in spec['belts'][action]] if action in spec.get('belts', {}) \
         else belt_held(source)
     if held is not None:

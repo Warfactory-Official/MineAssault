@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_ugl:muzzle_tactical",
+  "action": "inspect",
+  "model": "ma_motions_ugl:models/motions/muzzle_tactical/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 2.1,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.5,
+    1.1
+  ]
+}

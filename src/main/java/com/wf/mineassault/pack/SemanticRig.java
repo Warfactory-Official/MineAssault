@@ -31,6 +31,7 @@ public final class SemanticRig {
     private final float magTurnRate;
     @Nullable private final Gate gate;
     @Nullable private final HeldRound heldRound;
+    private final List<Stow> stows;
 
     /**
      * {@code selector} node extras: lever turned {@code detents[mode]} deg about local {@code axis} (rest = mode 0's),
@@ -57,12 +58,24 @@ public final class SemanticRig {
      */
     public record HeldRound(Vector3fc base, Vector3fc nose, @Nullable Vector3fc chamber) { }
 
+    /**
+     * Any TRS node's {@code extras.mineassaultStow}: stock part, rest = open, folded = rest
+     * {@code * T(move) * R(axis, turn deg)} (local units / axes) over {@code [from, to]} of the folded share.
+     */
+    public record Stow(String node, Vector3fc move, float turn, Vector3fc axis, float from, float to) {
+        public float share(float folded) {
+            float u = Math.clamp((folded - from) / (to - from), 0, 1);
+            return u * u * (3 - 2 * u);
+        }
+    }
+
     private SemanticRig(Map<RigRole, RigNode> roles, Map<String, SemanticInterface> interfaces,
                         Map<RigRole, Float> travel, Map<RigRole, Float> stop, Map<RigRole, Float> turn,
                         @Nullable Vector3fc magBase, @Nullable Float wellDepth,
                         @Nullable Vector3fc wellHinge, @Nullable Selector selector, @Nullable Press press, @Nullable Press safety,
                         boolean triggerPull, boolean supportPull, float index, float unloadTurn, int barrels, float insertDepth, float magTurnRate,
-                        @Nullable Gate gate, @Nullable HeldRound heldRound) {
+                        @Nullable Gate gate, @Nullable HeldRound heldRound, List<Stow> stows) {
+        this.stows = List.copyOf(stows);
         EnumMap<RigRole, RigNode> roleCopy = new EnumMap<>(RigRole.class);
         roleCopy.putAll(roles);
         this.roles = Collections.unmodifiableMap(roleCopy);
@@ -161,6 +174,10 @@ public final class SemanticRig {
     @Nullable
     public Press press() {
         return press;
+    }
+
+    public List<Stow> stows() {
+        return stows;
     }
 
     /** {@link Selector} data; null => none (lever clip, if any). */
@@ -293,10 +310,12 @@ public final class SemanticRig {
         float magTurnRate = 0;
         Gate gate = null;
         HeldRound heldRound = null;
+        List<Stow> stows = new ArrayList<>(2);
         for (int slot = 0; slot < nodes.size(); slot++) {
             JsonElement e = nodes.get(slot);
             JsonObject node = e.getAsJsonObject();
             JsonObject extras = node.getAsJsonObject("extras");
+            if (extras != null && extras.has("mineassaultStow")) stows.add(stow(node, extras));
             if (extras == null || !extras.has("mineassaultRole")) {
                 continue;
             }
@@ -521,7 +540,24 @@ public final class SemanticRig {
             }
         }
         return new SemanticRig(roles, interfaces, travel, stop, turns, magBase, wellDepth, wellHinge, selector, press, safety, triggerPull, supportPull, index, unloadTurn, barrels, insertDepth, magTurnRate,
-                gate, heldRound);
+                gate, heldRound, stows);
+    }
+
+    private static Stow stow(JsonObject node, JsonObject extras) {
+        if (!node.has("name") || node.has("matrix")) {
+            throw new IllegalArgumentException("mineassaultStow needs a named TRS node");
+        }
+        String name = node.get("name").getAsString();
+        JsonObject o = extras.getAsJsonObject("mineassaultStow");
+        Vector3f move = o.has("move") ? vector(o.getAsJsonArray("move"), name) : new Vector3f();
+        float turn = o.has("turn") ? o.get("turn").getAsFloat() : 0;
+        Vector3f axis = o.has("axis") ? vector(o.getAsJsonArray("axis"), name).normalize() : new Vector3f(1, 0, 0);
+        JsonArray span = o.getAsJsonArray("span");
+        float from = span == null ? 0 : span.get(0).getAsFloat(), to = span == null ? 1 : span.get(1).getAsFloat();
+        if (move.lengthSquared() == 0 && turn == 0 || !(0 <= from && from < to && to <= 1)) {
+            throw new IllegalArgumentException("mineassaultStow needs move or turn and 0 <= span from < to <= 1 on " + name);
+        }
+        return new Stow(name, move, turn, axis, from, to);
     }
 
     private static Selector selector(JsonObject extras, String name) {

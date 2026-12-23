@@ -577,3 +577,26 @@
 {"gun": "assault/grot", "op": "post", "time": "2026-12-23T11:36:07+00:00"}
 {"gun": "assault/g95", "op": "post", "time": "2026-12-23T11:36:21+00:00"}
 {"gun": "assault/mcx_spear", "op": "post", "time": "2026-12-23T11:36:32+00:00"}
+{"gun": "assault/ak_12", "op": "frame", "role": "mount_socket:grip", "at": [-12.5, 50.8, 28.0], "time": "2026-12-23T14:08:59+00:00"}
+{"gun": "assault/ak_200", "op": "frame", "role": "mount_socket:grip", "at": [-9.7, 51.4, 24.0], "time": "2026-12-23T14:09:11+00:00"}
+{"gun": "assault/ak_201", "op": "frame", "role": "mount_socket:grip", "at": [-9.3, 51.9, 34.0], "time": "2026-12-23T14:09:25+00:00"}
+{"gun": "assault/ak_202", "op": "frame", "role": "mount_socket:grip", "at": [-9.4, 50.1, -24.0], "time": "2026-12-23T14:09:38+00:00"}
+{"gun": "assault/ak_203", "op": "frame", "role": "mount_socket:grip", "at": [-9.8, 51.0, 6.0], "time": "2026-12-23T14:09:48+00:00"}
+{"gun": "assault/ak_205", "op": "frame", "role": "mount_socket:grip", "at": [-9.3, 50.2, -28.0], "time": "2026-12-23T14:10:03+00:00"}
+{"gun": "assault/g36", "op": "frame", "role": "mount_socket:grip", "at": [-0.4, -3.5, 6.5], "time": "2026-12-23T14:10:14+00:00"}
+{"gun": "assault/ak_101", "op": "def", "path": "slots.grip", "value": {"accepts": ["ma_attachments:gp25"]}, "time": "2026-12-23T15:46:49+00:00"}
+{"gun": "assault/ak_101", "op": "frame", "role": "mount_socket:grip", "at": [-11.1, 47.3, -10.0], "time": "2026-12-23T15:46:49+00:00"}
+{"gun": "assault/ak_102", "op": "def", "path": "slots.grip", "value": {"accepts": ["ma_attachments:gp25"]}, "time": "2026-12-23T15:46:55+00:00"}
+{"gun": "assault/ak_102", "op": "frame", "role": "mount_socket:grip", "at": [-10.3, 45.9, -62.0], "time": "2026-12-23T15:46:55+00:00"}
+{"gun": "assault/ak_104", "op": "def", "path": "slots.grip", "value": {"accepts": ["ma_attachments:gp25"]}, "time": "2026-12-23T15:47:02+00:00"}
+{"gun": "assault/ak_104", "op": "frame", "role": "mount_socket:grip", "at": [-10.7, 45.8, -68.0], "time": "2026-12-23T15:47:02+00:00"}
+{"gun": "assault/ak_105", "op": "def", "path": "slots.grip", "value": {"accepts": ["ma_attachments:gp25"]}, "time": "2026-12-23T15:47:08+00:00"}
+{"gun": "assault/ak_105", "op": "frame", "role": "mount_socket:grip", "at": [-10.9, 45.6, -64.0], "time": "2026-12-23T15:47:08+00:00"}
+{"gun": "assault/ak_107", "op": "def", "path": "slots.grip", "value": {"accepts": ["ma_attachments:gp25"]}, "time": "2026-12-23T15:47:11+00:00"}
+{"gun": "assault/ak_107", "op": "frame", "role": "mount_socket:grip", "at": [-10.9, 42.4, -12.0], "time": "2026-12-23T15:47:11+00:00"}
+{"gun": "assault/ak_108", "op": "def", "path": "slots.grip", "value": {"accepts": ["ma_attachments:gp25"]}, "time": "2026-12-23T15:47:13+00:00"}
+{"gun": "assault/ak_108", "op": "frame", "role": "mount_socket:grip", "at": [-11.2, 42.8, -10.0], "time": "2026-12-23T15:47:13+00:00"}
+{"gun": "assault/ak_109", "op": "def", "path": "slots.grip", "value": {"accepts": ["ma_attachments:gp25"]}, "time": "2026-12-23T15:47:25+00:00"}
+{"gun": "assault/ak_109", "op": "frame", "role": "mount_socket:grip", "at": [-10.7, 46.0, -14.0], "time": "2026-12-23T15:47:25+00:00"}
+{"gun": "assault/aek_971", "op": "def", "path": "slots.grip", "value": {"accepts": ["ma_attachments:gp25"]}, "time": "2026-12-23T15:47:36+00:00"}
+{"gun": "assault/aek_971", "op": "frame", "role": "mount_socket:grip", "at": [-4.2, 56.2, -2.0], "time": "2026-12-23T15:47:36+00:00"}

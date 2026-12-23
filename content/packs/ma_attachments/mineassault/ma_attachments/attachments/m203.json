@@ -76,7 +76,6 @@
       "character": "ma_recoil:launcher"
     },
     "flash": "launcher",
-    "ejectDelay": 0.4,
     "ads": {
       "zeros": [
         50,
@@ -104,101 +103,78 @@
         "event": "ma_synth:casing_shotgun",
         "range": 16
       },
-      "loadEnd": {
-        "event": "ma_motions_ugl:fn2000.load_end",
-        "range": 16
-      },
-      "switchIn.0.0": {
-        "event": "ma_motions_ugl:fn2000.switch_in.a0",
-        "range": 16,
-        "delay": 0.09
-      },
-      "switchIn.0.1": {
-        "event": "ma_motions_ugl:fn2000.switch_in.a1",
-        "range": 16,
-        "delay": 0.68
-      },
-      "switchIn.0.2": {
-        "event": "ma_motions_ugl:fn2000.switch_in.a2",
-        "range": 16,
-        "delay": 1.24
-      },
-      "switchOut.0.0": {
-        "event": "ma_motions_ugl:fn2000.switch_out.a0",
-        "range": 16,
-        "delay": 0.14
-      },
-      "switchOut.0.1": {
-        "event": "ma_motions_ugl:fn2000.switch_out.a1",
-        "range": 16,
-        "delay": 1.26
-      },
       "loadStart.0.0": {
         "event": "ma_motions_ugl:fn2000.load_start.a0",
         "range": 16,
-        "delay": 0.11
+        "delay": 0.13
       },
       "loadStart.0.1": {
-        "event": "ma_motions_ugl:fn2000.load_start.a1",
-        "range": 16,
-        "delay": 0.57
-      },
-      "loadStart.0.2": {
-        "event": "ma_motions_ugl:fn2000.load_start.a2",
-        "range": 16,
-        "delay": 2.38
-      },
-      "inspect.0.0": {
-        "event": "ma_motions_ugl:fn2000.inspect.a0",
-        "range": 16,
-        "delay": 0.0
-      },
-      "inspect.0.1": {
-        "event": "ma_motions_ugl:fn2000.inspect.a1",
-        "range": 16,
-        "delay": 1.03
-      },
-      "inspectEmpty.0.0": {
-        "event": "ma_motions_ugl:fn2000.inspect.a0",
-        "range": 16,
-        "delay": 0.0
-      },
-      "inspectEmpty.0.1": {
-        "event": "ma_motions_ugl:fn2000.inspect.a1",
-        "range": 16,
-        "delay": 1.03
-      },
-      "unjam.0.0": {
-        "event": "ma_motions_ugl:fn2000.unjam.a0",
-        "range": 16,
-        "delay": 0.11
-      },
-      "unjam.0.1": {
         "event": "ma_motions_ugl:fn2000.unjam.a1",
         "range": 16,
-        "delay": 0.57
+        "delay": 0.31
+      },
+      "loadStart.0.2": {
+        "event": "ma_motions_ugl:fn2000.load_start.a1",
+        "range": 16,
+        "delay": 0.27
+      },
+      "loadStart.0.3": {
+        "event": "ma_motions_ugl:fn2000.unload.a3",
+        "range": 16,
+        "delay": 2.095
       },
       "unload.0.0": {
-        "event": "ma_motions_ugl:fn2000.unload.a0",
+        "event": "ma_motions_ugl:fn2000.load_start.a0",
         "range": 16,
-        "delay": 0.11
+        "delay": 0.13
       },
       "unload.0.1": {
-        "event": "ma_motions_ugl:fn2000.unload.a1",
+        "event": "ma_motions_ugl:fn2000.unjam.a1",
         "range": 16,
-        "delay": 0.57
+        "delay": 0.31
       },
       "unload.0.2": {
         "event": "ma_motions_ugl:fn2000.unload.a2",
         "range": 16,
-        "delay": 1.05
+        "delay": 0.68
       },
       "unload.0.3": {
         "event": "ma_motions_ugl:fn2000.unload.a3",
         "range": 16,
-        "delay": 2.42
+        "delay": 1.695
+      },
+      "inspect.0.0": {
+        "event": "ma_motions_ugl:fn2000.load_start.a0",
+        "range": 16,
+        "delay": 0.19
+      },
+      "inspect.0.1": {
+        "event": "ma_motions_ugl:fn2000.load_end",
+        "range": 16,
+        "delay": 1.19
+      },
+      "switchIn.0.0": {
+        "event": "ma_motions_ugl:fn2000.switch_in.a1",
+        "range": 16,
+        "delay": 0.315
+      },
+      "switchOut.0.0": {
+        "event": "ma_motions_ugl:fn2000.switch_out.a0",
+        "range": 16,
+        "delay": 0.18
+      },
+      "inspectEmpty.0.0": {
+        "event": "ma_motions_ugl:fn2000.load_start.a0",
+        "range": 16,
+        "delay": 0.19
+      },
+      "inspectEmpty.0.1": {
+        "event": "ma_motions_ugl:fn2000.load_end",
+        "range": 16,
+        "delay": 1.19
       }
     },
-    "animationFamily": "ma_motions_ugl:slide"
+    "animationFamily": "ma_motions_ugl:slide_tactical",
+    "ejectDelay": 0.5
   }
 }

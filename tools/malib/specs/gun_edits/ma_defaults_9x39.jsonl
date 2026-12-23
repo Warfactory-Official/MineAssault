@@ -63,3 +63,8 @@
 {"gun": "9x39/sr2", "op": "mag-rounds", "mag": "ma_9x39:mag/9x21_30_sr2", "calibre": {"bullet": 9.03, "case_length": 21, "case": 9.9, "neck": 9.6, "rim": 9.9, "overall": 32.7}, "colours": ["C2A14D", "7A6430", "B87333", "A8863A"], "texture": "ma_9x39:textures/round/9x21.png", "rounds": [[3.2, -4.35, 16.16, 1.0]], "time": "2026-12-22T16:59:37+00:00"}
 {"gun": "9x39/9a91", "op": "frame", "role": "grip_left", "rotation": [-0.02265, 0.69683, -0.4856, 0.52736], "time": "2026-12-22T17:06:59+00:00"}
 {"gun": "9x39/vsk_94", "op": "frame", "role": "grip_left", "rotation": [-0.01327, 0.71583, -0.50755, 0.47937], "time": "2026-12-22T17:07:01+00:00"}
+{"gun": "9x39/sr2", "op": "stow", "name": "stock arm", "nodes": "raw:^stock_05$", "hinge": [-1, 50, 48], "turn": -180, "span": [0.12, 1], "grab": [-1, 22, 135], "time": "2026-12-23T15:42:41+00:00"}
+{"gun": "9x39/sr2", "op": "stow", "name": "stock butt plate", "nodes": "raw:^stockbutt_06$", "hinge": [-1, 22, 293], "turn": 90, "on": "stock arm", "span": [0, 0.4], "time": "2026-12-23T15:42:41+00:00"}
+{"gun": "9x39/sr2m", "op": "stow", "name": "stock arm", "nodes": "raw:^ssr2 stock", "hinge": [-2, 50, 48], "turn": -180, "span": [0.12, 1], "grab": [-2, 22, 135], "time": "2026-12-23T15:42:50+00:00"}
+{"gun": "9x39/sr2m", "op": "stow", "name": "stock butt plate", "nodes": "raw:^sr2 buttstock", "hinge": [-2, 22, 295], "turn": 90, "on": "stock arm", "span": [0, 0.4], "time": "2026-12-23T15:42:50+00:00"}
+{"gun": "9x39/9a91", "op": "stow", "name": "stock arm", "nodes": "raw:^9a91_stock", "hinge": [-1, 50, 74], "turn": -190, "grab": [-1, 30, 160], "time": "2026-12-23T15:42:54+00:00"}

@@ -463,3 +463,29 @@
 {"gun": "ww2/boys", "op": "post", "time": "2026-12-23T11:35:54+00:00"}
 {"gun": "ww2/g43", "op": "post", "time": "2026-12-23T11:35:58+00:00"}
 {"gun": "ww2/svt_40", "op": "post", "time": "2026-12-23T11:35:59+00:00"}
+{"gun": "ww2/pps43", "op": "stow", "name": "stock arm", "nodes": ["raw:^pps stock", "raw:^Object_21$"], "hinge": [-7, 48, 164], "turn": -180, "span": [0.12, 1], "grab": [-7, 37, 255], "time": "2026-12-23T15:42:36+00:00"}
+{"gun": "ww2/pps43", "op": "stow", "name": "stock butt plate", "nodes": "raw:^Object_21$", "hinge": [-7, 36, 397], "turn": 90, "on": "stock arm", "span": [0, 0.4], "time": "2026-12-23T15:42:36+00:00"}
+{"gun": "ww2/m3", "op": "stow", "name": "stock arm", "nodes": "raw:Stock 1$", "hinge": [1, 60, 370], "move": [0, 0, -110], "grab": [1, 0, 370], "time": "2026-12-23T15:43:03+00:00"}
+{"gun": "ww2/m3", "op": "stow-open", "time": "2026-12-23T15:43:03+00:00"}
+{"gun": "ww2/m3", "op": "frame", "role": "butt", "at": [1, 27, 489], "time": "2026-12-23T15:43:03+00:00"}
+{"gun": "ww2/mp40", "op": "stow", "name": "stock arm", "nodes": "raw:Object_14$", "hinge": [12.8, 33, 369.2], "turn": 180, "span": [0.12, 1], "grab": [2.8000000000000007, 29, 254.2], "time": "2026-12-23T15:43:37+00:00"}
+{"gun": "ww2/mp40", "op": "stow-open", "time": "2026-12-23T15:43:37+00:00"}
+{"gun": "ww2/mp40", "op": "butt-plate", "name": "ma butt plate", "at": [12.8, 33, 674.4], "width": 46, "up": 32, "down": 84, "time": "2026-12-23T15:43:37+00:00"}
+{"gun": "ww2/mp40", "op": "stow", "name": "stock butt plate", "nodes": "raw:^ma butt plate", "hinge": [12.8, 33, 674.4], "turn": 90, "on": "stock arm", "span": [0, 0.35], "time": "2026-12-23T15:43:37+00:00"}
+{"gun": "ww2/mp40", "op": "frame", "role": "butt", "at": [12.8, 13, 678.4], "time": "2026-12-23T15:43:37+00:00"}
+{"gun": "ww2/mp38", "op": "stow", "name": "stock arm", "nodes": "raw:Object_18$", "hinge": [10, 28, 369.6], "turn": 180, "span": [0.12, 1], "grab": [0, 24, 254.60000000000002], "time": "2026-12-23T15:43:43+00:00"}
+{"gun": "ww2/mp38", "op": "stow-open", "time": "2026-12-23T15:43:43+00:00"}
+{"gun": "ww2/mp38", "op": "butt-plate", "name": "ma butt plate", "at": [10, 28, 675.2], "width": 46, "up": 32, "down": 84, "time": "2026-12-23T15:43:43+00:00"}
+{"gun": "ww2/mp38", "op": "stow", "name": "stock butt plate", "nodes": "raw:^ma butt plate", "hinge": [10, 28, 675.2], "turn": 90, "on": "stock arm", "span": [0, 0.35], "time": "2026-12-23T15:43:43+00:00"}
+{"gun": "ww2/mp38", "op": "frame", "role": "butt", "at": [10, 8, 679.2], "time": "2026-12-23T15:43:43+00:00"}
+{"gun": "ww2/mp40", "op": "frame", "role": "grip_left", "at": [-8, -3, 100], "time": "2026-12-23T15:54:51+00:00"}
+{"gun": "ww2/mp38", "op": "frame", "role": "grip_left", "at": [-11, -3, 100], "time": "2026-12-23T15:54:58+00:00"}
+{"gun": "ww2/m3", "op": "frame", "role": "grip_left", "at": [1, -18, 40], "time": "2026-12-23T15:55:00+00:00"}
+{"gun": "ww2/mp40", "op": "frame", "role": "grip_left", "at": [-8, -6, 55], "time": "2026-12-23T15:55:25+00:00"}
+{"gun": "ww2/mp40", "op": "frame", "role": "cheek", "at": [13, 134, 490], "time": "2026-12-23T15:55:25+00:00"}
+{"gun": "ww2/m3", "op": "frame", "role": "grip_left", "at": [1, -4, -5], "time": "2026-12-23T15:55:33+00:00"}
+{"gun": "ww2/m3", "op": "frame", "role": "cheek", "at": [1, 89, 375], "time": "2026-12-23T15:55:33+00:00"}
+{"gun": "ww2/mp38", "op": "frame", "role": "grip_left", "at": [-11, -3, 55], "time": "2026-12-23T15:57:25+00:00"}
+{"gun": "ww2/mp38", "op": "frame", "role": "sight_rear", "at": [9.6, 116.3, 141.5], "time": "2026-12-23T15:57:25+00:00"}
+{"gun": "ww2/mp38", "op": "frame", "role": "cheek", "at": [9.6, 116.3, 490], "time": "2026-12-23T15:57:25+00:00"}
+{"gun": "ww2/mp38", "op": "frame", "role": "elbow_left", "by": [0, 0, 291], "time": "2026-12-23T15:58:11+00:00"}

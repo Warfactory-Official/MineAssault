@@ -506,6 +506,7 @@ public final class GunRig extends GunPoser {
 
     @Nullable
     private Matrix4f[] unmirrored;
+    boolean mirrored;
     /** {@link ShoulderSwap#parts}. */
     private final int[] heldParts;
 
@@ -513,7 +514,18 @@ public final class GunRig extends GunPoser {
     void mirroredWristOnParts(int side, Vector3f wrist, Vector3fc rightWrist, Matrix4fc right, Matrix4fc drawn,
                               float dt) {
         ShoulderSwap.onParts(wrist, rightWrist, playerArmExplicitWeight[side], right, drawn, unmirrored, palette,
-                heldParts, carry[side], dt);
+                heldParts, underParts, carry[side], dt);
+    }
+
+    final ShoulderSwap.UnderParts underParts = new ShoulderSwap.UnderParts();
+    private final Matrix4f moveBefore = new Matrix4f(), moveAfter = new Matrix4f(), underAt = new Matrix4f();
+
+    /** {@link #mirrorMotion} mirrored this frame: {@code rig}'s round + {@link #underParts}; {@code drawn} = its frame. */
+    void mirrorUnder(UnderbarrelRig rig, Matrix4fc drawn, float unit) {
+        weaponMove(palette, moveAfter).invertAffine(underAt).mul(drawn);
+        weaponMove(unmirrored, moveBefore).mul(underAt);
+        moveAfter.mul(underAt);
+        rig.mirror(underAt, bore().x(), moveBefore, moveAfter, underParts, unit);
     }
 
     private final ShoulderSwap.Carry[] carry = {new ShoulderSwap.Carry(), new ShoulderSwap.Carry()};
@@ -524,6 +536,8 @@ public final class GunRig extends GunPoser {
      */
     void mirrorMotion(boolean on, boolean handsOnDrawn, GunAnimator.Sample sample) {
         handPalette = palette;
+        underParts.count = 0;
+        mirrored = on;
         if (!on) {
             if (!handsOnDrawn) {
                 carry[0].reset();

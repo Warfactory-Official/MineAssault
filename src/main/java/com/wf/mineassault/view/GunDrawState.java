@@ -344,6 +344,9 @@ final class GunDrawState {
         }
         underPath = path;
         underPalette = underRig.pose(motions ? host : own.sample(now, 0, ownScratch), aperture, rig, s.under());
+        if (rig.mirrored && MountRender.underFrame(def, s, rig.palette, UNDER_FRAME) != null) {
+            rig.mirrorUnder(underRig, UNDER_FRAME, a.metresPerUnit(rig.def.metresPerUnit()));
+        }
         if (underRig.heldRound(underHeld)) {
             underRound = underRound(def, s, underAction, chamberFallback, feed);
             underUnit = a.metresPerUnit(rig.def.metresPerUnit());

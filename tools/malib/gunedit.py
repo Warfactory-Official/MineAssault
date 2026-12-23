@@ -965,6 +965,86 @@ def op_move(gun: Gun, nodes, by):
     return f'{len(slots)} nodes {[gun.body.names[s] for s in slots]} moved {by} mm'
 
 
+def stow_nodes(gun: Gun) -> list[int]:
+    return [i for i, n in enumerate(gun.body.doc['nodes']) if 'mineassaultStow' in (n.get('extras') or {})]
+
+
+def op_stow(gun: Gun, name: str, nodes, hinge, turn: float = 0, axis='x', move=None, on: str | None = None, span=None,
+            grab=None):
+    """Folding stock part `name` (PACK_FORMAT stow): `nodes` wrapped at `hinge` mm; folded = `turn` deg about root
+    `axis` + `move` mm off the modelled pose, over `span` of the fold; `on`: child of that stow part. `grab` mm: hand contact."""
+    from malib.gltf import decompose
+    body = gun.body
+    slots = body.find(nodes)
+    if not slots:
+        raise ValueError(f'{gun.id}: {nodes} matched nothing')
+    slot = gun.wrap(slots, name, 'stock_grab', hinge)
+    node = body.doc['nodes'][slot]
+    vector = {'x': [1, 0, 0], 'y': [0, 1, 0], 'z': [0, 0, 1]}[axis] if isinstance(axis, str) else list(axis)
+    stow = {}
+    if turn:
+        stow.update(turn=turn, axis=vector)
+    if move:
+        stow['move'] = [round(float(v) / gun.mm, 6) for v in move]
+    if span:
+        stow['span'] = span
+    node['extras'] = {'mineassaultStow': stow}
+    adopted = []
+    if grab is not None:
+        body.frame('ma_stock_grab', 'stock_grab', np.asarray(grab, float) / gun.mm)
+        body.rescan()
+        adopted.append((len(body.doc['nodes']) - 1, slot))
+    if on:
+        adopted.append((slot, next(i for i in stow_nodes(gun) if body.doc['nodes'][i]['name'] == on)))
+    for child, to in adopted:
+        t, r, k = decompose(np.linalg.inv(gun.to_root(to)) @ gun.to_root(child))
+        body.doc['nodes'][gun.parent(child)]['children'].remove(child)
+        body.doc['nodes'][to].setdefault('children', []).append(child)
+        body.doc['nodes'][child].update(translation=t.tolist(), rotation=r.tolist(), scale=k.tolist())
+        body.rescan()
+    return f'stow {name} over {[body.names[i] for i in slots]} at {hinge}: {json.dumps(stow)}'
+
+
+def op_butt_plate(gun: Gun, name: str, at, width: float, up: float, down: float, rgb=(46, 48, 52), thick: float = 4.0):
+    """Generated concave steel butt plate mesh `name` at `at` mm (its pin; faces root +Z), `up` / `down` mm of it."""
+    at, faces = np.asarray(at, float), []
+    ys = np.linspace(-down, up, 7)
+    mid, half = (up - down) / 2, (up + down) / 2
+    bow = lambda y: 7.0 * ((y - mid) / half) ** 2
+    ring = [[at + [x, y, bow(y) + z] for x, z in ((-width / 2, 0), (width / 2, 0), (width / 2, thick),
+                                                  (-width / 2, thick))] for y in ys]
+    normals = ([0, 0, -1], [1, 0, 0], [0, 0, 1], [-1, 0, 0])
+    for low, high in zip(ring, ring[1:]):
+        for k, n in enumerate(normals):
+            face(faces, [low[k], low[(k + 1) % 4], high[(k + 1) % 4], high[k]], np.asarray(n, float))
+    face(faces, ring[0], np.array([0.0, -1, 0]))
+    face(faces, ring[-1], np.array([0.0, 1, 0]))
+    mesh_node(gun, name, gun.body.root, [(flat_material(gun, 'ma butt steel', rgb, 0.7, 0.5), faces)])
+    return f'butt plate {name} at {at.tolist()}, {width} x {up + down} mm'
+
+
+def stow_pose(gun: Gun, share: float):
+    """Stow parts moved `share` of their fold off the current local pose (-1 undoes one)."""
+    from malib.gltf import compose, decompose
+    for slot in stow_nodes(gun):
+        node = gun.body.doc['nodes'][slot]
+        stow = node['extras']['mineassaultStow']
+        a = np.radians(stow.get('turn', 0) * abs(share)) / 2
+        by = compose(np.asarray(stow.get('move', [0, 0, 0]), float) * abs(share),
+                     np.r_[np.asarray(stow.get('axis', [1, 0, 0]), float) * np.sin(a), np.cos(a)], np.ones(3))
+        rest = compose(*(np.asarray(node.get(k, d), float) for k, d in
+                         (('translation', [0, 0, 0]), ('rotation', [0, 0, 0, 1]), ('scale', [1, 1, 1]))))
+        t, r, k = decompose(rest @ (by if share >= 0 else np.linalg.inv(by)))
+        node.update(translation=t.tolist(), rotation=r.tolist(), scale=k.tolist())
+    gun.body.rescan()
+
+
+def op_stow_open(gun: Gun):
+    """Model shipped folded: rest -> open."""
+    stow_pose(gun, -1)
+    return f'{len(stow_nodes(gun))} stow parts opened'
+
+
 RIGID = ('mbus3', 'kac_micro')  # grafted stock irons: placed, never deformed
 
 
@@ -2495,7 +2575,8 @@ OPS = {'frame': op_frame, 'part': op_part, 'selector': op_selector, 'irons': op_
        'held-round': op_held_round, 'rescale': op_rescale, 'round-ring': op_round_ring, 'copy': op_copy, 'gate': op_gate, 'pump-stop': op_pump_stop, 'chamber': op_chamber,
        'chamber-seat': op_chamber_seat, 'port': op_port, 'bolt-body': op_bolt_body, 'round-frames': op_round_frames,
        'squeeze': op_squeeze, 'swell': op_swell, 'backing': op_backing, 'flip': op_flip,
-       'mag-rounds': op_mag_rounds}
+       'mag-rounds': op_mag_rounds, 'stow': op_stow, 'stow-open': op_stow_open,
+       'butt-plate': op_butt_plate}
 
 
 def apply(gun_id: str, ops: list[dict], write: bool, force: bool = False, journal: bool = True) -> list[str]:

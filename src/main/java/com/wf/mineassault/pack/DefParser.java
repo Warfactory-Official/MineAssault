@@ -1211,6 +1211,15 @@ final class DefParser {
         return new ParsedGun(def, coop, maintenance);
     }
 
+    @Nullable
+    private static MotionDef.Held window(JsonObjectReader o, String key, Sink s) {
+        if (!o.has(key)) return null;
+        List<Float> span = o.list(key, (ce, cp, cs) -> (float) JsonIn.num(ce, cp, cs, Range.NONNEG, 0), false, true);
+        if (span.size() == 2) return new MotionDef.Held(span.get(0), span.get(1));
+        s.add(key, "[from, to]");
+        return null;
+    }
+
     static MotionDef motion(ResourceLocation id, JsonElement e, Sink s) {
         JsonObjectReader definitionObject = JsonObjectReader.of(e, "", s);
         ResourceLocation family = definitionObject.reqRl("family");
@@ -1226,16 +1235,7 @@ final class DefParser {
         float tail = definitionObject.num("tail", 0, Range.NONNEG);
         boolean reverse = definitionObject.bool("reverse", false);
         boolean framed = definitionObject.bool("framed", false);
-        MotionDef.Held held = null, lever = null;
-        if (definitionObject.has("lever")) {
-            List<Float> span = definitionObject.list("lever", (ce, cp, cs) -> (float) JsonIn.num(ce, cp, cs, Range.NONNEG, 0),
-                    false, true);
-            if (span.size() == 2) {
-                lever = new MotionDef.Held(span.get(0), span.get(1));
-            } else {
-                s.add("lever", "[from, to]");
-            }
-        }
+        MotionDef.Held held = null, lever = window(definitionObject, "lever", s), stock = window(definitionObject, "stock", s);
         if (definitionObject.has("belt")) {
             JsonObjectReader belt = definitionObject.obj("belt");
             List<Float> span = belt.list("held", (ce, cp, cs) -> (float) JsonIn.num(ce, cp, cs, Range.NONNEG, 0),
@@ -1251,7 +1251,7 @@ final class DefParser {
         try {
             return family == null || action == null || model == null || clip == null ? null
                     : new MotionDef(id, family, action, model, clip, start, end, speed, cuts, commit, tail, reverse,
-                    held, lever, framed);
+                    held, lever, stock, framed);
         } catch (IllegalArgumentException error) {
             s.add("motion", error.getMessage());
             return null;

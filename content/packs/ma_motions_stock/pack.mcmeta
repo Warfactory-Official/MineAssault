@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Folding stock motions: draw unfolds, put-away folds"
+  },
+  "mineassault": {
+    "id": "ma_motions_stock"
+  }
+}

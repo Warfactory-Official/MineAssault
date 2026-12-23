@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_ugl:pump_tactical",
+  "action": "idle",
+  "model": "ma_motions_ugl:models/motions/pump_tactical/idle.glb",
+  "clip": "idle",
+  "start": 0.0,
+  "end": 0.1,
+  "speed": 1.0,
+  "framed": true
+}

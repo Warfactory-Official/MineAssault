@@ -433,6 +433,11 @@
         "ma_attachments:pso1",
         "ma_attachments:ak_side_rail"
       ]
+    },
+    "grip": {
+      "accepts": [
+        "ma_attachments:gp25"
+      ]
     }
   },
   "barrel": {

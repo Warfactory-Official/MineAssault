@@ -1,9 +1,0 @@
-{
-  "family": "ma_motions_ugl:slide",
-  "action": "aim",
-  "model": "ma_motions_ugl:models/motions/slide/aim.glb",
-  "clip": "aim",
-  "start": 0.0,
-  "end": 0.1,
-  "speed": 1.0
-}

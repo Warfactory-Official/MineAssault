@@ -104,42 +104,78 @@
         "event": "ma_synth:casing_shotgun",
         "range": 16
       },
-      "loadStart": {
+      "loadStart.0.0": {
         "event": "ma_stalker:launcher/m320/loadstart",
-        "range": 16
-      },
-      "loadEnd.0.0": {
-        "event": "ma_stalker:launcher/m320/loadend.a0",
-        "range": 16,
-        "delay": 0.0
-      },
-      "loadEnd.0.1": {
-        "event": "ma_stalker:launcher/m320/loadend.a1",
-        "range": 16,
-        "delay": 0.1252
-      },
-      "loadEnd.0.2": {
-        "event": "ma_stalker:launcher/m320/loadend.a2",
         "range": 16,
         "delay": 0.28
+      },
+      "loadStart.0.1": {
+        "event": "ma_stalker:launcher/m320/loadend.a2",
+        "range": 16,
+        "delay": 0.45
+      },
+      "loadStart.0.2": {
+        "event": "ma_stalker:launcher/m320/loadend.a2",
+        "range": 16,
+        "delay": 1.65
+      },
+      "loadStart.0.3": {
+        "event": "ma_stalker:launcher/m320/loadend.a1",
+        "range": 16,
+        "delay": 2.025
+      },
+      "unload.0.0": {
+        "event": "ma_stalker:launcher/m320/loadstart",
+        "range": 16,
+        "delay": 0.28
+      },
+      "unload.0.1": {
+        "event": "ma_stalker:launcher/m320/loadend.a2",
+        "range": 16,
+        "delay": 0.45
+      },
+      "unload.0.2": {
+        "event": "ma_stalker:launcher/m320/loadend.a2",
+        "range": 16,
+        "delay": 0.76
+      },
+      "unload.0.3": {
+        "event": "ma_stalker:launcher/m320/loadend.a1",
+        "range": 16,
+        "delay": 1.625
+      },
+      "inspect.0.0": {
+        "event": "ma_stalker:launcher/m320/loadstart",
+        "range": 16,
+        "delay": 0.34
+      },
+      "inspect.0.1": {
+        "event": "ma_stalker:launcher/m320/loadend.a1",
+        "range": 16,
+        "delay": 1.365
+      },
+      "switchIn.0.0": {
+        "event": "ma_motions_ugl:fn2000.switch_in.a1",
+        "range": 16,
+        "delay": 0.315
+      },
+      "switchOut.0.0": {
+        "event": "ma_motions_ugl:fn2000.switch_out.a0",
+        "range": 16,
+        "delay": 0.18
+      },
+      "inspectEmpty.0.0": {
+        "event": "ma_stalker:launcher/m320/loadstart",
+        "range": 16,
+        "delay": 0.34
+      },
+      "inspectEmpty.0.1": {
+        "event": "ma_stalker:launcher/m320/loadend.a1",
+        "range": 16,
+        "delay": 1.365
       }
     },
-    "animations": {
-      "loadStart": {
-        "clip": "loadStart",
-        "start": 0,
-        "end": 1.8
-      },
-      "loadEnd": {
-        "clip": "loadEnd",
-        "start": 0,
-        "end": 0.6
-      },
-      "unload": {
-        "clip": "unload",
-        "start": 0,
-        "end": 1.6
-      }
-    }
+    "animationFamily": "ma_motions_ugl:swing_tactical",
+    "ejectDelay": 0.55
   }
 }

@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_ugl:slide_tactical",
+  "action": "inspect",
+  "model": "ma_motions_ugl:models/motions/slide_tactical/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 2.0,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.4,
+    0.62,
+    1.3,
+    1.48
+  ]
+}

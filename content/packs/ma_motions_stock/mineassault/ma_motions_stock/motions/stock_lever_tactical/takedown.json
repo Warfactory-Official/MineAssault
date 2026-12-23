@@ -1,0 +1,23 @@
+{
+  "family": "ma_motions_stock:stock_lever_tactical",
+  "action": "takedown",
+  "model": "ma_motions_stock:models/motions/stock_lever_tactical/takedown.glb",
+  "clip": "takedown",
+  "start": 0.0,
+  "end": 1.5,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.15,
+    0.74,
+    1.04
+  ],
+  "lever": [
+    0.29,
+    0.385
+  ],
+  "stock": [
+    0.74,
+    1.04
+  ]
+}

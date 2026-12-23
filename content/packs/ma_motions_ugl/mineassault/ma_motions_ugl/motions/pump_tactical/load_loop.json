@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_ugl:pump_tactical",
+  "action": "loadLoop",
+  "model": "ma_motions_ugl:models/motions/pump_tactical/load_loop.glb",
+  "clip": "loadLoop",
+  "start": 0.0,
+  "end": 0.94,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.5,
+    0.72
+  ]
+}

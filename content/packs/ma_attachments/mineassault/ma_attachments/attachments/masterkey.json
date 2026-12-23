@@ -91,45 +91,83 @@
         "event": "ma_synth:casing_shotgun",
         "range": 16
       },
-      "cycle": {
-        "event": "ma_synth:bolt",
-        "range": 16
+      "cycle.0.0": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+        "range": 16,
+        "delay": 0.07
       },
-      "loadLoop": {
+      "cycle.0.1": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+        "range": 16,
+        "delay": 0.35
+      },
+      "loadLoop.0.0": {
         "event": "ma_synth:round_in",
-        "range": 16
+        "range": 16,
+        "delay": 0.65
       },
-      "loadEnd": {
-        "event": "ma_synth:bolt",
-        "range": 16
+      "loadEnd.0.0": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+        "range": 16,
+        "delay": 0.34
+      },
+      "loadEnd.0.1": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+        "range": 16,
+        "delay": 0.62
+      },
+      "unload.0.0": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+        "range": 16,
+        "delay": 0.34
+      },
+      "unload.0.1": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+        "range": 16,
+        "delay": 0.62
+      },
+      "unload.0.2": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+        "range": 16,
+        "delay": 0.7
+      },
+      "unload.0.3": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+        "range": 16,
+        "delay": 0.98
+      },
+      "unload.0.4": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+        "range": 16,
+        "delay": 1.06
+      },
+      "unload.0.5": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+        "range": 16,
+        "delay": 1.34
+      },
+      "inspect.0.0": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+        "range": 16,
+        "delay": 0.61
+      },
+      "inspect.0.1": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+        "range": 16,
+        "delay": 1.5
+      },
+      "inspectEmpty.0.0": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+        "range": 16,
+        "delay": 0.61
+      },
+      "inspectEmpty.0.1": {
+        "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+        "range": 16,
+        "delay": 1.5
       }
     },
-    "animations": {
-      "cycle": {
-        "clip": "cycle",
-        "start": 0,
-        "end": 0.36
-      },
-      "loadStart": {
-        "clip": "loadStart",
-        "start": 0,
-        "end": 0.3
-      },
-      "loadLoop": {
-        "clip": "loadLoop",
-        "start": 0,
-        "end": 0.55
-      },
-      "loadEnd": {
-        "clip": "loadEnd",
-        "start": 0,
-        "end": 0.36
-      },
-      "unload": {
-        "clip": "unload",
-        "start": 0,
-        "end": 1.2
-      }
-    }
+    "animationFamily": "ma_motions_ugl:pump_tactical",
+    "ejectDelay": 0.18
   }
 }

@@ -1,0 +1,18 @@
+{
+  "family": "ma_motions_ugl:swing_tactical",
+  "action": "loadStart",
+  "model": "ma_motions_ugl:models/motions/swing_tactical/load_start.glb",
+  "clip": "loadStart",
+  "start": 0.0,
+  "end": 2.55,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.32,
+    0.56,
+    1.46,
+    1.78,
+    2.0,
+    2.18
+  ]
+}

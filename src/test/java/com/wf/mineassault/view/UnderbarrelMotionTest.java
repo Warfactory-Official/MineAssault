@@ -23,9 +23,10 @@ import com.wf.wflib.platform.ids.Ids;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * {@code ma_motions_ugl:slide} bound onto the default M4A1 with the M203 on its grip socket: hands on the M203 grips in
- * the armed idle, on the host's at the start of {@code switchIn}; the barrel slides open and carries the incoming round;
- * unload pulls it out; the leaf sight flips between its stowed and raised poses.
+ * {@code ma_motions_ugl:slide_tactical} bound onto the default M4A1 with the M203 on its grip socket: hands on the M203
+ * grips in the armed idle, trigger hand on the host's at the start of {@code switchIn} (support hand stays on the
+ * launcher); the barrel slides open and carries the incoming round; unload pulls it out; the leaf sight flips between
+ * its stowed and raised poses.
  */
 class UnderbarrelMotionTest {
     private static final Path PACKS = Path.of(System.getProperty("mineassault.contentPacks", "content/packs"));
@@ -78,12 +79,12 @@ class UnderbarrelMotionTest {
     }
 
     private static MotionBinding.Bound bind(Target t, String stem) throws IOException {
-        MotionTraceTest.Loaded motion = MotionTraceTest.load(MOTIONS.resolve("assets/ma_motions_ugl/models/motions/slide/"
+        MotionTraceTest.Loaded motion = MotionTraceTest.load(MOTIONS.resolve("assets/ma_motions_ugl/models/motions/slide_tactical/"
                 + stem + ".glb"));
         JsonObject json = JsonParser.parseString(Files.readString(MOTIONS.resolve(
-                "mineassault/ma_motions_ugl/motions/slide/" + stem + ".json"))).getAsJsonObject();
-        MotionDef def = new MotionDef(Ids.parse("ma_motions_ugl:slide/" + stem),
-                Ids.parse("ma_motions_ugl:slide"), GunAction.IDLE,
+                "mineassault/ma_motions_ugl/motions/slide_tactical/" + stem + ".json"))).getAsJsonObject();
+        MotionDef def = new MotionDef(Ids.parse("ma_motions_ugl:slide_tactical/" + stem),
+                Ids.parse("ma_motions_ugl:slide_tactical"), GunAction.IDLE,
                 Ids.parse(json.get("model").getAsString()), json.get("clip").getAsString(),
                 json.get("start").getAsFloat(), json.get("end").getAsFloat(), json.get("speed").getAsFloat());
         MotionRig rig = MotionRig.read(motion.json(), ModelFrames.read(motion.json()));
@@ -138,23 +139,23 @@ class UnderbarrelMotionTest {
     }
 
     @Test
-    void switchInMovesFromTheHostGrips() throws IOException {
+    void switchInMovesTheTriggerHandFromTheHostGrip() throws IOException {
         Target t = target();
         MotionBinding.Bound in = bind(t, "switch_in");
         near(hand(t, in.animation(), 0, MotionChannel.HAND_RIGHT), t.host(RigRole.GRIP_RIGHT), 0.003F);
-        near(hand(t, in.animation(), 0, MotionChannel.HAND_LEFT), t.host(RigRole.GRIP_LEFT), 0.01F);
+        near(hand(t, in.animation(), 0, MotionChannel.HAND_LEFT), t.m203(RigRole.GRIP_LEFT), 0.01F);
         float end = in.animation().duration();
         near(hand(t, in.animation(), end, MotionChannel.HAND_RIGHT), t.m203(RigRole.GRIP_RIGHT), 0.01F);
         near(hand(t, in.animation(), end, MotionChannel.HAND_LEFT), t.m203(RigRole.GRIP_LEFT), 0.01F);
     }
 
     @Test
-    void switchOutEndsOnTheHostGrips() throws IOException {
+    void switchOutEndsWithTheTriggerHandOnTheHostGrip() throws IOException {
         Target t = target();
         GltfAnimation out = bind(t, "switch_out").animation();
         near(hand(t, out, 0, MotionChannel.HAND_RIGHT), t.m203(RigRole.GRIP_RIGHT), 0.003F);
         near(hand(t, out, out.duration(), MotionChannel.HAND_RIGHT), t.host(RigRole.GRIP_RIGHT), 0.01F);
-        near(hand(t, out, out.duration(), MotionChannel.HAND_LEFT), t.host(RigRole.GRIP_LEFT), 0.01F);
+        near(hand(t, out, out.duration(), MotionChannel.HAND_LEFT), t.m203(RigRole.GRIP_LEFT), 0.01F);
     }
 
     @Test
@@ -181,10 +182,10 @@ class UnderbarrelMotionTest {
         assertNotNull(parts);
         float rest = t.m203Rest[t.m203Rig.require(RigRole.PUMP).nodeSlot()].m32();
         float socket = t.m203Rest[t.m203Rig.require(RigRole.LOAD_SOCKET).nodeSlot()].m32();
-        assertEquals(rest - 0.118F, part(t, parts, 0.6F, RigRole.PUMP)[2], 0.005F);
-        float[] pulled = part(t, parts, 1.15F, RigRole.HELD_ROUND);
+        assertEquals(rest - 0.125F, part(t, parts, 0.6F, RigRole.PUMP)[2], 0.005F);
+        float[] pulled = part(t, parts, 0.8F, RigRole.HELD_ROUND);
         assertEquals(1, pulled[3], 1e-4F);
-        assertEquals(socket - 0.118F, pulled[2], 0.02F);
+        assertEquals(socket - 0.125F, pulled[2], 0.02F);
         assertEquals(0, part(t, parts, 2.0F, RigRole.HELD_ROUND)[3], 1e-6F);
         assertEquals(rest, part(t, parts, parts.duration(), RigRole.PUMP)[2], 0.001F);
     }
@@ -196,14 +197,14 @@ class UnderbarrelMotionTest {
         GltfAnimation parts = load.underParts();
         assertNotNull(parts);
         float rest = t.m203Rest[t.m203Rig.require(RigRole.PUMP).nodeSlot()].m32();
-        assertEquals(rest - 0.118F, part(t, parts, 1.2F, RigRole.PUMP)[2], 0.005F);
+        assertEquals(rest - 0.125F, part(t, parts, 1.2F, RigRole.PUMP)[2], 0.005F);
         assertEquals(0, part(t, parts, 0.5F, RigRole.HELD_ROUND)[3], 1e-6F);
         float[] seated = part(t, parts, 2.0F, RigRole.HELD_ROUND);
         assertEquals(1, seated[3], 1e-4F);
         float socket = t.m203Rest[t.m203Rig.require(RigRole.LOAD_SOCKET).nodeSlot()].m32();
-        assertEquals(socket - 0.118F, seated[2], 0.02F);
+        assertEquals(socket - 0.125F, seated[2], 0.02F);
         // left hand pinned to the sliding barrel's grab
-        Vector3f grab = t.m203(RigRole.PUMP_GRAB).add(0, 0, -0.118F);
+        Vector3f grab = t.m203(RigRole.PUMP_GRAB).add(0, 0, -0.125F);
         near(hand(t, load.animation(), 0.5F, MotionChannel.HAND_LEFT), grab, 0.03F);
     }
 }

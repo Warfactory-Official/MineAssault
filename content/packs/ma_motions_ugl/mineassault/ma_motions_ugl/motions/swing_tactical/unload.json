@@ -1,0 +1,18 @@
+{
+  "family": "ma_motions_ugl:swing_tactical",
+  "action": "unload",
+  "model": "ma_motions_ugl:models/motions/swing_tactical/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 2.1,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.32,
+    0.56,
+    0.84,
+    1.38,
+    1.6,
+    1.78
+  ]
+}

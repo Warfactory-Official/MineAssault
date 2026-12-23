@@ -138,6 +138,17 @@ class MotionTraceTest {
         private final int[] handTarget, armHand;
         private final GltfPaletteLayout layout;
         private final GltfAnimation bound;
+        /** Launcher ({@code under} request): layout, part tracks, posed palette; null none. */
+        @Nullable
+        private GltfPaletteLayout underLayout;
+        @Nullable
+        private final GltfAnimation underParts;
+        private Matrix4f[] underPosed;
+        private Matrix4f underFrame;
+        private SemanticRig underRig;
+        private final int weapon;
+        private final MotionDef motion;
+        private final SemanticRig rig;
         private final Vector3f hand = new Vector3f();
 
         @Nullable
@@ -147,8 +158,8 @@ class MotionTraceTest {
             return new MotionDef.Held(h.get(0).getAsFloat(), h.get(1).getAsFloat());
         }
 
-        private static MotionDef.Held lever(JsonObject motion) {
-            var w = motion.getAsJsonArray("lever");
+        private static MotionDef.Held window(JsonObject motion, String key) {
+            var w = motion.getAsJsonArray(key);
             return w == null ? null : new MotionDef.Held(w.get(0).getAsFloat(), w.get(1).getAsFloat());
         }
 
@@ -160,12 +171,13 @@ class MotionTraceTest {
             MotionRig motionRig = MotionRig.read(motionModel.json(), ModelFrames.read(motionModel.json()));
             ModelFrames targetFrames = ModelFrames.read(targetModel.json());
             MotionTargetRig targetRig = MotionTargetRig.read(targetModel.json(), targetFrames);
-            SemanticRig semantic = SemanticRig.read(targetModel.json(), targetFrames);
-            MotionDef definition = new MotionDef(Ids.parse(motionJson.get("id").getAsString()),
+            SemanticRig semantic = rig = SemanticRig.read(targetModel.json(), targetFrames);
+            MotionDef definition = motion = new MotionDef(Ids.parse(motionJson.get("id").getAsString()),
                     Ids.parse(motionJson.get("family").getAsString()), action(motionJson.get("action").getAsString()),
                     Ids.parse(motionJson.get("model").getAsString()), motionJson.get("clip").getAsString(),
                     motionJson.get("start").getAsFloat(), motionJson.get("end").getAsFloat(),
-                    motionJson.get("speed").getAsFloat(), List.of(), null, 0, false, held(motionJson), lever(motionJson),
+                    motionJson.get("speed").getAsFloat(), List.of(), null, 0, false, held(motionJson), window(motionJson, "lever"),
+                    window(motionJson, "stock"),
                     motionJson.has("framed") && motionJson.get("framed").getAsBoolean());
             float metres = targetJson.get("metresPerUnit").getAsFloat();
             table = targetModel.table();
@@ -173,15 +185,31 @@ class MotionTraceTest {
             base = palette(layout.size());
             GltfPose.evaluate(layout, targetModel.clips().get(targetJson.get("idleClip").getAsString()),
                     targetJson.get("idleTime").getAsFloat(), base);
+            MotionBinding.Under under = null;
+            JsonObject underJson = request.getAsJsonObject("under");
+            if (underJson != null) {
+                Loaded underModel = load(Path.of(underJson.get("glb").getAsString()));
+                SemanticRig rig = underRig = SemanticRig.read(underModel.json(), ModelFrames.read(underModel.json()));
+                underLayout = underModel.layout();
+                Matrix4f[] rest = palette(underLayout.size());
+                GltfPose.evaluate(underLayout, null, 0, rest);
+                Matrix4f socket = SemanticMount.socket(semantic, underJson.get("socket").getAsString());
+                underFrame = SemanticMount.attach(socket, rig.require(RigRole.MOUNT).referenceTransform(), metres,
+                        underJson.get("metresPerUnit").getAsFloat(), new Matrix4f(), new Matrix4f());
+                under = new MotionBinding.Under(underFrame, rig, underLayout.nodeTable(), rest);
+                underPosed = palette(underLayout.size());
+            }
             MotionBinding.Bound binding = MotionBinding.bind(definition, motionRig, motionModel.layout(),
-                    motionModel.clips().get(definition.clip()), targetRig, semantic, table, base, metres);
+                    motionModel.clips().get(definition.clip()), targetRig, semantic, table, base, metres, under);
             bound = binding.animation();
+            underParts = binding.underParts();
             JsonObject viewJson = request.getAsJsonObject("view");
             view = viewJson == null ? null : new View(viewJson, semantic, table, base, metres, binding,
                     definition.speed(), semantic.gate() == null ? null : definition.action(), definition.start());
             handTarget = new int[]{table.slotOfName(targetRig.get(MotionChannel.HAND_RIGHT).gltfNodeName()),
                     table.slotOfName(targetRig.get(MotionChannel.HAND_LEFT).gltfNodeName())};
             armHand = handTarget.clone();
+            weapon = table.slotOfName(targetRig.get(MotionChannel.WEAPON).gltfNodeName());
             MotionChannel[] handChannels = {MotionChannel.HAND_RIGHT, MotionChannel.HAND_LEFT};
             RigRole[] grips = {RigRole.GRIP_RIGHT, RigRole.GRIP_LEFT};
             for (int side = 0; side < 2; side++) {
@@ -196,8 +224,19 @@ class MotionTraceTest {
                 view.present(layout, bound, semantic, table, base, metres, definition, armHand,
                         boxes(targetModel.json(), table, base), reversed);
             }
+            if (view != null && underLayout != null) {
+                Matrix4f[] rest = palette(underLayout.size());
+                GltfPose.evaluate(underLayout, null, 0, rest);
+                view.under = new View.Under(underPosed, rest, underFrame,
+                        request.getAsJsonObject("under").get("metresPerUnit").getAsFloat(), underSlot(RigRole.HELD_ROUND),
+                        underSlot(RigRole.CHAMBER), Math.max(underSlot(RigRole.PUMP_GRAB), underSlot(RigRole.CHAMBER_GRAB)));
+            }
             posed = palette(layout.size());
             clipTimes = request.getAsJsonArray("clipTimes");
+        }
+
+        private int underSlot(RigRole role) {
+            return underRig.has(role) ? underRig.require(role).nodeSlot() : -1;
         }
 
         /** Arm state of {@code before} kept, as {@link ViewmodelRenderer} keeps it across guns. */
@@ -207,8 +246,26 @@ class MotionTraceTest {
             return this;
         }
 
+        /** {@code GunPoser.foldStock} on the palette. */
+        private void foldStock(float folded) {
+            for (SemanticRig.Stow stow : rig.stows()) {
+                float share = stow.share(folded);
+                if (share <= 0) continue;
+                int slot = table.slotOfName(stow.node());
+                Matrix4f was = new Matrix4f(posed[slot]).invertAffine();
+                Matrix4f by = new Matrix4f(posed[slot]).translate(new Vector3f(stow.move()).mul(share))
+                        .rotate((float) Math.toRadians(stow.turn() * share), stow.axis()).mul(was);
+                for (int i = 0; i < posed.length; i++) {
+                    int up = i;
+                    while (up >= 0 && up != slot) up = table.parentSlots()[up];
+                    if (up == slot) posed[i].mulLocal(by);
+                }
+            }
+        }
+
         JsonObject frame(float t, boolean nodes) {
             GltfPose.evaluate(layout, bound, t, posed);
+            foldStock(motion.folded(t));
             JsonObject frame = new JsonObject();
             frame.addProperty("clipTime", t);
             if (nodes) {
@@ -220,6 +277,13 @@ class MotionTraceTest {
                     hands.add(vector(posed[handTarget[side]].getTranslation(hand)));
                 }
                 frame.add("hands", hands);
+                if (underLayout != null) {
+                    GltfPose.evaluate(underLayout, underParts, t, underPosed);
+                    Matrix4f carried = new Matrix4f(posed[weapon]).mul(base[weapon].invertAffine(new Matrix4f()));
+                    JsonArray parts = new JsonArray();
+                    for (Matrix4f node : underPosed) parts.add(matrix(new Matrix4f(carried).mul(underFrame).mul(node)));
+                    frame.add("under", parts);
+                }
             }
             if (view != null) view.frame(t, posed, armHand, frame);
             return frame;
@@ -240,6 +304,11 @@ class MotionTraceTest {
             JsonArray baseOut = new JsonArray();
             for (Matrix4f node : run.base) baseOut.add(matrix(node));
             gson.toJson(baseOut, out.name("base"));
+            if (run.underLayout != null) {
+                JsonArray under = new JsonArray();
+                for (int slot = 0; slot < run.underLayout.size(); slot++) under.add(run.underLayout.nodeTable().nodeName(slot));
+                gson.toJson(under, out.name("underNames"));
+            }
             out.name("frames").beginArray();
             for (var time : run.clipTimes) gson.toJson(run.frame(time.getAsFloat(), true), out);
             out.endArray().endObject();
@@ -390,6 +459,32 @@ class MotionTraceTest {
          * This frame's offset on the drawn gun {@code x} ({@code side}: {@link PortPresentation.Offset#rotation});
          * {@code hold} the ADS / sprint fade.
          */
+        /** Launcher fitted ({@code under} request): posed palette, rest, frame, slots {held round, chamber, grab} or -1. */
+        record Under(Matrix4f[] posed, Matrix4f[] rest, Matrix4f frame, float unit, int held, int chamber, int grab) { }
+
+        @Nullable
+        Under under;
+        private final ShoulderSwap.UnderParts underParts = new ShoulderSwap.UnderParts();
+
+        private void mirrorUnder(Matrix4f[] posed, float plane, JsonObject out) {
+            Matrix4f before = new Matrix4f(posed[weapon]).mul(restInverse[weapon]).mul(under.frame);
+            Matrix4f after = new Matrix4f(mirrored[weapon]).mul(restInverse[weapon]).mul(under.frame);
+            underParts.count = 0;
+            if (under.grab >= 0) {
+                underParts.add(before, under.posed[under.grab], after, under.posed[under.grab], 0);
+            }
+            Matrix4f round = under.posed[under.held], right = new Matrix4f(round);
+            if (Math.abs(round.determinant3x3()) > 1e-9F) {
+                Matrix4f barrel = under.chamber < 0 ? new Matrix4f() : new Matrix4f(under.posed[under.chamber])
+                        .mul(new Matrix4f(under.rest[under.chamber]).invertAffine());
+                ShoulderSwap.mirrorRound(round, under.rest[under.held], barrel, under.frame, plane, under.unit);
+                underParts.add(before, right, after, round, ShoulderSwap.UnderParts.ROUND_REACH);
+            }
+            JsonArray nodes = new JsonArray();
+            for (Matrix4f node : under.posed) nodes.add(matrix(new Matrix4f(after).mul(node)));
+            out.add("under", nodes);
+        }
+
         private void presented(float time, float dt, Matrix4f[] posed, float hold, float shoulderSide, boolean mirror) {
             armTurn.identity();
             drawnOffset.zero();
@@ -499,6 +594,7 @@ class MotionTraceTest {
                 for (int i = 0; i < posed.length; i++) mirrored[i].set(posed[i]);
                 GunPoser.mirrorBody(mirrored, weapon, restInverse, free, -1, new Vector3f(), 0, new Matrix4f(),
                         new Matrix4f(), new Vector3f(), 0, plane.m30());
+                if (under != null) mirrorUnder(posed, plane.m30(), out);
             }
             presented(time, frameStep(time), mirror ? mirrored : posed,
                     (1 - adsNow) * (1 - sprint[Math.min(index - 1, sprint.length - 1)]), 1 - 2 * w, mirror);
@@ -533,7 +629,7 @@ class MotionTraceTest {
                     Vector3f right = new Vector3f(wrist);
                     ShoulderSwap.arm(wrist, shoulder, pole, hand);
                     ShoulderSwap.onParts(wrist, right, keyed[side] ? 1 : 0, armGun, x, posed, mirrored, parts,
-                            carry[side], frameStep(time));
+                            underParts, carry[side], frameStep(time));
                 }
                 Matrix4f upper = new Matrix4f(), lower = new Matrix4f();
                 Vector3f elbowOut = new Vector3f();

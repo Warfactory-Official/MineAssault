@@ -1,0 +1,22 @@
+{
+  "family": "ma_motions_stock:stock_plain_tactical",
+  "action": "draw",
+  "model": "ma_motions_stock:models/motions/stock_plain_tactical/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 1.36,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.4,
+    0.74
+  ],
+  "lever": [
+    0.785,
+    0.86
+  ],
+  "stock": [
+    0.4,
+    0.74
+  ]
+}

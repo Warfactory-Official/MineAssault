@@ -14,7 +14,8 @@
       "ma_motions_semi",
       "ma_sounds_stalker",
       "ma_attachments",
-      "ma_recoil"
+      "ma_recoil",
+      "ma_motions_stock"
     ]
   }
 }

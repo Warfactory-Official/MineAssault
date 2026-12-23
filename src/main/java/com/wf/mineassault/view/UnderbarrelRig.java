@@ -12,6 +12,7 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MotionDef;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
 import java.util.HashMap;
@@ -43,6 +44,11 @@ final class UnderbarrelRig {
     /** HELD_ROUND slot; -1 none. */
     private final int heldRound;
     private boolean heldShown;
+    /** CHAMBER slot (barrel swung open for loading); -1 none. */
+    private final int chamber;
+    /** PUMP_GRAB else CHAMBER_GRAB slot; -1 none. */
+    private final int grab;
+    private final Matrix4f[] rest;
     /** SIGHT_FOLD slot; -1 none. */
     private final int fold;
     /** SIGHT_STOWED rest TRS; null none. */
@@ -64,9 +70,14 @@ final class UnderbarrelRig {
                 + NodeTable.TRANSLATION + 1 : -1;
         heldRound = rig.has(RigRole.HELD_ROUND) ? rig.require(RigRole.HELD_ROUND).nodeSlot() : -1;
         fold = rig.has(RigRole.SIGHT_FOLD) ? rig.require(RigRole.SIGHT_FOLD).nodeSlot() : -1;
+        chamber = rig.has(RigRole.CHAMBER) ? rig.require(RigRole.CHAMBER).nodeSlot() : -1;
+        grab = rig.has(RigRole.PUMP_GRAB) ? rig.require(RigRole.PUMP_GRAB).nodeSlot()
+                : rig.has(RigRole.CHAMBER_GRAB) ? rig.require(RigRole.CHAMBER_GRAB).nodeSlot() : -1;
+        float[] rest = table.newScratch();
+        table.resetToRest(rest);
+        this.rest = model.newPalette();
+        GltfPose.evaluate(model.layout(), rest, this.rest, model.morphs(), morphs, scratch);
         if (fold >= 0) {
-            float[] rest = table.newScratch();
-            table.resetToRest(rest);
             stowed = new float[NodeTable.TRS_STRIDE];
             System.arraycopy(rest, rig.require(RigRole.SIGHT_STOWED).nodeSlot() * NodeTable.TRS_STRIDE, stowed, 0,
                     NodeTable.TRS_STRIDE);
@@ -140,6 +151,18 @@ final class UnderbarrelRig {
             if (d.offset() / NodeTable.TRS_STRIDE == slot) return true;
         }
         return false;
+    }
+
+    /** Left shoulder: {@link ShoulderSwap#mirrorRound}; worked nodes -> {@code parts} (gun moved by before / after). */
+    void mirror(Matrix4fc frame, float plane, Matrix4fc before, Matrix4fc after, ShoulderSwap.UnderParts parts,
+                float unit) {
+        if (grab >= 0) parts.add(before, palette[grab], after, palette[grab], 0);
+        if (!heldShown) return;
+        Matrix4f barrel = new Matrix4f();
+        if (chamber >= 0) barrel.set(palette[chamber]).mul(new Matrix4f(rest[chamber]).invertAffine());
+        Matrix4f right = new Matrix4f(palette[heldRound]);
+        ShoulderSwap.mirrorRound(palette[heldRound], rest[heldRound], barrel, frame, plane, unit);
+        parts.add(before, right, after, palette[heldRound], ShoulderSwap.UnderParts.ROUND_REACH);
     }
 
     /** Posed HELD_ROUND (model space) -> {@code out} when the last {@link #pose} shows it; false => none. */

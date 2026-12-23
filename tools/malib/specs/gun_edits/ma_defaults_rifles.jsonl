@@ -158,3 +158,16 @@
 {"gun": "rifles/akm", "op": "irons", "rear": [-10.533, 94.124, -25.059], "front": [-10.5, 91.527, -403.696], "time": "2026-12-23T08:37:57+00:00"}
 {"gun": "rifles/aks_74", "op": "irons", "rear": [-9.551, 97.742, 10.0], "front": [-9.565, 95.238, -383.864], "time": "2026-12-23T08:38:10+00:00"}
 {"gun": "rifles/rpk", "op": "irons", "rear": [-9.656, 97.644, 60.541], "front": [-9.644, 94.372, -503.043], "time": "2026-12-23T08:38:18+00:00"}
+{"gun": "rifles/akm", "op": "frame", "role": "mount_socket:grip", "at": [-10.5, 46.4, -38.0], "time": "2026-12-23T14:09:04+00:00"}
+{"gun": "rifles/ak_74m", "op": "frame", "role": "mount_socket:grip", "at": [-9.0, 47.0, -6.0], "time": "2026-12-23T14:09:21+00:00"}
+{"gun": "rifles/aks_74", "op": "frame", "role": "mount_socket:grip", "at": [-9.6, 46.7, 6.0], "time": "2026-12-23T14:09:38+00:00"}
+{"gun": "rifles/aks_74u", "op": "def", "path": "slots.grip", "value": null, "time": "2026-12-23T14:09:59+00:00"}
+{"gun": "rifles/rpk", "op": "frame", "role": "mount_socket:grip", "at": [-9.6, 43.1, 46.0], "time": "2026-12-23T14:10:16+00:00"}
+{"gun": "rifles/m4a1", "op": "frame", "role": "mount_socket:grip", "at": [-2.7, 8.4, -7.3], "time": "2026-12-23T14:10:32+00:00"}
+{"gun": "rifles/m16a4", "op": "frame", "role": "mount_socket:grip", "at": [-3.0, 11.2, 33.7], "time": "2026-12-23T14:10:44+00:00"}
+{"gun": "rifles/mk18", "op": "frame", "role": "mount_socket:grip", "at": [-3.2, 17.5, -47.1], "time": "2026-12-23T14:11:05+00:00"}
+{"gun": "rifles/mk18", "op": "def", "path": "slots.grip.accepts", "value": ["ma_attachments:m203", "ma_attachments:m203_classic", "ma_attachments:m320"], "time": "2026-12-23T14:11:05+00:00"}
+{"gun": "rifles/mk12", "op": "frame", "role": "mount_socket:grip", "at": [-2.0, 7.9, 18.2], "time": "2026-12-23T14:11:29+00:00"}
+{"gun": "rifles/c8_iur", "op": "frame", "role": "mount_socket:grip", "at": [4.4, 9.1, 2.9], "time": "2026-12-23T14:11:53+00:00"}
+{"gun": "rifles/ar10a4", "op": "frame", "role": "mount_socket:grip", "at": [-0.0, 6.3, 22.2], "time": "2026-12-23T14:12:12+00:00"}
+{"gun": "rifles/aks_74u", "op": "stow", "name": "stock arm", "nodes": "raw:^aks74u stock", "hinge": [-26, 25, 137], "turn": -178, "axis": "y", "grab": [-10, 30, 260], "time": "2026-12-23T15:43:27+00:00"}

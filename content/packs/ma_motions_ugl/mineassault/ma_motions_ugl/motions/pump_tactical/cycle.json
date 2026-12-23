@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_ugl:pump_tactical",
+  "action": "cycle",
+  "model": "ma_motions_ugl:models/motions/pump_tactical/cycle.glb",
+  "clip": "cycle",
+  "start": 0.0,
+  "end": 0.5,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.09,
+    0.36
+  ]
+}

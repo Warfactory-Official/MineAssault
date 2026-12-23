@@ -248,6 +248,7 @@ public class GunPoser {
         splitHandFades(s);
         turnSelector(s);
         engageSafety(s);
+        foldStock(s);
         if (s.jammed && (s.action != GunAction.UNJAM || s.actionElapsed < GunAnimator.FADE_S)) holdJam();
         if (s.action == GunAction.CHARGE && s.underClip != null) holdLock(s);
     }
@@ -402,15 +403,40 @@ public class GunPoser {
         if (safe == null) return;
         float share = safeShare(s);
         if (share <= 0) return;
-        int o = roleSlot(RigRole.SAFETY) * NodeTable.TRS_STRIDE, q = o + NodeTable.ROTATION, t = o + NodeTable.TRANSLATION,
+        displace(roleSlot(RigRole.SAFETY), safe.move(), safe.turn(), safe.axis(), share);
+    }
+
+    private final Map<String, Optional<MotionDef>> folding = new HashMap<>();
+
+    /** {@link SemanticRig#stows} by {@link MotionDef#folded} over the base clips. */
+    private void foldStock(GunAnimator.Sample s) {
+        if (semantic.stows().isEmpty()) return;
+        float folded = 0;
+        for (int i = 0; i < s.baseCount(); i++) {
+            String clip = s.baseClip(i);
+            if (clip == null) continue;
+            MotionDef motion = folding.computeIfAbsent(clip,
+                    key -> Optional.ofNullable(MotionResolver.byClipKey(MineAssault.content(), key))).orElse(null);
+            if (motion != null) folded += s.baseWeight(i) * motion.folded(s.baseTime(i));
+        }
+        if (folded <= 0) return;
+        for (SemanticRig.Stow stow : semantic.stows()) {
+            float share = stow.share(folded);
+            if (share > 0) displace(table.slotOfName(stow.node()), stow.move(), stow.turn(), stow.axis(), share);
+        }
+    }
+
+    /** Node state {@code *= T(move * share) * R(axis, turn * share)}. */
+    private void displace(int slot, Vector3fc by, float turn, Vector3fc axis, float share) {
+        int o = slot * NodeTable.TRS_STRIDE, q = o + NodeTable.ROTATION, t = o + NodeTable.TRANSLATION,
                 k = o + NodeTable.SCALE;
         selectorState.set(a[q], a[q + 1], a[q + 2], a[q + 3]);
-        Vector3f move = selectorState.transform(new Vector3f(a[k], a[k + 1], a[k + 2]).mul(safe.move())).mul(share);
+        Vector3f move = selectorState.transform(new Vector3f(a[k], a[k + 1], a[k + 2]).mul(by)).mul(share);
         a[t] += move.x;
         a[t + 1] += move.y;
         a[t + 2] += move.z;
-        selectorState.mul(selectorTurn.setAngleAxis((float) Math.toRadians(safe.turn() * share),
-                safe.axis().x(), safe.axis().y(), safe.axis().z()));
+        selectorState.mul(selectorTurn.setAngleAxis((float) Math.toRadians(turn * share),
+                axis.x(), axis.y(), axis.z()));
         a[q] = selectorState.x;
         a[q + 1] = selectorState.y;
         a[q + 2] = selectorState.z;
@@ -764,6 +790,11 @@ public class GunPoser {
     /** Last {@link #mirrorBody()}'s body fix, model space. */
     public Matrix4fc bodyFix() {
         return bodyFix;
+    }
+
+    /** Weapon node motion off its rest in {@code pose}, model space; valid after {@link #mirrorBody(GunAnimator.Sample)}. */
+    protected Matrix4f weaponMove(Matrix4f[] pose, Matrix4f out) {
+        return out.set(pose[weaponSlot]).mul(restInverse[weaponSlot]);
     }
 
     /**

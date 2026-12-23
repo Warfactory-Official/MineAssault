@@ -3,6 +3,7 @@ package com.wf.mineassault.view;
 import com.wf.mineassault.anim.GunPoser;
 import com.wf.mineassault.pack.MotionChannel;
 import com.wf.mineassault.pack.RigNode;
+import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticRig;
 import org.jetbrains.annotations.Nullable;
 import org.joml.*;
@@ -111,7 +112,7 @@ final class ShoulderSwap {
     }
 
     /**
-     * Nodes a hand works: per part channel its grab role (else the part), belt guides; {@code slot} node name ->
+     * Nodes a hand works: per part channel its grab role (else the part), stock grab, belt guides; {@code slot} node name ->
      * palette slot.
      */
     static int[] parts(SemanticRig semantic, ToIntFunction<String> slot) {
@@ -119,7 +120,9 @@ final class ShoulderSwap {
                 .map(c -> c.grab() != null && semantic.get(c.grab()) != null ? semantic.get(c.grab())
                         : semantic.get(c.part()))
                 .filter(Objects::nonNull);
-        return Stream.concat(channels, semantic.beltGuides().stream()).mapToInt(n -> slot.applyAsInt(n.gltfNodeName()))
+        Stream<RigNode> others = Stream.concat(Stream.ofNullable(semantic.get(RigRole.STOCK_GRAB)),
+                semantic.beltGuides().stream());
+        return Stream.concat(channels, others).mapToInt(n -> slot.applyAsInt(n.gltfNodeName()))
                 .distinct().toArray();
     }
 
@@ -130,22 +133,72 @@ final class ShoulderSwap {
      * most 1; hidden parts skipped. Side parts (charging handle, belt feed, pump, bolt) otherwise miss by 2|x| (rest).
      */
     static void onParts(Vector3f wrist, Vector3fc rightWrist, float weight, Matrix4fc right, Matrix4fc drawn,
-                        Matrix4f[] unmirrored, Matrix4f[] mirrored, int[] parts, Carry carry, float dt) {
+                        Matrix4f[] unmirrored, Matrix4f[] mirrored, int[] parts, UnderParts under, Carry carry,
+                        float dt) {
         SHIFT.zero();
         float total = 0;
         for (int slot : parts) {
-            if (Math.abs(unmirrored[slot].determinant3x3()) < 1e-9F) continue; // hidden (scale 0)
-            right.transformPosition(unmirrored[slot].getTranslation(P));
-            float t = Math.clamp((FAR - P.distance(rightWrist)) / (FAR - NEAR), 0, 1);
-            if (t == 0) continue;
-            float w = t * t * (3 - 2 * t);
-            mirrorX(PART.set(right).mul(unmirrored[slot])).invertAffine();
-            INV.set(drawn).mul(mirrored[slot]).mul(PART, PART);
-            SHIFT.fma(w, PART.transformPosition(P.set(wrist)).sub(wrist));
-            total += w;
+            total += onPart(wrist, rightWrist, right, drawn, unmirrored[slot], mirrored[slot], 0);
+        }
+        for (int i = 0; i < under.count; i++) {
+            total += onPart(wrist, rightWrist, right, drawn, under.unmirrored[i], under.mirrored[i], under.reach[i]);
         }
         if (total > 1) SHIFT.div(total);
         wrist.add(carry.step(SHIFT.mul(weight), rightWrist, dt));
+    }
+
+    private static float onPart(Vector3f wrist, Vector3fc rightWrist, Matrix4fc right, Matrix4fc drawn,
+                               Matrix4f unmirrored, Matrix4f mirrored, float reach) {
+        if (Math.abs(unmirrored.determinant3x3()) < 1e-9F) return 0; // hidden (scale 0)
+        right.transformPosition(unmirrored.getTranslation(P));
+        float t = Math.clamp((FAR + reach - P.distance(rightWrist)) / (FAR - NEAR), 0, 1);
+        if (t == 0) return 0;
+        float w = t * t * (3 - 2 * t);
+        mirrorX(PART.set(right).mul(unmirrored)).invertAffine();
+        INV.set(drawn).mul(mirrored).mul(PART, PART);
+        SHIFT.fma(w, PART.transformPosition(P.set(wrist)).sub(wrist));
+        return w;
+    }
+
+    /** Armed underbarrel's nodes a hand works, gun model space; {@code reach}: m added to {@link #NEAR} / {@link #FAR}. */
+    static final class UnderParts {
+        /** Hand on a 40 mm round's side: its base ~0.08 m away. */
+        static final float ROUND_REACH = 0.08F;
+        final Matrix4f[] unmirrored = {new Matrix4f(), new Matrix4f(), new Matrix4f()};
+        final Matrix4f[] mirrored = {new Matrix4f(), new Matrix4f(), new Matrix4f()};
+        final float[] reach = new float[3];
+        int count;
+
+        void add(Matrix4fc before, Matrix4fc posedBefore, Matrix4fc after, Matrix4fc posedAfter, float reach) {
+            before.mul(posedBefore, unmirrored[count]);
+            after.mul(posedAfter, mirrored[count]);
+            this.reach[count++] = reach;
+        }
+    }
+
+    /**
+     * Left shoulder: underbarrel round {@code held} (launcher space, rest {@code rest}): its motion relative to the
+     * barrel (motion {@code barrel}) mirrored about the gun's plane x = {@code plane} => still in the tilted barrel's
+     * bore once seated; whole motion mirrored from {@link #ROUND_OFF} m off the seat ({@code unit} m per unit) => in the
+     * mirrored hand. {@code frame}: launcher -> gun model space.
+     */
+    static Matrix4f mirrorRound(Matrix4f held, Matrix4fc rest, Matrix4fc barrel, Matrix4fc frame, float plane,
+                                float unit) {
+        Matrix4f seat = new Matrix4f(barrel).mul(rest);
+        float off = seat.getTranslation(P).distance(held.getTranslation(T)) * unit;
+        float t = Math.clamp((off - ROUND_IN) / (ROUND_OFF - ROUND_IN), 0, 1);
+        Matrix4f far = mirrorIn(new Matrix4f(held).mul(new Matrix4f(rest).invertAffine()), frame, plane).mul(rest);
+        Matrix4f near = mirrorIn(new Matrix4f(barrel).invertAffine().mul(held).mul(new Matrix4f(rest).invertAffine()),
+                frame, plane).mulLocal(barrel).mul(rest);
+        return held.set(near.lerp(far, t * t * (3 - 2 * t)));
+    }
+
+    private static final float ROUND_IN = 0.12F, ROUND_OFF = 0.4F;
+
+    /** Launcher-space motion {@code m} mirrored about the gun plane. */
+    private static Matrix4f mirrorIn(Matrix4f m, Matrix4fc frame, float plane) {
+        m.mulLocal(frame).mul(new Matrix4f(frame).invertAffine());
+        return GunPoser.mirrorX(m, plane).mulLocal(new Matrix4f(frame).invertAffine()).mul(frame);
     }
 
     /**

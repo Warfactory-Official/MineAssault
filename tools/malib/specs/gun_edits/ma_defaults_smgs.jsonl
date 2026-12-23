@@ -192,3 +192,16 @@
 {"gun": "smgs/mp5k", "op": "irons", "rear": [3.686, 57.314, -6.891], "front": [3.687, 56.211, -155.929], "time": "2026-12-23T08:38:36+00:00"}
 {"gun": "smgs/mac10", "op": "irons", "rear": [2.9, 149.1, 211.1], "front": [2.8, 147.4, -172.7], "time": "2026-12-23T08:45:38+00:00"}
 {"gun": "smgs/vector", "op": "post", "time": "2026-12-23T11:35:52+00:00"}
+{"gun": "smgs/mac10", "op": "stow", "name": "stock arm", "nodes": "raw:^m10 stock base", "hinge": [3, 25, 250], "move": [0, 0, -40], "span": [0.45, 1], "time": "2026-12-23T15:42:26+00:00"}
+{"gun": "smgs/mac10", "op": "stow", "name": "stock butt plate", "nodes": "raw:^m10 stock butt", "hinge": [3, -14, 254], "turn": -90, "on": "stock arm", "span": [0, 0.7], "grab": [3, 120, 262], "time": "2026-12-23T15:42:26+00:00"}
+{"gun": "smgs/mac10", "op": "stow-open", "time": "2026-12-23T15:42:26+00:00"}
+{"gun": "smgs/mac10", "op": "frame", "role": "butt", "at": [3, 60, 461], "time": "2026-12-23T15:42:26+00:00"}
+{"gun": "smgs/vz61", "op": "stow", "name": "stock arm", "nodes": "raw:^vz61 stock", "hinge": [0, 52, 6], "turn": -190, "grab": [0, 18, 95], "time": "2026-12-23T15:42:32+00:00"}
+{"gun": "smgs/mp7a1", "op": "stow", "name": "stock arm", "nodes": "raw:^ma_stock$", "hinge": [1, 38, 410], "move": [0, 0, -205], "grab": [1, 0, 415], "time": "2026-12-23T15:42:59+00:00"}
+{"gun": "smgs/mp5a3", "op": "stow", "name": "stock arm", "nodes": "raw:^mp5 a3 stock_14", "hinge": [5, 47, 300], "move": [0, 0, -85], "grab": [5, 30, 310], "time": "2026-12-23T15:43:09+00:00"}
+{"gun": "smgs/mp5a3", "op": "stow-open", "time": "2026-12-23T15:43:09+00:00"}
+{"gun": "smgs/mp5a3", "op": "frame", "role": "butt", "at": [5, 18, 416], "time": "2026-12-23T15:43:09+00:00"}
+{"gun": "smgs/ump45", "op": "stow", "name": "stock arm", "nodes": "raw:^ump45 stock", "hinge": [31, 44, 88], "turn": 179, "axis": "y", "grab": [2, 40, 250], "time": "2026-12-23T15:43:09+00:00"}
+{"gun": "smgs/vector", "op": "stow", "name": "stock arm", "nodes": "raw:^vector stock", "hinge": [13, 109, 138], "turn": 180, "axis": "y", "grab": [-18, 60, 350], "time": "2026-12-23T15:43:31+00:00"}
+{"gun": "smgs/mac10", "op": "frame", "role": "butt", "at": [3, 60, 400], "time": "2026-12-23T15:55:03+00:00"}
+{"gun": "smgs/mac10", "op": "irons", "time": "2026-12-23T16:02:59+00:00"}

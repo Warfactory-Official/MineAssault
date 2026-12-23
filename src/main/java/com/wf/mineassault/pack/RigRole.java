@@ -87,6 +87,8 @@ public enum RigRole {
     /** Hand contact on {@link #FEED_COVER}. */
     COVER_GRAB,
     STOCK,
+    /** Hand contact on the folding stock, under a {@link SemanticRig.Stow} node. */
+    STOCK_GRAB,
     BIPOD,
     BIPOD_LEFT_CONTACT,
     BIPOD_RIGHT_CONTACT,

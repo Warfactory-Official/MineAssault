@@ -1,0 +1,30 @@
+{
+ "stock/swing_release": {
+  "sounds": [
+   {
+    "name": "ma_motions_stock:stock/swing_release"
+   }
+  ]
+ },
+ "stock/swing_lock": {
+  "sounds": [
+   {
+    "name": "ma_motions_stock:stock/swing_lock"
+   }
+  ]
+ },
+ "stock/slide_release": {
+  "sounds": [
+   {
+    "name": "ma_motions_stock:stock/slide_release"
+   }
+  ]
+ },
+ "stock/slide_lock": {
+  "sounds": [
+   {
+    "name": "ma_motions_stock:stock/slide_lock"
+   }
+  ]
+ }
+}

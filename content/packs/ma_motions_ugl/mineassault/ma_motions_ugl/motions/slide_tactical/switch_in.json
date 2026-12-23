@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_ugl:slide_tactical",
+  "action": "switchIn",
+  "model": "ma_motions_ugl:models/motions/slide_tactical/switch_in.glb",
+  "clip": "switchIn",
+  "start": 0.0,
+  "end": 0.95,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.4
+  ]
+}

@@ -51,8 +51,10 @@ def compose(translation, rotation, scale):
 
 
 def decompose(matrix):
-    """Uniform/positive-scale TRS of an affine matrix: (translation, quaternion xyzw, scale)."""
+    """TRS of an affine matrix without shear: (translation, quaternion xyzw, scale); mirrored => scale x < 0."""
     scale = np.linalg.norm(matrix[:3, :3], axis=0)
+    if np.linalg.det(matrix[:3, :3]) < 0:
+        scale[0] = -scale[0]
     return matrix[:3, 3].copy(), quaternion_from_rotation(matrix[:3, :3] @ np.diag(1 / scale)), scale
 
 

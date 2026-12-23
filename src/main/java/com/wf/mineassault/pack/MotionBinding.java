@@ -589,8 +589,19 @@ public final class MotionBinding {
         List<int[][]> pins = new ArrayList<>(riders.size());
         for (int r = 0; r < riders.size(); r++) {
             int c = riders.get(r)[1];
-            pins.add(pin(times, partT[c], partR[c], partS[c], riderSource[r], riderTarget[r], handPositions, handShift,
-                    held));
+            int[][] pin = pin(times, partT[c], partR[c], partS[c], riderSource[r], riderTarget[r], handPositions, handShift,
+                    held);
+            pins.add(pin);
+            if (!parts.get(c).under || !carried(parts.get(c))) continue;
+            // own frame, path exact: hand rides the round (host parts: round rides the hand, below)
+            for (int[] run : pin) {
+                for (int i = run[1]; i < run[2]; i++) {
+                    if (partS[c][i].x <= WEIGHT_EPSILON
+                            || handPositions[run[0]][i].distance(riderSource[r][i]) >= PIN_REACH) continue;
+                    handShift[run[0]][i].set(riderTarget[r][i]).sub(riderSource[r][i]);
+                    held[run[0]][i] = true;
+                }
+            }
         }
         if (pull != null) {
             int side = pull[0], k0 = pull[1], peak = pull[2];
@@ -686,6 +697,11 @@ public final class MotionBinding {
                     base[contactSlot(semantic, targetTable, RigRole.SELECTOR)], pivotPosition, targetMetresPerUnit,
                     times, held, handPositions, handShift);
         }
+        int folder = hands.indexOf(MotionChannel.HAND_LEFT);
+        if (definition.stock() != null && folder >= 0 && semantic.has(RigRole.STOCK_GRAB)) {
+            fold(definition, semantic, targetTable, base, pivotPosition, targetMetresPerUnit, times, held[folder],
+                    handPositions[folder], handShift[folder]);
+        }
         // TODO: base from the loaded magazine def; another magazine in the same gun keeps the seated one's
         if (semantic.magBase() != null) {
             Vector3f targetBase = local.set(weaponBaseInverse).mul(base[contactSlot(semantic, targetTable, RigRole.MAG_SOCKET)])
@@ -726,7 +742,7 @@ public final class MotionBinding {
         // carried part, visible keys of a run before its pin: origin at the pinned hand's goal - its pin offset
         for (int r = 0; r < riders.size(); r++) {
             int c = riders.get(r)[1];
-            if (parts.get(c).channel.grab() != parts.get(c).channel.origin()) continue;
+            if (parts.get(c).under || !carried(parts.get(c))) continue;
             for (int[] run : pins.get(r)) {
                 int side = run[0], from = run[1], start = run[2];
                 Vector3f offset = new Vector3f(handPositions[side][start]).sub(riderSource[r][start]);
@@ -1082,6 +1098,33 @@ public final class MotionBinding {
             lean[i] = new Vector3f(paddle).sub(source).sub(handShift[side][i]);
         }
         lean(times, held[side], ride, lean, handShift[side]);
+    }
+
+    /** Hand on {@code stock_grab} over the {@link MotionDef#stock} window, along its {@link SemanticRig#stows} path. */
+    private static void fold(MotionDef definition, SemanticRig semantic, NodeTable table, Matrix4f[] base, Vector3f pivot,
+                             float metresPerUnit, float[] times, boolean[] held, Vector3f[] hand, Vector3f[] shift) {
+        int n = times.length;
+        float[] ride = new float[n];
+        Vector3f[] lean = new Vector3f[n];
+        int grab = contactSlot(semantic, table, RigRole.STOCK_GRAB);
+        for (int i = 0; i < n; i++) {
+            if (times[i] < definition.stock().from() || times[i] > definition.stock().to()) continue;
+            Vector3f at = new Vector3f();
+            for (int slot = grab; slot >= 0; slot = table.parentSlots()[slot]) {
+                for (SemanticRig.Stow stow : semantic.stows()) {
+                    if (table.slotOfName(stow.node()) != slot) continue;
+                    float share = stow.share(definition.folded(times[i]));
+                    at.rotateAxis((float) Math.toRadians(stow.turn() * share), stow.axis().x(), stow.axis().y(), stow.axis().z())
+                            .fma(share, stow.move());
+                }
+                int parent = table.parentSlots()[slot];
+                Matrix4f local = parent < 0 ? base[slot] : base[parent].invertAffine(new Matrix4f()).mul(base[slot]);
+                local.transformPosition(at);
+            }
+            ride[i] = 1;
+            lean[i] = at.sub(pivot).mul(metresPerUnit).sub(hand[i]).sub(shift[i]);
+        }
+        lean(times, held, ride, lean, shift);
     }
 
     /**
@@ -1791,6 +1834,10 @@ public final class MotionBinding {
             if (pin != null) pinned.add(pin);
         }
         return pinned.toArray(new int[0][]);
+    }
+
+    private static boolean carried(Part part) {
+        return part.channel.grab() == part.channel.origin();
     }
 
     /** Rider runs: {first, last} key of visible keys moving +-1 key, gaps {@code <= }{@link #PIN_GAP} merged. */
