@@ -15,12 +15,18 @@ public final class GrenadePose {
 
     static final Vector3fc LOWERED = new Vector3f(0.18F, -0.62F, -0.30F);
     static final Vector3fc HOLD = new Vector3f(0.17F, -0.22F, -0.40F);
+    /** Both hands meet for the pin; then apart. */
+    static final Vector3fc TOGETHER = new Vector3f(0.07F, -0.17F, -0.40F);
+    static final Vector3fc YANKED = new Vector3f(0.16F, -0.17F, -0.40F);
     /** Inside the 70 deg FOV: farther back / out => wind-up leaves the view. */
     static final Vector3fc COCKED = new Vector3f(0.25F, -0.04F, -0.30F);
     static final Vector3fc RELEASE = new Vector3f(0.10F, 0.05F, -0.62F);
-    /** Off hand out of view; its pin pull reaches the pin. */
     static final Vector3fc OFF_PARKED = new Vector3f(-0.26F, -0.80F, -0.12F);
-    static final Vector3fc OFF_PULLED = new Vector3f(-0.22F, -0.30F, -0.38F);
+    static final Vector3fc OFF_REST = new Vector3f(-0.17F, -0.34F, -0.44F);
+    static final Vector3fc OFF_PULLED = new Vector3f(-0.14F, -0.19F, -0.42F);
+    /** Points at the target while the other arm is wound back. */
+    static final Vector3fc OFF_AIM = new Vector3f(-0.15F, -0.08F, -0.56F);
+    static final Vector3fc OFF_SWEEP = new Vector3f(-0.32F, -0.42F, -0.32F);
     static final float RELEASE_AT = 0.35F;
     /** Grenade pitch about view X, rad: cocked tips it back, release forward. */
     static final float PITCH_COCKED = 0.7F;
@@ -48,42 +54,52 @@ public final class GrenadePose {
         public final Vector3f offHand = new Vector3f();
         public float pitch;
         public boolean visible;
-        public boolean pinOut;
+        /** Ring in the off fist. */
+        public boolean ringHeld;
+        /** Thrown. */
+        public boolean ringGone;
         public float spoon;
         /** Off hand -> pin blend weight (pull / re-pin in progress), 0..1. */
         public float onPin;
     }
 
     public static void frame(float pt, Frame out) {
-        float raise = LocalGrenade.lerp(pt, LocalGrenade.raiseO, LocalGrenade.raise);
+        float raise = smooth(LocalGrenade.lerp(pt, LocalGrenade.raiseO, LocalGrenade.raise));
         float pin = LocalGrenade.lerp(pt, LocalGrenade.pinO, LocalGrenade.pin);
         float cock = LocalGrenade.lerp(pt, LocalGrenade.cockO, LocalGrenade.cock);
         float spoon = LocalGrenade.lerp(pt, LocalGrenade.spoonO, LocalGrenade.spoon);
         float toss = LocalGrenade.toss < 0 ? -1 : LocalGrenade.lerp(pt, Math.max(0, LocalGrenade.tossO),
                 LocalGrenade.toss);
-        Vector3f hold = new Vector3f(LOWERED).lerp(HOLD, smooth(raise));
-        out.hand.set(hold).lerp(COCKED, smooth(cock));
-        out.pitch = PITCH_COCKED * smooth(cock);
+        // Pull: first half hands meet, second half they part; the wind-up waits for the pin.
+        float meet = smooth(pin * 2);
+        float yank = smooth((pin - 0.5F) * 2);
+        float wind = smooth(cock) * yank;
+        out.hand.set(LOWERED).lerp(HOLD, raise).lerp(TOGETHER, meet).lerp(YANKED, yank).lerp(COCKED, wind);
+        out.offHand.set(OFF_PARKED).lerp(OFF_REST, raise).lerp(OFF_PULLED, yank).lerp(OFF_AIM, wind);
+        out.pitch = PITCH_COCKED * wind;
+        out.onPin = pin < 0.5F ? meet : 1 - yank;
+        out.ringHeld = pin >= 0.5F;
+        out.ringGone = false;
         out.visible = true;
         if (toss >= 0) {
-            Vector3f from = new Vector3f(HOLD).lerp(COCKED, LocalGrenade.tossFrom);
-            float fromPitch = PITCH_COCKED * LocalGrenade.tossFrom;
+            out.ringGone = out.ringHeld;
+            out.ringHeld = false;
             if (toss < RELEASE_AT) {
                 float t = smooth(toss / RELEASE_AT);
-                out.hand.set(from).lerp(RELEASE, t);
-                out.pitch = Mth.lerp(t, fromPitch, PITCH_RELEASE);
+                out.hand.lerp(RELEASE, t);
+                out.offHand.lerp(OFF_SWEEP, t);
+                out.pitch = Mth.lerp(t, out.pitch, PITCH_RELEASE);
+                out.onPin *= 1 - t;
             } else {
-                out.hand.set(RELEASE).lerp(LOWERED, smooth((toss - RELEASE_AT) / (1 - RELEASE_AT)));
+                float t = smooth((toss - RELEASE_AT) / (1 - RELEASE_AT));
+                out.hand.set(RELEASE).lerp(LOWERED, t);
+                out.offHand.set(OFF_SWEEP).lerp(OFF_PARKED, t);
                 out.pitch = PITCH_RELEASE;
+                out.onPin = 0;
                 out.visible = false;
             }
         }
-        out.pinOut = pin >= 0.5F;
         out.spoon = 1 - (1 - spoon) * (1 - spoon);
-        // Off hand: up to the pin over the first half of the pull, away with it over the second.
-        float reach = pin < 0.5F ? smooth(pin * 2) : smooth((1 - pin) * 2);
-        out.onPin = reach;
-        out.offHand.set(OFF_PARKED).lerp(OFF_PULLED, reach);
         follow(out, toss >= 0 && toss < RELEASE_AT ? OMEGA_THROW : OMEGA);
     }
 

@@ -35,7 +35,7 @@ import java.util.Map;
 
 /**
  * First-person grenade: model at the right fist ({@code grip_right} = fist end), pose from {@link GrenadePose}; left
- * fist blended onto {@code pin} by {@link GrenadePose.Frame#onPin}, else parked below the view. Pin hidden once out; spoon swung by
+ * fist blended onto {@code pin} by {@link GrenadePose.Frame#onPin}. Pulled pin follows the left fist; spoon swung by
  * {@link Hinge#partial} rest -> {@code spoon_released}, hidden once off.
  */
 public final class GrenadeViewmodel {
@@ -50,6 +50,10 @@ public final class GrenadeViewmodel {
     private static final Vector3f ELBOW = new Vector3f();
     private static final Quaternionf HAND = new Quaternionf();
     private static final Quaternionf TURN = new Quaternionf();
+    /** Off fist relative to the ring it pinches: beside it, or the fist hides ring and grenade. View space. */
+    private static final Vector3f PINCH = new Vector3f(-0.048F, -0.018F, 0);
+    /** Grenade past the fist end along the forearm, metres: centred on it, the fist block hides the body. */
+    private static final float HELD_OUT = 0.045F;
     private static final GrenadePose.Frame FRAME = new GrenadePose.Frame();
 
     private GrenadeViewmodel() {
@@ -67,6 +71,7 @@ public final class GrenadeViewmodel {
         final int grip;
         final int pin;
         final int spoon;
+        final Vector3f pinRest;
         /** Spoon released relative to rest, parent space; null = no spoon. */
         @Nullable
         final Matrix4f spoonMotion;
@@ -81,6 +86,7 @@ public final class GrenadeViewmodel {
             morphs = model.morphs().isEmpty() ? null : new float[model.morphs().blockFloats()];
             grip = slot(semantic, RigRole.GRIP_RIGHT);
             pin = slot(semantic, RigRole.PIN);
+            pinRest = semantic.require(RigRole.PIN).localTransform().getTranslation(new Vector3f());
             if (semantic.has(RigRole.SPOON)) {
                 spoon = slot(semantic, RigRole.SPOON);
                 spoonRest = semantic.require(RigRole.SPOON).localTransform();
@@ -101,10 +107,14 @@ public final class GrenadeViewmodel {
             return s;
         }
 
-        void pose(boolean pinOut, float spoonT) {
+        /** @param pinMoved model units off the pin's rest, null = seated */
+        void pose(boolean pinGone, @Nullable Vector3f pinMoved, float spoonT) {
             table.resetToRest(scratch);
-            if (pinOut) {
+            if (pinGone) {
                 table.setScale(scratch, pin, 0, 0, 0);
+            } else if (pinMoved != null) {
+                table.setTranslation(scratch, pin, pinRest.x + pinMoved.x, pinRest.y + pinMoved.y,
+                        pinRest.z + pinMoved.z);
             }
             if (spoon >= 0) {
                 if (spoonT >= 1) {
@@ -166,7 +176,7 @@ public final class GrenadeViewmodel {
         WRIST[1].set(FRAME.offHand);
         Quaternionf hand = null;
         if (rig != null && FRAME.visible) {
-            rig.pose(FRAME.pinOut, FRAME.spoon);
+            rig.pose(FRAME.ringGone, null, FRAME.spoon);
             float mpu = item.def().metresPerUnit();
             Vector3f grip = rig.palette[rig.grip].getTranslation(new Vector3f());
             Quaternionf gripRot = rig.palette[rig.grip].getUnnormalizedRotation(new Quaternionf()).normalize();
@@ -174,15 +184,19 @@ public final class GrenadeViewmodel {
             Vector3f along = new Vector3f(FRAME.hand).sub(SHOULDER[0]).normalize();
             TURN.rotationTo(gripRot.transform(new Vector3f(0, 1, 0)), along).premul(
                     new Quaternionf().rotationX(FRAME.pitch));
-            M.set(VIEW).translate(FRAME.hand).rotate(TURN).scale(mpu).translate(-grip.x, -grip.y, -grip.z);
+            Vector3f held = new Vector3f(along).mul(HELD_OUT).add(FRAME.hand);
+            M.set(VIEW).translate(held).rotate(TURN).scale(mpu).translate(-grip.x, -grip.y, -grip.z);
+            Vector3f pin = rig.palette[rig.pin].getTranslation(new Vector3f()).sub(grip).mul(mpu);
+            TURN.transform(pin).add(held);
+            WRIST[1].lerp(new Vector3f(pin).add(PINCH), FRAME.onPin);
+            if (FRAME.ringHeld) {
+                Vector3f moved = new Vector3f(WRIST[1]).sub(PINCH).sub(pin);
+                TURN.transformInverse(moved).div(mpu);
+                rig.pose(false, moved, FRAME.spoon);
+            }
             DirectRenderer.submitPalette(rig.model, rig.palette, rig.morphs, M, light, OverlayTexture.NO_OVERLAY,
                     0xFFFFFFFF, DirectPass.HAND, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
             hand = HAND.set(TURN).mul(gripRot);
-            if (FRAME.onPin > 0) {
-                Vector3f pin = rig.palette[rig.pin].getTranslation(new Vector3f()).sub(grip).mul(mpu);
-                TURN.transform(pin).add(FRAME.hand);
-                WRIST[1].lerp(pin, FRAME.onPin);
-            }
         }
         for (int side = 0; side < 2; side++) {
             Quaternionf sideHand = side == 0 ? hand : null;

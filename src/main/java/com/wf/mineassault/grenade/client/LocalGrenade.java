@@ -56,8 +56,6 @@ public final class LocalGrenade {
     /** -1 = no throw playing. */
     static float toss = -1;
     static float tossO = -1;
-    /** Cocked share when the throw began (throw starts from there). */
-    static float tossFrom;
 
     private LocalGrenade() {
     }
@@ -186,7 +184,6 @@ public final class LocalGrenade {
         send(GrenadeHandling.Command.THROW);
         GrenadePoses.apply(p, GrenadePoses.Move.THROW, false);
         mode = Mode.IDLE;
-        tossFrom = cock;
         toss = 0;
     }
 
