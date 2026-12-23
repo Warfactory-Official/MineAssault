@@ -6,6 +6,8 @@
   "massKg": 0.16,
   "belt": {
     "link": "ma_lmgs:models/mag_5.56x45_50_loose_link.glb",
-    "pitch": 0.01219
+    "pitch": 0.01219,
+    "empty": "ma_lmgs:models/mag_5.56x45_50_loose_empty.glb",
+    "disintegrating": true
   }
 }

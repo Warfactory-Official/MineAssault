@@ -68,6 +68,8 @@ public enum RigRole {
     SIGHT_EYE,
     SIGHT_LENS,
     BELT_FEED,
+    /** Where a one-piece belt leaves the receiver empty; origin at the port, X = leaving, Z = cartridge axis. */
+    BELT_EXIT,
     BELT_BOX_SOCKET,
     /** TODO strip from the shipped belt boxes + format: ignored. */
     BELT_SPAWN,

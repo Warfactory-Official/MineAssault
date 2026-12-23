@@ -1103,7 +1103,12 @@ final class Validator {
             case GunDef.Feed.Internal in -> in.calibres()
                     .forEach(c -> reachableRound(d, c, "feed.internal calibre " + c));
             case GunDef.Feed.Magazine m -> magazineFeed(d, "magazine", m.accepts(), MagazineDef.Feed.BOX);
-            case GunDef.Feed.Belt b -> magazineFeed(d, "belt", b.accepts(), MagazineDef.Feed.BELT);
+            case GunDef.Feed.Belt b -> {
+                magazineFeed(d, "belt", b.accepts(), MagazineDef.Feed.BELT);
+                if (info != null && info.semantic != null && !info.semantic.has(RigRole.BELT_EXIT)) {
+                    beltExit(d, b.accepts());
+                }
+            }
             case GunDef.Feed.Cell c -> {
                 if (c.round() != null) {
                     round(d, c.round(), "feed.round");
@@ -1289,6 +1294,16 @@ final class Validator {
     }
 
     /** Tag members: existence and requires checked per tag; feed kind and calibre here. */
+    private void beltExit(RawDef d, GunDef.Accepts a) {
+        Set<ResourceLocation> members = new LinkedHashSet<>();
+        members(values(a), List.of(), members);
+        for (ResourceLocation m : members) {
+            if (defs.get(m) instanceof MagazineDef md && md.belt() != null && !md.belt().disintegrating()) {
+                err(d, "feed.belt.accepts " + m + ": one-piece belt needs semantic role belt_exit");
+            }
+        }
+    }
+
     private void magazineFeed(RawDef d, String key, GunDef.Accepts a, MagazineDef.Feed feed) {
         if (a.tag() != null) {
             Tag t = tags.get(a.tag());

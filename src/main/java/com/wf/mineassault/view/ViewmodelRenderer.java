@@ -561,7 +561,8 @@ public final class ViewmodelRenderer {
             view.nodes("mag", magRig.model.layout().nodeTable(), magRig.semantic, magRig.palette, magDrawn);
         }
         DRAW_STATE.drawBelt(BELT, def, s, rig, m, cam, now, light,
-                BELT_CLIP.set(HAND_PROJ).mul(RenderSystem.getModelViewMatrix()), Float.NaN, DirectPass.HAND, true);
+                BELT_CLIP.set(HAND_PROJ).mul(RenderSystem.getModelViewMatrix()),
+                Mth.lerp(pt, p.yOld, p.getY()), DirectPass.HAND, true);
         camera(rig, m);
         long partsNs = parts + System.nanoTime() - p0;
         float deployed = bipodLayer ? Ease.smooth(f.bipod()) : 0;

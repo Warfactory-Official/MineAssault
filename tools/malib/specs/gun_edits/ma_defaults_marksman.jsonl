@@ -261,3 +261,5 @@
 {"gun": "marksman/sr25", "op": "muzzle-device", "back": 76.0, "time": "2026-12-23T16:28:19+00:00"}
 {"gun": "marksman/hk417", "op": "piece", "name": "forward assist", "box": [[14, 33, 224], [37, 56, 249]], "nodes": ["raw:^Object_34\\.body_00$"], "islands": true, "time": "2026-12-23T17:39:54+00:00"}
 {"gun": "marksman/hk417", "op": "part", "role": "forward_assist", "nodes": ["raw:^forward assist$"], "grab": "rear_end", "time": "2026-12-23T17:39:54+00:00"}
+{"gun": "marksman/fal", "op": "piece", "name": "ma_carry_handle", "box": [[-100000.0, -100000.0, -100000.0], [100000.0, 100000.0, 100000.0]], "nodes": ["raw:^Object_2[01]$"], "pivot": [11.48, 42.64, 29.35], "time": "2026-12-23T19:59:03+00:00"}
+{"gun": "marksman/m14", "op": "piece", "name": "ma_rear_swivel", "box": [[-100000.0, -100000.0, -100000.0], [100000.0, 100000.0, 100000.0]], "nodes": ["raw:^Object_24$"], "pivot": [-8.45, -74.68, 469.39], "time": "2026-12-23T19:59:08+00:00"}

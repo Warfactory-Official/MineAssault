@@ -404,7 +404,8 @@ final class GunDrawState {
 
     void drawBelt(BeltView belt, GunDef def, GunState s, GunRig rig, Matrix4fc m, Camera cam, float now, int light,
                   @Nullable Matrix4fc clipMatrix, double floor, DirectPass pass, boolean debug) {
-        belt.draw(md == null ? null : md.def(), rig, magRig, magPose, m, rounds, CycleRate.nominal(def, s), action, clip,
+        belt.draw(md == null ? null : md.def(), rig, magRig, magPose, m, rounds, CycleRate.nominal(def, s),
+                s.wear().serial(), action, clip,
                 clipTime, cam, now, light, clipMatrix, floor, pass, debug);
     }
 

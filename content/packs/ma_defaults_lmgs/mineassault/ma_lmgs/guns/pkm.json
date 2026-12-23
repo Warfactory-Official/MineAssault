@@ -420,6 +420,17 @@
     }
   },
   "jiggle": {
+    "ma_feed_cover": {
+      "hz": 7,
+      "damping": 0.12,
+      "limit": 5,
+      "open": true,
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
     "carry_handle": {
       "axis": [
         0,

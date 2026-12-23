@@ -62,6 +62,10 @@ class PackLoaderTest {
     static final String FX_EXPLODE = BASE + "mineassault/matest/rounds/fx_explode.json";
     static final String DUAL = GUNS + "mineassault/matestg/guns/dual.json";
     static final String STINGER = GUNS + "mineassault/matestg/guns/stinger_placeholder.json";
+    static final String LMG = GUNS + "mineassault/matestg/guns/lmg.json";
+    static final String BELT100 = BASE + "mineassault/matest/magazines/belt100.json";
+    static final String BELT = "{\"link\":\"matest:models/l.glb\",\"pitch\":0.014,\"empty\":\"matest:models/e.glb\","
+            + "\"disintegrating\":%s}";
     static final String DISPOSABLE = GUNS + "mineassault/matestg/guns/disposable.json";
     static final String MCMETA = "{\"pack\":{\"pack_format\":34,\"description\":\"d\"},\"mineassault\":{\"id\":\"%s\"%s}}";
 
@@ -804,6 +808,12 @@ class PackLoaderTest {
                         "roundNodes: node 'nope' not in model"),
                 new Case("round node count", edit(DUAL, o -> o.add("roundNodes", obj("{\"mount\":-1}"))), DUAL,
                         "roundNodes.mount"),
+                new Case("belt without empty link", edit(BELT100, o -> o.add("belt",
+                        obj("{\"link\":\"matest:models/l.glb\",\"pitch\":0.014}"))), BELT100, "belt: missing required 'empty'"),
+                new Case("belt disintegrating type", edit(BELT100, o -> o.add("belt", obj(BELT.formatted("\"yes\"")))),
+                        BELT100, "belt.disintegrating"),
+                new Case("one-piece belt without exit", edit(BELT100, o -> o.add("belt", obj(BELT.formatted(false)))),
+                        LMG, "one-piece belt needs semantic role belt_exit"),
                 new Case("coupled belt", edit(BASE + "mineassault/matest/magazines/belt100.json",
                         o -> o.addProperty("coupled", 2)), BASE + "mineassault/matest/magazines/belt100.json",
                         "coupled belt"),

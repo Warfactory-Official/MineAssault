@@ -35,6 +35,9 @@ import java.util.List;
 /**
  * Belt links of one drawn belt-magazine gun by {@link Stage}; box mouth derived per gun x box (shared boxes seat at
  * different sockets). No box => hanging from the feed, routed by guides.
+ * <p>
+ * One-piece belt: fired links hang joined from {@code belt_exit}; its root follows the loaded belt off the tray
+ * ({@code belt.held}) and the box out of its seat, so it leaves with them.
  */
 final class BeltView {
     /**
@@ -64,6 +67,8 @@ final class BeltView {
     /** Belt/stub count ramp-in after a stage/identity change (hand drapes it, not a snap to full length), s. */
     private static final float DRAG_S = 0.3F;
     private static final int OFF_HAND = 1;
+    /** Box off its seat, m: empty tail's root starts / ends the move from the exit to the belt's own root. */
+    private static final float PULL_FROM = 0.02F, PULL_TO = 0.12F;
     /** Mouth search: droop steps BEND -> 0. */
     private static final int DROOPS = 4;
     /**
@@ -76,14 +81,22 @@ final class BeltView {
             END = new Vector3f(), INTO = new Vector3f(), G = new Vector3f(), HAND_AT = new Vector3f(),
             ROOT = new Vector3f(), ROOT_OUT = new Vector3f(), ROOT_AXIS = new Vector3f(), LO = new Vector3f(),
             HI = new Vector3f(), C = new Vector3f(), FEED_X = new Vector3f(), TAIL_Y = new Vector3f(),
-            TAIL_AT = new Vector3f();
+            TAIL_AT = new Vector3f(), EXIT_AT = new Vector3f(), EXIT_OUT = new Vector3f(), EMPTY_ROOT = new Vector3f(),
+            EMPTY_OUT = new Vector3f(), EMPTY_AXIS = new Vector3f(), SEAT_AT = new Vector3f();
     private static final float[] AABB = new float[6];
-    private static final Matrix4f TAIL_POSE = new Matrix4f();
+    private static final Matrix4f TAIL_POSE = new Matrix4f(), SEAT = new Matrix4f(), SEAT_INV = new Matrix4f();
+    private static final List<Vector3f> EXIT_GUIDE = new ArrayList<>();
+    private static final Vector3f EXIT_VIA = new Vector3f();
     private static final List<Vector3f> GUIDES = new ArrayList<>(), GUIDE_POOL = new ArrayList<>();
 
     private Vec3 origin = Vec3.ZERO;
     @Nullable
     private BeltChain chain;
+    /** Fired links of a one-piece belt. */
+    @Nullable
+    private BeltChain empty;
+    /** Shared: first and third person draw one gun through different views. */
+    private static final BeltSpent SPENT = new BeltSpent();
     @Nullable
     private MagazineDef mag;
     private float at, shift, resetAt;
@@ -108,13 +121,20 @@ final class BeltView {
      * none; {@code debug} => {@link ViewObservers} fed.
      */
     void draw(@Nullable MagazineDef mag, GunRig rig, @Nullable MagRig magRig, Matrix4fc magPose, Matrix4fc m, int rounds,
-              float rpm, @Nullable GunAction action, @Nullable String clipKey, float clipTime, Camera cam, float now,
+              float rpm, long serial, @Nullable GunAction action, @Nullable String clipKey, float clipTime, Camera cam, float now,
               int light, @Nullable Matrix4fc clip,
               double floor, DirectPass pass, boolean debug) {
         MagazineDef.Belt b = mag == null ? null : mag.belt();
         int feed = rig.roleSlot(RigRole.BELT_FEED);
+        int exit = rig.roleSlot(RigRole.BELT_EXIT);
+        int fired = 0;
+        if (b == null) SPENT.forget(serial);
+        else fired = SPENT.fired(serial, mag.id(), rounds, action != null && GunAnimator.reloading(action));
         GemRenderGltfModel link = b == null || feed < 0 || rounds == 0 ? null : GunModels.model(b.link());
-        if (link == null) {
+        // asked before the first shot: a disintegrating gun's link must be built when it is shed
+        GemRenderGltfModel bare = b == null ? null : GunModels.model(b.empty());
+        GemRenderGltfModel loose = feed < 0 || exit < 0 || fired == 0 || b == null || b.disintegrating() ? null : bare;
+        if (link == null && loose == null) {
             if (debug) {
                 ViewObservers.get().beltHidden(mag == null ? BeltHidden.NO_MAG : b == null ? BeltHidden.NOT_BELT
                                 : feed < 0 ? BeltHidden.NO_FEED_NODE : rounds == 0 ? BeltHidden.EMPTY
@@ -122,6 +142,7 @@ final class BeltView {
                         b == null ? null : b.link(), rounds);
             }
             chain = null;
+            empty = null;
             return;
         }
         boolean boxed = magRig != null;
@@ -130,6 +151,7 @@ final class BeltView {
                 ViewObservers.get().beltHidden(BeltHidden.STOWED, rig.def.id(), mag.id(), b.link(), rounds);
             }
             chain = null;
+            empty = null;
             return;
         }
         FRAME.set(m).mul(rig.palette[feed]);
@@ -150,23 +172,30 @@ final class BeltView {
                 ViewObservers.get().beltHidden(BeltHidden.NOT_HELD, rig.def.id(), mag.id(), b.link(), rounds);
             }
             chain = null;
+            empty = null;
             return;
         }
         if (boxed) mouth(rig, magRig, mag.metresPerUnit(), magPose, m, b.pitch());
         // HELD <-> FED: same belt carried on (beltRemove reverses beltFeed)
-        if (chain == null || this.mag != mag || stage != this.stage && this.stage != Stage.HELD
+        if (chain == null && empty == null || this.mag != mag || stage != this.stage && this.stage != Stage.HELD
                 && !(this.stage == Stage.FED && stage == Stage.HELD) || now < at
                 || debug && ViewObservers.get().beltResetPending()) {
-            chain = new BeltChain(b.pitch());
-            if (debug) {
-                ViewObservers.get().beltChain(chain);
-            }
+            chain = null;
+            if (this.mag != mag || now < at) empty = null;
             origin = cam.getPosition();
             this.mag = mag;
             at = now;
             resetAt = now;
             shift = 0;
             this.rounds = rounds;
+        }
+        if (link == null) {
+            chain = null;
+        } else if (chain == null) {
+            chain = new BeltChain(b.pitch());
+            if (debug) {
+                ViewObservers.get().beltChain(chain);
+            }
         }
         this.stage = stage;
         float dt = now - at;
@@ -218,6 +247,25 @@ final class BeltView {
             }
         }
         if (stage != Stage.FED) ROOT_AXIS.set(AXIS).fma(-AXIS.dot(ROOT_OUT), ROOT_OUT).normalize();
+        at = now;
+        if (loose == null) {
+            empty = null;
+        } else {
+            float pulled = boxed ? smooth((leftSeat(rig, magRig, mag.metresPerUnit(), magPose) - PULL_FROM)
+                    / (PULL_TO - PULL_FROM)) : 0;
+            float lifted = held == null || stage == Stage.FED ? 0
+                    : lift ? stage == Stage.LOOSE ? 1 : smooth((clipTime - held.from()) / (held.to() - held.from()))
+                    : boxed ? 0 : stage == Stage.LOOSE ? 1 : 1 - smooth((clipTime - held.to()) / LAY_S + 1);
+            drawEmpty(loose, b, rig, m, exit, fired, Math.max(lifted, pulled), pulled, dt, light, clip, floor, pass);
+        }
+        if (link != null) {
+            drawLoaded(link, b, rig, mag, fed, boxed, rounds, dt, now, light, clip, floor, pass, debug);
+        }
+    }
+
+    private void drawLoaded(GemRenderGltfModel link, MagazineDef.Belt b, GunRig rig, MagazineDef mag, boolean fed,
+                            boolean boxed, int rounds, float dt, float now, int light, @Nullable Matrix4fc clip,
+                            double floor, DirectPass pass, boolean debug) {
         double above = WORLD.transformPosition(C.set(ROOT)).y + origin.y - floor;
         int hang = Double.isNaN(floor) ? HANG : Math.clamp((long) (above / b.pitch()), 0, HANG);
         boolean anchored = boxed && stage != Stage.LOOSE;
@@ -226,7 +274,6 @@ final class BeltView {
         int count = Math.min(rounds, Math.round((!boxed ? hang : stage == Stage.LOOSE ? STUB : rounds) * rampT));
         chain.update(ROOT, ROOT_OUT, ROOT_AXIS, GUIDES, anchored ? END : null, anchored ? INTO : null, count, G, WORLD,
                 dt);
-        at = now;
         int drawn = BeltRenderer.submit(link, chain, chain.links(), fed ? shift : 0, FRAME.identity(),
                 anchored ? null : clip, light, OverlayTexture.NO_OVERLAY, ViewObservers.get().tint(ViewObserver.Part.BELT), pass);
         int last = chain.links() - 1;
@@ -247,6 +294,58 @@ final class BeltView {
                     shift, drawn, ROOT, anchored ? null : clip, HAND_AT, rig.playerArmMotionTargetSlot(OFF_HAND) >= 0,
                     ROOT_OUT, ROOT_AXIS, GUIDES, anchored ? END : null, anchored ? INTO : null);
         }
+    }
+
+    /**
+     * Fired links of a one-piece belt: from the exit ({@code k = 0}) to the loaded belt's {@link #ROOT} ({@code 1}), in
+     * between routed back over the exit until the box is {@code pulled} away.
+     */
+    private void drawEmpty(GemRenderGltfModel link, MagazineDef.Belt b, GunRig rig, Matrix4fc m, int exit, int fired,
+                           float k, float pulled, float dt, int light, @Nullable Matrix4fc clip, double floor,
+                           DirectPass pass) {
+        FRAME.set(m).mul(rig.palette[exit]);
+        FRAME.getTranslation(EXIT_AT);
+        FRAME.getColumn(0, EXIT_OUT).normalize();
+        FRAME.getColumn(2, EMPTY_AXIS).normalize();
+        EMPTY_ROOT.set(EXIT_AT).lerp(ROOT, k);
+        Vector3f via = EXIT_VIA.set(EXIT_AT).lerp(EMPTY_ROOT, pulled);
+        boolean routed = via.distance(EMPTY_ROOT) > b.pitch();
+        if (routed) EMPTY_OUT.set(via).sub(EMPTY_ROOT).normalize();
+        else EMPTY_OUT.set(EXIT_OUT).lerp(C.set(G).normalize(), k).normalize();
+        EMPTY_AXIS.fma(-EMPTY_AXIS.dot(EMPTY_OUT), EMPTY_OUT).normalize();
+        double above = WORLD.transformPosition(C.set(EMPTY_ROOT)).y + origin.y - floor;
+        int count = emptyLinks(fired, above, b.pitch());
+        if (routed) route(EXIT_GUIDE, EMPTY_ROOT, via, count);
+        if (empty == null) empty = new BeltChain(b.pitch());
+        empty.update(EMPTY_ROOT, EMPTY_OUT, EMPTY_AXIS, routed ? EXIT_GUIDE : List.of(), null, null, count, G, WORLD, dt);
+        // advance: the new link leaves the port
+        BeltRenderer.submit(link, empty, empty.links(), -shift, FRAME.identity(), clip, light,
+                OverlayTexture.NO_OVERLAY, ViewObservers.get().tint(ViewObserver.Part.BELT), pass);
+    }
+
+    /**
+     * {@code from -> to} as guides for a chain of {@code count}. One guide per 12 links: wflib sizes its link stations by
+     * the guide count and overruns them on fewer. TODO drop once a wflib sizing stations by {@code count} is pinned
+     */
+    static void route(List<Vector3f> guides, Vector3fc from, Vector3fc to, int count) {
+        int n = count / 12 + 1;
+        guides.clear();
+        for (int i = 1; i <= n; i++) guides.add(new Vector3f(from).lerp(to, i / (float) n));
+    }
+
+    /** {@code above}: root height over the floor, m; NaN => no floor. */
+    static int emptyLinks(int fired, double above, float pitch) {
+        int hang = Double.isNaN(above) ? HANG : Math.clamp((long) (above / pitch), 0, HANG);
+        return Math.min(fired, hang);
+    }
+
+    /** Box origin's distance from its seat on the gun, m. */
+    private static float leftSeat(GunRig rig, MagRig magRig, float magMetres, Matrix4fc magPose) {
+        int root = rig.roleSlot(RigRole.ROOT);
+        SemanticMount.seat(rig.reference[rig.roleSlot(RigRole.MAG_SOCKET)], magRig.mountFrame(),
+                rig.def.metresPerUnit(), magMetres, SEAT);
+        SEAT.mulLocal(rig.reference[root].invertAffine(SEAT_INV)).mulLocal(rig.palette[root]);
+        return SEAT.getTranslation(SEAT_AT).distance(magPose.getTranslation(C)) * rig.def.metresPerUnit();
     }
 
     private static float smooth(float x) {

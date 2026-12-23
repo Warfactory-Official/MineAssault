@@ -560,5 +560,18 @@
     "wear": {
       "spread": 0.331
     }
+  },
+  "jiggle": {
+    "Beretta ARX160 1 Sling Swivel 1": {
+      "hz": 5,
+      "damping": 0.08,
+      "limit": 35,
+      "gravity": 0,
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    }
   }
 }

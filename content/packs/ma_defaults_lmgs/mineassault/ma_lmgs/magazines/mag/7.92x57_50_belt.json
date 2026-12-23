@@ -25,7 +25,8 @@
   },
   "belt": {
     "link": "ma_lmgs:models/mag_7.92x57_50_belt_link.glb",
-    "pitch": 0.01518
+    "pitch": 0.01518,
+    "empty": "ma_lmgs:models/mag_7.92x57_50_belt_empty.glb"
   },
   "hudShape": [
     [

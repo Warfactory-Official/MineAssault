@@ -67,7 +67,7 @@ public final class MuzzleFx {
     /** Fouling per shot = preset puff count; decays per tick. Puff chance 0 at {@code FOUL_MIN}, 1 at {@code FOUL_FULL}. */
     static final float FOUL_MIN = 4, FOUL_FULL = 14, FOUL_DECAY = 0.15F;
     /** Queued cases per shooter; beyond => oldest played by fallback. */
-    static final int MAX_CASES = 16;
+    static final int MAX_CASES = 32;
     /** Queued flashes per shooter (> 1 shot per frame). */
     static final int MAX_FLASHES = 2;
     /** Ejection speed (blocks/s) along `eject` +X / world up (scaled 1 + min(0, out.y)) / back. */
@@ -76,6 +76,8 @@ public final class MuzzleFx {
     static final float EJECT_BACK = 0.4F;
     /** Launch speed factor of a {@link #kept} case: flicked by a hand-worked action, not the gas / recoil cycle. */
     static final float EJECT_HAND = 0.6F;
+    /** Launch speed factor of a belt link: falls beside its case, not on it. */
+    static final float EJECT_LINK = 0.7F;
     /** s past {@code ejectDelay} a ride case waits for the bolt to carry it out ({@link #rode}). */
     static final float RIDE_GRACE = 0.35F;
     /** Cylinder dump: s between cases, spawn scatter (blocks, sigma) about EJECT, launch speed sigma (blocks/s). */
@@ -189,12 +191,23 @@ public final class MuzzleFx {
             BREECHES.shot(key(shooter, def.id()), fired, GunLogic.cylinder(def));
             return;
         }
+        float delay = def.effects().ejectDelay();
+        float at = GunFx.latest() + delay;
+        long tick = ticks + Math.round(delay * 20);
         CaseKind k = CaseKind.of(fired, false);
         if (k != null) {
-            float delay = def.effects().ejectDelay();
-            queue(shooter, p, new Case(k, GunFx.latest() + delay, ticks + Math.round(delay * 20), false, null, false,
-                    null));
+            queue(shooter, p, new Case(k, at, tick, false, null, false, null));
         }
+        ResourceLocation link = shedLink(s.mag().map(m -> m.def().belt()).orElse(null));
+        if (link != null) {
+            queue(shooter, p, new Case(CaseKind.link(link), at, tick, false, null, false, null));
+        }
+    }
+
+    /** Loose link a shot off {@code belt} throws; null none. */
+    @Nullable
+    static ResourceLocation shedLink(@Nullable MagazineDef.Belt belt) {
+        return belt != null && belt.disintegrating() ? belt.empty() : null;
     }
 
     /** Case kept in the breech until a hand opens it ({@link #release}). */
@@ -475,12 +488,18 @@ public final class MuzzleFx {
         } else {
             at = q.from != null ? q.from : at.subtract(out.scale(CHAMBER_INSET));
         }
-        ParticleEmitter em = FxWorld.emitter(kind, at.x, at.y, at.z);
+        // link model still building (first frames of a session / reload): no link
+        ParticleEmitter em = kind.link() != null && kind.model() == null ? null
+                : FxWorld.emitter(kind, at.x, at.y, at.z);
         if (em == null) {
             return;
         }
-        FxProbe.PROBE.casings++;
-        lastEject = at;
+        if (kind.link() == null) {
+            FxProbe.PROBE.casings++;
+            lastEject = at;
+        } else {
+            FxProbe.PROBE.links++;
+        }
         double vx, vy, vz;
         Vector3f w;
         if (drawn) {
@@ -497,7 +516,7 @@ public final class MuzzleFx {
             w = new Vector3f((float) RANDOM.nextGaussian(), (float) RANDOM.nextGaussian(),
                     (float) RANDOM.nextGaussian()).mul(SPIN_DUMP);
         } else {
-            float k = kept(def) || kind.live() ? EJECT_HAND : 1;
+            float k = kept(def) || kind.live() ? EJECT_HAND : kind.link() != null ? EJECT_LINK : 1;
             float r = k * EJECT_OUT * (0.8F + 0.4F * RANDOM.nextFloat());
             float up = k * EJECT_UP * (0.8F + 0.4F * RANDOM.nextFloat()) * (1 + (float) Math.min(0, out.y));
             float back = k * EJECT_BACK * RANDOM.nextFloat();
@@ -507,7 +526,7 @@ public final class MuzzleFx {
             w = new Vector3f(b).cross(o).normalize(SPIN_YAW * (0.8F + 0.4F * RANDOM.nextFloat()))
                     .fma(SPIN_TUMBLE * (RANDOM.nextFloat() * 2 - 1), o);
         }
-        lastEjectV = new Vec3(vx - u.x, vy - u.y, vz - u.z);
+        if (kind.link() == null) lastEjectV = new Vec3(vx - u.x, vy - u.y, vz - u.z);
         Vector3f v = new Vector3f((float) vx, (float) vy, (float) vz);
         ParticleStyle style = ParticleBuffer.getInstance().style(CaseKind.style());
         float radius = kind.radius() * CaseKind.SCALE;
@@ -519,13 +538,14 @@ public final class MuzzleFx {
             em.spawn(LevelContactProbe.of(level), at.x, at.y, at.z, vx, vy, vz, CaseKind.LIFE, CaseKind.SCALE,
                     CaseFlight.phase(v.x, v.z, b), 1, radius, look);
         }
-        if (def.effects().ejectSmoke()) {
+        if (def.effects().ejectSmoke() && kind.link() == null) {
             ejectSmokes++;
             FxWorld.emitter(FxKind.SMOKE, port.x, port.y, port.z).spawn(port.x, port.y, port.z,
                     u.x + out.x * 0.4, u.y + out.y * 0.4 + 0.2, u.z + out.z * 0.4, 0.6F + 0.3F * RANDOM.nextFloat(),
                     0.25F, RANDOM.nextFloat() * 6.2832F, 1, look);
         }
-        if (!c.hits()) {
+        // a link lands with its case's sound
+        if (!c.hits() || kind.link() != null) {
             return;
         }
         ParticleCollision.positionAt(style, V.zero(), v, c, c.contactAge(), V);
@@ -581,6 +601,7 @@ public final class MuzzleFx {
 
     /** Undrawn case: sound at the feet, pack {@code delay} after its shot. */
     private static void fallback(@Nullable Entity e, GunDef def, Case c) {
+        if (c.kind.link() != null) return;
         ClientLevel level = Minecraft.getInstance().level;
         SoundSpec s = e == null || level == null ? null : casingSound(level, def, e.getX(), e.getY(), e.getZ());
         if (s == null) {

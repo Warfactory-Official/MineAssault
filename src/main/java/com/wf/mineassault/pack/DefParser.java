@@ -391,7 +391,8 @@ final class DefParser {
             if (feed != MagazineDef.Feed.BELT) {
                 s.add("belt", "belt link on a box magazine");
             }
-            belt = new MagazineDef.Belt(beltObject.reqRl("link"), beltObject.reqNum("pitch", Range.POS));
+            belt = new MagazineDef.Belt(beltObject.reqRl("link"), beltObject.reqNum("pitch", Range.POS),
+                    beltObject.reqRl("empty"), beltObject.bool("disintegrating", false));
             beltObject.end();
         }
         float loadSeconds = definitionObject.num("loadSecondsPerRound", 0, Range.POS);
@@ -891,7 +892,7 @@ final class DefParser {
         }
         GunDef.Jiggle j = new GunDef.Jiggle(o.num("hz", 6, JIGGLE_HZ), o.num("damping", 0.15, Range.POS),
                 o.num("limit", 10, JIGGLE_LIMIT), axis == null ? null : axis.normalize(),
-                o.num("gravity", 0, Range.NONNEG));
+                o.num("gravity", 0, Range.NONNEG), o.bool("open", false));
         o.end();
         return j;
     }

@@ -412,5 +412,18 @@
     "wear": {
       "spread": 0.411
     }
+  },
+  "jiggle": {
+    "ma_carry_handle": {
+      "hz": 4,
+      "damping": 0.15,
+      "limit": 12,
+      "gravity": 0.15,
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
   }
 }

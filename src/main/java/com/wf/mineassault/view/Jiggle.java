@@ -20,7 +20,7 @@ import java.util.stream.IntStream;
 /**
  * {@link GunDef#parts()} {@code jiggle} nodes of one gun model. Sim in the inertial frame of {@link BeltView} (world axes,
  * camera-relative) on the drawn pose => camera turn, deadzone, recoil, walk and clip motion all drive it. Parents before
- * children: a child's rest rides its parent's swing.
+ * children: a child's rest rides its parent's swing. A hand on a part, or a shut {@code open} lid => rides the pose.
  */
 final class Jiggle {
     /** Integration step, s. */
@@ -41,6 +41,12 @@ final class Jiggle {
     /** Inertial origin re-based past this distance from the camera, m (float precision). */
     private static final double REBASE_M = 64;
     private static final float G = 9.81F;
+    /** {@code open} lid: swing share 0 at this opening -> 1 at {@link #OPEN_FULL}, deg. */
+    static final float OPEN_FROM = 15, OPEN_FULL = 45;
+    /** Palm within this of the part (pivot -> far end), m => held. */
+    static final float HELD_M = 0.07F;
+    /** Swing share ramp out / back in, s. */
+    private static final float LET_GO_S = 0.15F, TAKE_S = 0.08F;
 
     final int[] slots;
     /** Per bone: its slot + descendants, rotated with it. */
@@ -48,8 +54,13 @@ final class Jiggle {
     /** Tip, node-local, model units. */
     final Vector3f[] tip;
     final GunDef.Jiggle[] params;
+    /** Bone's parent slot (-1 none) and its reference rotation in it. */
+    final int[] parents;
+    final Quaternionf[] rest;
 
-    Jiggle(int[] slots, int[][] subtree, Vector3f[] tip, GunDef.Jiggle[] params) {
+    Jiggle(int[] slots, int[][] subtree, Vector3f[] tip, GunDef.Jiggle[] params, int[] parents, Quaternionf[] rest) {
+        this.parents = parents;
+        this.rest = rest;
         this.slots = slots;
         this.subtree = subtree;
         this.tip = tip;
@@ -77,11 +88,15 @@ final class Jiggle {
         GunDef.Jiggle[] params = new GunDef.Jiggle[n];
         float[] box = new float[6];
         Vector3f c = new Vector3f();
+        int[] up = new int[n];
+        Quaternionf[] rest = new Quaternionf[n];
         for (int k = 0; k < n; k++) {
             String name = names[order[k]];
             int slot = slotOf[order[k]];
             slots[k] = slot;
             params[k] = spec.get(name);
+            up[k] = parents[slot];
+            rest[k] = relative(reference, up[k], slot, new Quaternionf());
             subtree[k] = IntStream.range(0, parents.length).filter(d -> under(parents, d, slot)).toArray();
             Vector3f sum = new Vector3f();
             int boxes = 0;
@@ -105,7 +120,31 @@ final class Jiggle {
                         + (axis == null ? "origin" : "hinge axis"));
             }
         }
-        return new Jiggle(slots, subtree, tip, params);
+        return new Jiggle(slots, subtree, tip, params, up, rest);
+    }
+
+    private static Quaternionf relative(Matrix4f[] pose, int parent, int slot, Quaternionf out) {
+        if (parent < 0) return pose[slot].getNormalizedRotation(out);
+        Quaternionf p = pose[parent].getNormalizedRotation(new Quaternionf());
+        return pose[slot].getNormalizedRotation(out).premul(p.conjugate());
+    }
+
+    /** Swing share bone {@code opened} deg off its reference pose, {@code gap} m from the nearer palm, may show. */
+    static float share(boolean lid, float opened, float gap) {
+        if (gap < HELD_M) return 0;
+        return lid ? Math.clamp((opened - OPEN_FROM) / (OPEN_FULL - OPEN_FROM), 0, 1) : 1;
+    }
+
+    /** Share {@code w} moved toward {@code target} over {@code dt}. */
+    static float ramp(float w, float target, float dt) {
+        return target > w ? Math.min(target, w + dt / LET_GO_S) : Math.max(target, w - dt / TAKE_S);
+    }
+
+    /** Palm {@code h} to the segment {@code a -> b}. */
+    static float gap(Vector3fc h, Vector3fc a, Vector3fc b) {
+        Vector3f ab = new Vector3f(b).sub(a), ah = new Vector3f(h).sub(a);
+        float u = ab.lengthSquared() > 0 ? Math.clamp(ah.dot(ab) / ab.lengthSquared(), 0, 1) : 0;
+        return ah.fma(-u, ab).length();
     }
 
     private static boolean under(int[] parents, int d, int root) {
@@ -120,7 +159,8 @@ final class Jiggle {
     private static final Vector3f P = new Vector3f(), T = new Vector3f(), AXIS = new Vector3f(), FROM = new Vector3f(),
             TO = new Vector3f();
     private static final Quaternionf Q = new Quaternionf();
-    private static final Vector3f PM = new Vector3f();
+    private static final Vector3f PM = new Vector3f(), END_M = new Vector3f();
+    private static final Quaternionf REL = new Quaternionf(), IDENTITY = new Quaternionf();
 
     /**
      * Steps {@code st} on {@code rig}'s posed palette drawn at {@code m} (pose space) and rotates each jiggle subtree
@@ -146,7 +186,9 @@ final class Jiggle {
             NODE.transformPosition(j.tip[k], T);
             Vector3fc axis = j.params[k].axis();
             if (axis != null) NODE.transformDirection(axis, AXIS).normalize();
-            if (snap || st.p0[k].distanceSquared(P) > JUMP_M * JUMP_M) {
+            float share = share(rig, j, k);
+            st.w[k] = snap ? share : ramp(st.w[k], share, dt);
+            if (snap || st.w[k] == 0 || st.p0[k].distanceSquared(P) > JUMP_M * JUMP_M) {
                 st.place(k, P, T);
             } else {
                 st.step(k, P, T, axis == null ? null : AXIS, dt);
@@ -160,12 +202,28 @@ final class Jiggle {
             }
             if (!(FROM.lengthSquared() > 0 && TO.lengthSquared() > 0)) continue;
             Q.rotationTo(WORLD_INV.transformDirection(FROM), WORLD_INV.transformDirection(TO));
+            if (st.w[k] < 1) Q.slerp(IDENTITY, 1 - st.w[k]);
             rig.palette[j.slots[k]].getTranslation(PM);
             DELTA.translation(PM).rotate(Q).translate(-PM.x, -PM.y, -PM.z);
             for (int d : j.subtree[k]) {
                 rig.palette[d].mulLocal(DELTA);
             }
         }
+    }
+
+    private static float share(GunRig rig, Jiggle j, int k) {
+        int slot = j.slots[k];
+        float opened = 0;
+        if (j.params[k].open()) {
+            Quaternionf now = relative(rig.palette, j.parents[k], slot, REL);
+            float dot = Math.abs(now.dot(j.rest[k]));
+            opened = (float) Math.toDegrees(2 * Math.acos(Math.min(1, dot)));
+        }
+        rig.palette[slot].getTranslation(PM);
+        // part's far end: its mesh centre mirrored past the pivot
+        rig.palette[slot].transformPosition(j.tip[k], END_M).mul(2).sub(PM);
+        float gap = Math.min(gap(rig.playerArmHandModel(0), PM, END_M), gap(rig.playerArmHandModel(1), PM, END_M));
+        return share(j.params[k].open(), opened, gap * rig.def.metresPerUnit());
     }
 
     /** Spring state of one holder's gun: world tip + velocity per bone, relative to {@link #origin}. */
@@ -177,6 +235,8 @@ final class Jiggle {
         private long nanos;
         /** Tip, velocity; pivot + rest tip, {@link #POSE_TAU} low-passed. */
         Vector3f[] x = {}, v = {}, p0 = {}, t0 = {};
+        /** Swing share shown. */
+        float[] w = {};
         private final Vector3f vp = new Vector3f(), vt = new Vector3f(), pivot = new Vector3f(),
                 rest = new Vector3f(), r = new Vector3f(), u = new Vector3f(), a = new Vector3f(), pf = new Vector3f(),
                 tf = new Vector3f(), arm = new Vector3f();
@@ -189,6 +249,7 @@ final class Jiggle {
             v = fresh(n);
             p0 = fresh(n);
             t0 = fresh(n);
+            w = new float[n];
         }
 
         private static Vector3f[] fresh(int n) {

@@ -27,9 +27,13 @@ public record MagazineDef(ResourceLocation id, Display display, ResourceLocation
         this(id, display, calibre, capacity, feed, maxLinks, massKg, hudShape, coupled, roundNodes, null, null, 0);
     }
 
-    /** {@code link}: model of one link + round (origin on the cartridge axis, X along the belt, Z = cartridge axis, m);
-     * {@code pitch} m. */
-    public record Belt(ResourceLocation link, float pitch) {
+    /**
+     * {@code link}: model of one link + round (origin on the cartridge axis, X along the belt, Z = cartridge axis, m);
+     * {@code pitch} m. {@code empty}: the link alone, same frame, X = away from the gun on the exit side.
+     * {@code disintegrating}: a loose {@code empty} leaves with each spent case; else they hang joined from
+     * {@code belt_exit}.
+     */
+    public record Belt(ResourceLocation link, float pitch, ResourceLocation empty, boolean disintegrating) {
     }
 
     /** Rounds one link holds: {@code capacity} per coupled magazine. */

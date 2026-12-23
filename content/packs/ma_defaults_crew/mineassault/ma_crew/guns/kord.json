@@ -371,5 +371,18 @@
     "wear": {
       "spread": 0.462
     }
+  },
+  "jiggle": {
+    "ma_feed_cover": {
+      "hz": 7,
+      "damping": 0.12,
+      "limit": 5,
+      "open": true,
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    }
   }
 }

@@ -569,11 +569,16 @@ public final class MotionBinding {
         boolean[][] held = new boolean[hands.size()][samples];
         Vector3f[] contactK = new Vector3f[contactCount];
         Vector3f[] contactShift = new Vector3f[contactCount];
+        // shot-cycled part: no hand rides it (M3: crank handle 6 cm off the trigger hand's path)
+        boolean shot = switch (definition.action()) {
+            case FIRE, FIRE_LAST, FIRE_ADS, FIRE_LAST_ADS -> true;
+            default -> false;
+        };
         for (int c = 0; c < hands.size(); c++) {
             for (int i = 0; i < samples; i++) {
                 System.arraycopy(sourceK, 0, contactK, 0, contactCount);
                 System.arraycopy(shift, 0, contactShift, 0, contactCount);
-                for (int r = 0; r < riders.size(); r++) {
+                for (int r = 0; !shot && r < riders.size(); r++) {
                     int contact = riders.get(r)[0];
                     contactK[contact] = riderSource[r][i];
                     contactShift[contact] = new Vector3f(riderTarget[r][i]).sub(riderSource[r][i]);
@@ -589,8 +594,8 @@ public final class MotionBinding {
         List<int[][]> pins = new ArrayList<>(riders.size());
         for (int r = 0; r < riders.size(); r++) {
             int c = riders.get(r)[1];
-            int[][] pin = pin(times, partT[c], partR[c], partS[c], riderSource[r], riderTarget[r], handPositions, handShift,
-                    held);
+            int[][] pin = shot ? new int[0][] : pin(times, partT[c], partR[c], partS[c], riderSource[r], riderTarget[r],
+                    handPositions, handShift, held);
             pins.add(pin);
             if (!parts.get(c).under || !carried(parts.get(c))) continue;
             // own frame, path exact: hand rides the round (host parts: round rides the hand, below)

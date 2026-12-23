@@ -83,3 +83,7 @@
 {"gun": "gpmg/mg3", "op": "post", "time": "2026-12-23T11:35:57+00:00"}
 {"gun": "gpmg/mg3", "op": "frame", "role": "grip_left", "by": [-25, -25, 80], "time": "2026-12-23T11:43:01+00:00"}
 {"gun": "gpmg/m240b", "op": "frame", "role": "grip_left", "by": [-50, -20, 120], "time": "2026-12-23T11:43:17+00:00"}
+{"gun": "gpmg/mg3", "op": "frame", "role": "belt_exit", "at": [37.7, 48.1, 122], "time": "2026-12-23T19:38:42+00:00"}
+{"gun": "gpmg/mg3", "op": "frame", "role": "belt_exit", "rotation": [-0.0, 0.0, -0.084927, 0.996387], "time": "2026-12-23T19:38:42+00:00"}
+{"gun": "gpmg/rpd", "op": "frame", "role": "belt_exit", "at": [16, 55, 75], "time": "2026-12-23T19:38:50+00:00"}
+{"gun": "gpmg/rpd", "op": "frame", "role": "belt_exit", "rotation": [0.0, 0.0, 0.0, 1.0], "time": "2026-12-23T19:38:50+00:00"}

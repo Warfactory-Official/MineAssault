@@ -6,6 +6,7 @@
   "massKg": 0.14,
   "belt": {
     "link": "ma_gpmg:models/mag_7.62x39_50_loose_link.glb",
-    "pitch": 0.01309
+    "pitch": 0.01309,
+    "empty": "ma_gpmg:models/mag_7.62x39_50_loose_empty.glb"
   }
 }

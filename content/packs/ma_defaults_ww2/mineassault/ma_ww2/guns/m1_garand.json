@@ -250,5 +250,29 @@
     "wear": {
       "spread": 0.47
     }
+  },
+  "jiggle": {
+    "M1 Garand 1 Swivel 1": {
+      "hz": 5,
+      "damping": 0.08,
+      "limit": 35,
+      "gravity": 0.3,
+      "axis": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    },
+    "M1 Garand 1 Swivel 2": {
+      "hz": 5,
+      "damping": 0.08,
+      "limit": 35,
+      "gravity": 0.3,
+      "axis": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    }
   }
 }

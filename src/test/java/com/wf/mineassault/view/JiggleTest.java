@@ -3,6 +3,7 @@ package com.wf.mineassault.view;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,7 @@ class JiggleTest {
 
     private static Jiggle.State state(GunDef.Jiggle params) {
         Jiggle j = new Jiggle(new int[]{0}, new int[][]{{0}}, new Vector3f[]{new Vector3f(0, ARM, 0)},
-                new GunDef.Jiggle[]{params});
+                new GunDef.Jiggle[]{params}, new int[]{-1}, new Quaternionf[]{new Quaternionf()});
         Jiggle.State st = new Jiggle.State();
         st.reset(j, Vec3.ZERO);
         st.place(0, new Vector3f(), new Vector3f(0, ARM, 0));
@@ -44,7 +45,7 @@ class JiggleTest {
 
     @Test
     void steadyMotionLeavesNoLag() {
-        Jiggle.State st = state(new GunDef.Jiggle(6, 0.15F, 10, null, 0));
+        Jiggle.State st = state(new GunDef.Jiggle(6, 0.15F, 10, null, 0, false));
         // start from rest = velocity step; steady state after
         float lag = run(st, t -> 5 * t, 2.5F, 3, null);
         assertTrue(lag < 0.01F, "lag " + lag);
@@ -52,7 +53,7 @@ class JiggleTest {
 
     @Test
     void stopSwingsWithinTheLimitThenSettles() {
-        Jiggle.State st = state(new GunDef.Jiggle(6, 0.15F, 10, null, 0));
+        Jiggle.State st = state(new GunDef.Jiggle(6, 0.15F, 10, null, 0, false));
         // 3 m/s for 0.5 s, then held
         java.util.function.DoubleUnaryOperator path = t -> 3 * Math.min(t, 0.5);
         float swing = run(st, path, 0.5F, 0.8F, null);
@@ -66,7 +67,7 @@ class JiggleTest {
      */
     @Test
     void softConstraintHoldsOffTheHardStop() {
-        GunDef.Jiggle params = new GunDef.Jiggle(4, 0.4F, 12, null, 0);
+        GunDef.Jiggle params = new GunDef.Jiggle(4, 0.4F, 12, null, 0, false);
         // x(t): jerk 16 m/s^3 to t = 1, then constant 16 m/s^2
         java.util.function.DoubleUnaryOperator path = t -> t < 1 ? 16 * t * t * t / 6
                 : 16 / 6.0 + 8 * (t - 1) + 8 * (t - 1) * (t - 1);
@@ -79,7 +80,7 @@ class JiggleTest {
     /** Walk bob 2 Hz +-2 cm: tick-sampled + lerped (velocity steps each 50 ms) vs smooth => same swing, within 10%. */
     @Test
     void tickLerpedMotionDoesNotChatter() {
-        GunDef.Jiggle params = new GunDef.Jiggle(2, 0.35F, 12, null, 0);
+        GunDef.Jiggle params = new GunDef.Jiggle(2, 0.35F, 12, null, 0, false);
         Jiggle.State smooth = state(params), ticked = state(params);
         java.util.function.DoubleUnaryOperator bob = t -> 0.02 * Math.sin(2 * Math.PI * 2 * t);
         java.util.function.DoubleUnaryOperator lerped = t -> {
@@ -103,10 +104,24 @@ class JiggleTest {
     @Test
     void hingeIgnoresMotionAlongItsAxis() {
         Vector3f axis = new Vector3f(1, 0, 0);
-        Jiggle.State st = state(new GunDef.Jiggle(6, 0.15F, 10, axis, 0));
+        Jiggle.State st = state(new GunDef.Jiggle(6, 0.15F, 10, axis, 0, false));
         assertTrue(run(st, t -> 3 * Math.min(t, 0.5), 0, 1, axis) < 1e-3F);
         Vector3f across = new Vector3f(0, 0, 1);
-        st = state(new GunDef.Jiggle(6, 0.15F, 10, across, 0));
+        st = state(new GunDef.Jiggle(6, 0.15F, 10, across, 0, false));
         assertTrue(run(st, t -> 3 * Math.min(t, 0.5), 0.5F, 0.8F, across) > 1);
+    }
+
+    @Test
+    void shutLidAndHeldPartStayOnThePose() {
+        assertEquals(0, Jiggle.share(true, 0, 1), "shut lid");
+        assertEquals(1, Jiggle.share(true, 80, 1), "open lid");
+        assertEquals(0, Jiggle.share(true, 80, Jiggle.HELD_M / 2), "lid in the hand");
+        assertEquals(1, Jiggle.share(false, 0, 1), "handle");
+        assertEquals(0, Jiggle.share(false, 0, 0), "handle in the hand");
+        float w = 1;
+        for (int i = 0; i < 10; i++) w = Jiggle.ramp(w, 0, DT);
+        assertEquals(0, w);
+        assertTrue(Jiggle.ramp(0, 1, DT) < 0.2F, "eases back in");
+        assertEquals(0.5F, Jiggle.gap(new Vector3f(1, 0.5F, 0), new Vector3f(), new Vector3f(2, 0, 0)), 1e-6F);
     }
 }

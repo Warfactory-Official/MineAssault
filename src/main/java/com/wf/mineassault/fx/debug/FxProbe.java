@@ -12,6 +12,8 @@ public final class FxProbe {
     public volatile int soundIn, soundSkipped, soundStale, soundQueued, soundPlayed;
     /** Muzzle flashes, casings spawned; casings played by fallback; muzzle shot calls; muzzle lights submitted. */
     public volatile int flashes, casings, fallbacks, shotCalls, lightsMade;
+    /** Loose belt links spawned. */
+    public volatile int links;
     /** File name => the frame after the next flash spawn saved to {@code screenshots/}; path in {@code MuzzleFx.captured}. */
     public volatile String captureFlash;
     /** Flashlight flares drawn by the last main pass; lamps offered; strongest visibility among them. */

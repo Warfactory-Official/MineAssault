@@ -25,7 +25,9 @@
   },
   "belt": {
     "link": "ma_crew:models/mag_12.7x99_100_can_link.glb",
-    "pitch": 0.02859
+    "pitch": 0.02859,
+    "empty": "ma_crew:models/mag_12.7x99_100_can_empty.glb",
+    "disintegrating": true
   },
   "hudShape": [
     [

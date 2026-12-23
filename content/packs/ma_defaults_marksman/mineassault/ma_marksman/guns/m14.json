@@ -390,5 +390,29 @@
     "wear": {
       "spread": 0.431
     }
+  },
+  "jiggle": {
+    "ma_rear_swivel": {
+      "hz": 5,
+      "damping": 0.08,
+      "limit": 35,
+      "gravity": 0.3,
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    "front_swivel_27": {
+      "hz": 5,
+      "damping": 0.08,
+      "limit": 35,
+      "gravity": 0.3,
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    }
   }
 }
