@@ -5,6 +5,7 @@ import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.Guns;
 import com.wf.wflib.knockdown.api.Knockdowns;
+import com.wf.wflib.ragdoll.api.Ragdolls;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -59,7 +60,8 @@ public final class StanceRules {
         Posture to = r.posture();
         boolean body = to != from || r.level() != cur.level() || r.side() != cur.side() || r.lean() != cur.leanTarget()
                 || r.rest() != cur.rest();
-        if ((body || r.ads() && !cur.ads()) && Gates.blocked(p)) {
+        if ((body || r.ads() && !cur.ads()) && Gates.blocked(p)
+                && (r.ads() && !cur.ads() || !Ragdolls.active(p))) {
             return false;
         }
         if (r.ads() && !cur.ads() && p.getMainHandItem().getItem() instanceof GunItem gun

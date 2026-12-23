@@ -889,6 +889,7 @@ public final class LocalGun {
         if (g != held || sel != slot) {
             equip(p, g, stack, sel);
         }
+        boolean offFloor = FloorGun.returns(p);
         if (held == null) {
             releaseBreathHold();
             GunKeys.drain();
@@ -897,6 +898,10 @@ public final class LocalGun {
         float now = ticks / 20F;
         GunDef def = held.def();
         GunState s = state(stack);
+        if (offFloor) {
+            anim.equip(!GunLogic.tactical(def, s), now);
+            cues(p, def);
+        }
         fireDef = Underbarrel.armed(def, s).def();
         underAnimFor(def, s, now);
         boolean u = Underbarrel.selected(s) != null;

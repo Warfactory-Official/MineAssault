@@ -10,6 +10,7 @@ import com.wf.wflib.armor.api.exo.Exo;
 import com.wf.wflib.carry.api.Shoulder;
 import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.nvg.api.NvgWorn;
+import com.wf.wflib.ragdoll.api.Ragdolls;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -88,7 +89,7 @@ public final class Gates {
     }
 
     public static boolean blocked(Player p) {
-        return AhfStance.weaponsBlocked(p) || Medical.handsDisabled(p) || Exo.triggerLocked(p)
+        return AhfStance.weaponsBlocked(p) || Ragdolls.active(p) || Medical.handsDisabled(p) || Exo.triggerLocked(p)
                 || p.getMainHandItem().is(SHOULDER_ONLY) && !p.isCreative() && !Shoulder.PERMIT.get().test(p);
     }
 
