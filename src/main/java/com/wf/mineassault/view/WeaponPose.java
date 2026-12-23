@@ -54,10 +54,11 @@ public final class WeaponPose {
     /** Barrel off the aim above this => no shots (~0.7 px at 1080p FOV 70). */
     public static final float OFF_AIM_DEG = 0.05F;
     /**
-     * Sprint carry lift: muzzle at NDC y >= -{@code RUN_VISIBLE} at the lowest step ({@code RUN_DIP} m: vanilla sprint bob + gait), up to
-     * {@code RUN_LIFT_MAX} m, as far ahead as up (bullpups, stubby SMGs). Up alone FORBIDDEN: P90 fills the view.
+     * Sprint carry lift: muzzle at NDC y >= -{@code RUN_VISIBLE} (clear of the hotbar: thin muzzles, AUG) at the lowest
+     * step ({@code RUN_DIP} m, measured: vanilla sprint bob + gait), up to {@code RUN_LIFT_MAX} m, as far ahead as up
+     * (bullpups, stubby SMGs). Up alone FORBIDDEN: P90 fills the view.
      */
-    static final float RUN_VISIBLE = 0.9F, RUN_DIP = 0.09F, RUN_LIFT_MAX = 0.1F;
+    static final float RUN_VISIBLE = 0.7F, RUN_DIP = 0.105F, RUN_LIFT_MAX = 0.1F;
     /**
      * Hand pass projection planes, m: own depth buffer => near 0.5 mm, far past the longest pose (1.9 m + pull). World
      * near 0.05 cut ADS eyes inside rear housings (MW eyes) and hip parts beside the eye.

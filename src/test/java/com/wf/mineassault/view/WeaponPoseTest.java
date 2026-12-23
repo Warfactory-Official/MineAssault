@@ -321,7 +321,7 @@ class WeaponPoseTest {
     void runLiftKeepsShortGunsOnScreen() {
         float tan = (float) Math.tan(Math.toRadians(40));
         assertEquals(0, WeaponPose.runLift(new Vector3f(-0.2F, -0.4F, -0.9F), tan), "long gun: as posed");
-        Vector3f stub = new Vector3f(-0.1F, -0.3F, -0.35F);
+        Vector3f stub = new Vector3f(-0.1F, -0.24F, -0.35F);
         float lift = WeaponPose.runLift(stub, tan);
         assertTrue(lift > 0 && lift < WeaponPose.RUN_LIFT_MAX, "lift " + lift);
         assertEquals(-WeaponPose.RUN_VISIBLE, (stub.y + lift - WeaponPose.RUN_DIP) / (lift - stub.z) / tan, 1e-4F);
