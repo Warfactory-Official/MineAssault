@@ -6,24 +6,10 @@
    }
   ]
  },
- "ak47/ak47_inspect_empty_chamber": {
-  "sounds": [
-   {
-    "name": "ma_motions_ak:ak47/ak47_inspect_empty_chamber"
-   }
-  ]
- },
  "ak47/ak47_inspect_empty_release": {
   "sounds": [
    {
     "name": "ma_motions_ak:ak47/ak47_inspect_empty_release"
-   }
-  ]
- },
- "ak47/ak47_inspect_hit": {
-  "sounds": [
-   {
-    "name": "ma_motions_ak:ak47/ak47_inspect_hit"
    }
   ]
  },
@@ -104,66 +90,10 @@
    }
   ]
  },
- "ak47/ak47_reload_empty_chamber": {
-  "sounds": [
-   {
-    "name": "ma_motions_ak:ak47/ak47_reload_empty_chamber"
-   }
-  ]
- },
- "ak47/ak47_reload_empty_mag_drop": {
-  "sounds": [
-   {
-    "name": "ma_motions_ak:ak47/ak47_reload_empty_mag_drop"
-   }
-  ]
- },
- "ak47/ak47_reload_empty_magbump": {
-  "sounds": [
-   {
-    "name": "ma_motions_ak:ak47/ak47_reload_empty_magbump"
-   }
-  ]
- },
- "ak47/ak47_reload_empty_maghit": {
-  "sounds": [
-   {
-    "name": "ma_motions_ak:ak47/ak47_reload_empty_maghit"
-   }
-  ]
- },
- "ak47/ak47_reload_empty_magin": {
-  "sounds": [
-   {
-    "name": "ma_motions_ak:ak47/ak47_reload_empty_magin"
-   }
-  ]
- },
- "ak47/ak47_reload_empty_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_ak:ak47/ak47_reload_empty_magout"
-   }
-  ]
- },
  "ak47/ak47_reload_empty_mvt": {
   "sounds": [
    {
     "name": "ma_motions_ak:ak47/ak47_reload_empty_mvt"
-   }
-  ]
- },
- "ak47/ak47_reload_empty_shoulder": {
-  "sounds": [
-   {
-    "name": "ma_motions_ak:ak47/ak47_reload_empty_shoulder"
-   }
-  ]
- },
- "ak47/ak47_reload_empty_up": {
-  "sounds": [
-   {
-    "name": "ma_motions_ak:ak47/ak47_reload_empty_up"
    }
   ]
  },
@@ -199,13 +129,6 @@
   "sounds": [
    {
     "name": "ma_motions_ak:ak47/ak47_reload_raise_shoulder"
-   }
-  ]
- },
- "ak47/ak47_reload_shoulder": {
-  "sounds": [
-   {
-    "name": "ma_motions_ak:ak47/ak47_reload_shoulder"
    }
   ]
  },

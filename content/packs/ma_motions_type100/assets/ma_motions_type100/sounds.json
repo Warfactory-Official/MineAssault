@@ -6,20 +6,6 @@
    }
   ]
  },
- "sten/sten9_fire": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_fire"
-   }
-  ]
- },
- "sten/sten9_fire_3p": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_fire_3p"
-   }
-  ]
- },
  "sten/sten9_put_away": {
   "sounds": [
    {
@@ -27,73 +13,10 @@
    }
   ]
  },
- "sten/sten9_empty_reload.a0": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_empty_reload.a0"
-   }
-  ]
- },
- "sten/sten9_empty_reload.a1": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_empty_reload.a1"
-   }
-  ]
- },
  "sten/sten9_inspect.a0": {
   "sounds": [
    {
     "name": "ma_motions_type100:sten/sten9_inspect.a0"
-   }
-  ]
- },
- "sten/sten9_inspect.a1": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_inspect.a1"
-   }
-  ]
- },
- "sten/sten9_inspect.a2": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_inspect.a2"
-   }
-  ]
- },
- "sten/sten9_inspect.a3": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_inspect.a3"
-   }
-  ]
- },
- "sten/sten9_inspect_empty.a0": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_inspect_empty.a0"
-   }
-  ]
- },
- "sten/sten9_inspect_empty.a1": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_inspect_empty.a1"
-   }
-  ]
- },
- "sten/sten9_inspect_empty.a2": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_inspect_empty.a2"
-   }
-  ]
- },
- "sten/sten9_inspect_empty.a3": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_inspect_empty.a3"
    }
   ]
  },
@@ -108,27 +31,6 @@
   "sounds": [
    {
     "name": "ma_motions_type100:sten/sten9_normal_reload.a1"
-   }
-  ]
- },
- "sten/sten9_inspect_empty.inspect_unloaded.a0": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_inspect_empty.inspect_unloaded.a0"
-   }
-  ]
- },
- "sten/sten9_inspect_empty.inspect_unloaded.a1": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_inspect_empty.inspect_unloaded.a1"
-   }
-  ]
- },
- "sten/sten9_inspect_empty.inspect_unloaded.a2": {
-  "sounds": [
-   {
-    "name": "ma_motions_type100:sten/sten9_inspect_empty.inspect_unloaded.a2"
    }
   ]
  }

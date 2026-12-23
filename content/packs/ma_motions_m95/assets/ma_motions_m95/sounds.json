@@ -1,95 +1,4 @@
 {
- "dry_fire": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:dry_fire"
-   }
-  ]
- },
- "m95/m95_bolt_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_bolt_end"
-   }
-  ]
- },
- "m95/m95_boltback": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_boltback"
-   }
-  ]
- },
- "m95/m95_boltback_shell": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_boltback_shell"
-   }
-  ]
- },
- "m95/m95_boltclose": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_boltclose"
-   }
-  ]
- },
- "m95/m95_inspect_boltclose": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_inspect_boltclose"
-   }
-  ]
- },
- "m95/m95_inspect_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_inspect_end"
-   }
-  ]
- },
- "m95/m95_inspect_lower": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_inspect_lower"
-   }
-  ]
- },
- "m95/m95_inspect_raise": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_inspect_raise"
-   }
-  ]
- },
- "m95/m95_inspect_rattle": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_inspect_rattle"
-   }
-  ]
- },
- "m95/m95_inspect_rotate": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_inspect_rotate"
-   }
-  ]
- },
- "m95/m95_inspect_shoulder": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_inspect_shoulder"
-   }
-  ]
- },
- "m95/m95_put_away": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_put_away"
-   }
-  ]
- },
  "m95/m95_raise_01": {
   "sounds": [
    {
@@ -111,66 +20,10 @@
    }
   ]
  },
- "m95/m95_reload_arm": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_reload_arm"
-   }
-  ]
- },
- "m95/m95_reload_empty_drop": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_reload_empty_drop"
-   }
-  ]
- },
- "m95/m95_reload_empty_drop_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_reload_empty_drop_end"
-   }
-  ]
- },
- "m95/m95_reload_empty_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_reload_empty_end"
-   }
-  ]
- },
- "m95/m95_reload_empty_lift": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_reload_empty_lift"
-   }
-  ]
- },
- "m95/m95_reload_empty_maghit": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_reload_empty_maghit"
-   }
-  ]
- },
  "m95/m95_reload_empty_magin": {
   "sounds": [
    {
     "name": "ma_motions_m95:m95/m95_reload_empty_magin"
-   }
-  ]
- },
- "m95/m95_reload_empty_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_reload_empty_magout"
-   }
-  ]
- },
- "m95/m95_reload_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_reload_end"
    }
   ]
  },
@@ -181,13 +34,6 @@
    }
   ]
  },
- "m95/m95_reload_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_reload_magout"
-   }
-  ]
- },
  "m95/m95_reload_magrelease": {
   "sounds": [
    {
@@ -195,52 +41,10 @@
    }
   ]
  },
- "m95/m95_reload_raise": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_reload_raise"
-   }
-  ]
- },
  "m95/m95_reload_rotate": {
   "sounds": [
    {
     "name": "ma_motions_m95:m95/m95_reload_rotate"
-   }
-  ]
- },
- "m95/m95_shoot": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_shoot"
-   }
-  ]
- },
- "m95/m95_shoot_3p": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_shoot_3p"
-   }
-  ]
- },
- "m95/m95_shoot_3p.gen_distant": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_shoot_3p.gen_distant"
-   }
-  ]
- },
- "m95/m95_silence": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_silence"
-   }
-  ]
- },
- "m95/m95_silence_3p": {
-  "sounds": [
-   {
-    "name": "ma_motions_m95:m95/m95_silence_3p"
    }
   ]
  }

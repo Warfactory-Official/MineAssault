@@ -6,13 +6,6 @@
    }
   ]
  },
- "fire_select": {
-  "sounds": [
-   {
-    "name": "ma_motions_lmg:fire_select"
-   }
-  ]
- },
  "rpk/rpk_draw": {
   "sounds": [
    {
@@ -90,80 +83,10 @@
    }
   ]
  },
- "rpk/rpk_inspect.a1": {
-  "sounds": [
-   {
-    "name": "ma_motions_lmg:rpk/rpk_inspect.a1"
-   }
-  ]
- },
- "rpk/rpk_inspect.a2": {
-  "sounds": [
-   {
-    "name": "ma_motions_lmg:rpk/rpk_inspect.a2"
-   }
-  ]
- },
- "rpk/rpk_inspect.a3": {
-  "sounds": [
-   {
-    "name": "ma_motions_lmg:rpk/rpk_inspect.a3"
-   }
-  ]
- },
- "rpk/rpk_inspect_empty.a0": {
-  "sounds": [
-   {
-    "name": "ma_motions_lmg:rpk/rpk_inspect_empty.a0"
-   }
-  ]
- },
- "rpk/rpk_inspect_empty.a1": {
-  "sounds": [
-   {
-    "name": "ma_motions_lmg:rpk/rpk_inspect_empty.a1"
-   }
-  ]
- },
- "rpk/rpk_inspect_empty.a2": {
-  "sounds": [
-   {
-    "name": "ma_motions_lmg:rpk/rpk_inspect_empty.a2"
-   }
-  ]
- },
- "rpk/rpk_inspect_empty.a3": {
-  "sounds": [
-   {
-    "name": "ma_motions_lmg:rpk/rpk_inspect_empty.a3"
-   }
-  ]
- },
- "rpk/rpk_reload_empty.a0": {
-  "sounds": [
-   {
-    "name": "ma_motions_lmg:rpk/rpk_reload_empty.a0"
-   }
-  ]
- },
- "rpk/rpk_reload_empty.a1": {
-  "sounds": [
-   {
-    "name": "ma_motions_lmg:rpk/rpk_reload_empty.a1"
-   }
-  ]
- },
  "rpk/rpk_reload_tactical.a0": {
   "sounds": [
    {
     "name": "ma_motions_lmg:rpk/rpk_reload_tactical.a0"
-   }
-  ]
- },
- "rpk/rpk_reload_tactical.a1": {
-  "sounds": [
-   {
-    "name": "ma_motions_lmg:rpk/rpk_reload_tactical.a1"
    }
   ]
  },

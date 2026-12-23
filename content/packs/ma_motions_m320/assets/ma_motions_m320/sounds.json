@@ -13,13 +13,6 @@
    }
   ]
  },
- "m320/m320_reload_tactical": {
-  "sounds": [
-   {
-    "name": "ma_motions_m320:m320/m320_reload_tactical"
-   }
-  ]
- },
  "m320/m320_shoot": {
   "sounds": [
    {
@@ -41,13 +34,6 @@
    }
   ]
  },
- "m320/m320_draw.a1": {
-  "sounds": [
-   {
-    "name": "ma_motions_m320:m320/m320_draw.a1"
-   }
-  ]
- },
  "m320/m320_inspect.a0": {
   "sounds": [
    {
@@ -59,41 +45,6 @@
   "sounds": [
    {
     "name": "ma_motions_m320:m320/m320_inspect.a1"
-   }
-  ]
- },
- "m320/m320_inspect.a2": {
-  "sounds": [
-   {
-    "name": "ma_motions_m320:m320/m320_inspect.a2"
-   }
-  ]
- },
- "m320/m320_inspect.a3": {
-  "sounds": [
-   {
-    "name": "ma_motions_m320:m320/m320_inspect.a3"
-   }
-  ]
- },
- "m320/m320_inspect.a4": {
-  "sounds": [
-   {
-    "name": "ma_motions_m320:m320/m320_inspect.a4"
-   }
-  ]
- },
- "m320/m320_put_away.a0": {
-  "sounds": [
-   {
-    "name": "ma_motions_m320:m320/m320_put_away.a0"
-   }
-  ]
- },
- "m320/m320_put_away.a1": {
-  "sounds": [
-   {
-    "name": "ma_motions_m320:m320/m320_put_away.a1"
    }
   ]
  },

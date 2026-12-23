@@ -13,13 +13,6 @@
    }
   ]
  },
- "mag_drop_sound/iw8_phys_mag_drop_ar_metal_dirt_04": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:mag_drop_sound/iw8_phys_mag_drop_ar_metal_dirt_04"
-   }
-  ]
- },
  "scar_h/p05_ar_schotel_branched_reload_magin": {
   "sounds": [
    {
@@ -41,66 +34,10 @@
    }
   ]
  },
- "scar_h/p05_ar_schotel_inspect_empty_boltback": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_h/p05_ar_schotel_inspect_empty_boltback"
-   }
-  ]
- },
- "scar_h/p05_ar_schotel_inspect_empty_boltback2": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_h/p05_ar_schotel_inspect_empty_boltback2"
-   }
-  ]
- },
  "scar_h/p05_ar_schotel_inspect_empty_boltclose": {
   "sounds": [
    {
     "name": "ma_motions_scar:scar_h/p05_ar_schotel_inspect_empty_boltclose"
-   }
-  ]
- },
- "scar_h/p05_ar_schotel_inspect_empty_charge": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_h/p05_ar_schotel_inspect_empty_charge"
-   }
-  ]
- },
- "scar_h/p05_ar_schotel_inspect_empty_charge2": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_h/p05_ar_schotel_inspect_empty_charge2"
-   }
-  ]
- },
- "scar_h/p05_ar_schotel_inspect_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_h/p05_ar_schotel_inspect_end"
-   }
-  ]
- },
- "scar_h/p05_ar_schotel_inspect_handling": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_h/p05_ar_schotel_inspect_handling"
-   }
-  ]
- },
- "scar_h/p05_ar_schotel_inspect_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_h/p05_ar_schotel_inspect_magout"
-   }
-  ]
- },
- "scar_h/p05_ar_schotel_inspect_magrattle": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_h/p05_ar_schotel_inspect_magrattle"
    }
   ]
  },
@@ -115,13 +52,6 @@
   "sounds": [
    {
     "name": "ma_motions_scar:scar_h/p05_ar_schotel_inspect_rotate"
-   }
-  ]
- },
- "scar_h/p05_ar_schotel_reload_empty_charge": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_h/p05_ar_schotel_reload_empty_charge"
    }
   ]
  },
@@ -174,13 +104,6 @@
    }
   ]
  },
- "scar_h/p05_ar_schotel_ubgl_drop_rattle": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_h/p05_ar_schotel_ubgl_drop_rattle"
-   }
-  ]
- },
  "scar_h/scar_h_shoot": {
   "sounds": [
    {
@@ -202,279 +125,6 @@
    }
   ]
  },
- "scar_h/scar_h_silence": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_h/scar_h_silence"
-   }
-  ]
- },
- "scar_h/scar_h_silence_3p": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_h/scar_h_silence_3p"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_inspect_xmag_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_inspect_xmag_magout"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_inspect_xmag_magrelease": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_inspect_xmag_magrelease"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_inspect_xmaglrg_magfindwell": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_inspect_xmaglrg_magfindwell"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_inspect_xmaglrg_maghitwell": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_inspect_xmaglrg_maghitwell"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_inspect_xmaglrg_magin": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_inspect_xmaglrg_magin"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_inspect_xmaglrg_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_inspect_xmaglrg_magout"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_reload_fast_empty_boltclose": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_reload_fast_empty_boltclose"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_reload_fast_empty_boltrelease": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_reload_fast_empty_boltrelease"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_reload_maghitwell": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_reload_maghitwell"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_reload_xmaglrg_magfindwell": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_reload_xmaglrg_magfindwell"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_reload_xmaglrg_maghitwell": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_reload_xmaglrg_maghitwell"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_reload_xmaglrg_magin": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_reload_xmaglrg_magin"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_reload_xmaglrg_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_reload_xmaglrg_magout"
-   }
-  ]
- },
- "scar_l/p05_ar_scharlie_transition_reload_ubgl_empty_02_raise": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_scharlie_transition_reload_ubgl_empty_02_raise"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_branched_reload_magin": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_branched_reload_magin"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_inspect_boltback": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_inspect_boltback"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_inspect_boltclose": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_inspect_boltclose"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_inspect_empty_boltback": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_inspect_empty_boltback"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_inspect_empty_boltback2": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_inspect_empty_boltback2"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_inspect_empty_boltclose": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_inspect_empty_boltclose"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_inspect_empty_charge": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_inspect_empty_charge"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_inspect_empty_charge2": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_inspect_empty_charge2"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_inspect_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_inspect_end"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_inspect_handling": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_inspect_handling"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_inspect_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_inspect_magout"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_inspect_magrattle": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_inspect_magrattle"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_inspect_raise": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_inspect_raise"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_inspect_rotate": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_inspect_rotate"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_reload_empty_charge": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_reload_empty_charge"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_reload_empty_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_reload_empty_end"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_reload_empty_magin": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_reload_empty_magin"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_reload_empty_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_reload_empty_magout"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_reload_empty_raise": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_reload_empty_raise"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_reload_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_reload_end"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_reload_raise": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_reload_raise"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_reload_ubgl_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_reload_ubgl_magout"
-   }
-  ]
- },
- "scar_l/p05_ar_schotel_ubgl_drop_rattle": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/p05_ar_schotel_ubgl_drop_rattle"
-   }
-  ]
- },
  "scar_l/scar_l_shoot": {
   "sounds": [
    {
@@ -493,20 +143,6 @@
   "sounds": [
    {
     "name": "ma_motions_scar:scar_l/scar_l_shoot_3p.gen_distant"
-   }
-  ]
- },
- "scar_l/scar_l_silence": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/scar_l_silence"
-   }
-  ]
- },
- "scar_l/scar_l_silence_3p": {
-  "sounds": [
-   {
-    "name": "ma_motions_scar:scar_l/scar_l_silence_3p"
    }
   ]
  }

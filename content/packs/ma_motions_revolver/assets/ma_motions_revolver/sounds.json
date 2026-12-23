@@ -6,87 +6,10 @@
    }
   ]
  },
- "rhino357/rhino_cocked": {
-  "sounds": [
-   {
-    "name": "ma_motions_revolver:rhino357/rhino_cocked"
-   }
-  ]
- },
- "rhino357/rhino_cylinder_spin": {
-  "sounds": [
-   {
-    "name": "ma_motions_revolver:rhino357/rhino_cylinder_spin"
-   }
-  ]
- },
  "rhino357/rhino_draw": {
   "sounds": [
    {
     "name": "ma_motions_revolver:rhino357/rhino_draw"
-   }
-  ]
- },
- "rhino357/rhino_inspect_reset": {
-  "sounds": [
-   {
-    "name": "ma_motions_revolver:rhino357/rhino_inspect_reset"
-   }
-  ]
- },
- "rhino357/rhino_inspect_rift": {
-  "sounds": [
-   {
-    "name": "ma_motions_revolver:rhino357/rhino_inspect_rift"
-   }
-  ]
- },
- "rhino357/rhino_inspect_rotate": {
-  "sounds": [
-   {
-    "name": "ma_motions_revolver:rhino357/rhino_inspect_rotate"
-   }
-  ]
- },
- "rhino357/rhino_inspect_rotate_1": {
-  "sounds": [
-   {
-    "name": "ma_motions_revolver:rhino357/rhino_inspect_rotate_1"
-   }
-  ]
- },
- "rhino357/rhino_inspect_rotate_2": {
-  "sounds": [
-   {
-    "name": "ma_motions_revolver:rhino357/rhino_inspect_rotate_2"
-   }
-  ]
- },
- "rhino357/rhino_inspect_rotate_3": {
-  "sounds": [
-   {
-    "name": "ma_motions_revolver:rhino357/rhino_inspect_rotate_3"
-   }
-  ]
- },
- "rhino357/rhino_inspect_rotate_4": {
-  "sounds": [
-   {
-    "name": "ma_motions_revolver:rhino357/rhino_inspect_rotate_4"
-   }
-  ]
- },
- "rhino357/rhino_inspect_rotate_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_revolver:rhino357/rhino_inspect_rotate_end"
-   }
-  ]
- },
- "rhino357/rhino_inspect_start": {
-  "sounds": [
-   {
-    "name": "ma_motions_revolver:rhino357/rhino_inspect_start"
    }
   ]
  },
@@ -146,24 +69,10 @@
    }
   ]
  },
- "rhino357/rhino_reload_shell": {
-  "sounds": [
-   {
-    "name": "ma_motions_revolver:rhino357/rhino_reload_shell"
-   }
-  ]
- },
  "rhino357/rhino_shoot": {
   "sounds": [
    {
     "name": "ma_motions_revolver:rhino357/rhino_shoot"
-   }
-  ]
- },
- "rhino357/rhino_shoot_3p": {
-  "sounds": [
-   {
-    "name": "ma_motions_revolver:rhino357/rhino_shoot_3p"
    }
   ]
  }

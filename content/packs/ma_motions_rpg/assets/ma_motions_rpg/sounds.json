@@ -48,20 +48,6 @@
    }
   ]
  },
- "rpg7/rpg7_inspect_empty.a0": {
-  "sounds": [
-   {
-    "name": "ma_motions_rpg:rpg7/rpg7_inspect_empty.a0"
-   }
-  ]
- },
- "rpg7/rpg7_inspect_empty.a1": {
-  "sounds": [
-   {
-    "name": "ma_motions_rpg:rpg7/rpg7_inspect_empty.a1"
-   }
-  ]
- },
  "rpg7/rpg7_reload.a0": {
   "sounds": [
    {

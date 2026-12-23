@@ -1,113 +1,8 @@
 {
- "aug/aug_draw": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_draw"
-   }
-  ]
- },
- "aug/aug_inspect_armin": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_inspect_armin"
-   }
-  ]
- },
- "aug/aug_inspect_boltclose_fast": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_inspect_boltclose_fast"
-   }
-  ]
- },
- "aug/aug_inspect_boltlock_fast": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_inspect_boltlock_fast"
-   }
-  ]
- },
- "aug/aug_inspect_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_inspect_end"
-   }
-  ]
- },
- "aug/aug_inspect_grab": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_inspect_grab"
-   }
-  ]
- },
  "aug/aug_inspect_maggrab": {
   "sounds": [
    {
     "name": "ma_motions_bullpup:aug/aug_inspect_maggrab"
-   }
-  ]
- },
- "aug/aug_inspect_maghitwell": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_inspect_maghitwell"
-   }
-  ]
- },
- "aug/aug_inspect_magin": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_inspect_magin"
-   }
-  ]
- },
- "aug/aug_inspect_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_inspect_magout"
-   }
-  ]
- },
- "aug/aug_inspect_quick": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_inspect_quick"
-   }
-  ]
- },
- "aug/aug_inspect_raise": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_inspect_raise"
-   }
-  ]
- },
- "aug/aug_put_away": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_put_away"
-   }
-  ]
- },
- "aug/aug_reload_empty_boltclose": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_reload_empty_boltclose"
-   }
-  ]
- },
- "aug/aug_reload_empty_boltlock": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_reload_empty_boltlock"
-   }
-  ]
- },
- "aug/aug_reload_empty_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_reload_empty_end"
    }
   ]
  },
@@ -118,45 +13,10 @@
    }
   ]
  },
- "aug/aug_reload_empty_maghitwell": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_reload_empty_maghitwell"
-   }
-  ]
- },
- "aug/aug_reload_empty_magin": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_reload_empty_magin"
-   }
-  ]
- },
- "aug/aug_reload_empty_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_reload_empty_magout"
-   }
-  ]
- },
  "aug/aug_reload_empty_raise": {
   "sounds": [
    {
     "name": "ma_motions_bullpup:aug/aug_reload_empty_raise"
-   }
-  ]
- },
- "aug/aug_reload_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_reload_end"
-   }
-  ]
- },
- "aug/aug_reload_maghitwell": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_reload_maghitwell"
    }
   ]
  },
@@ -171,13 +31,6 @@
   "sounds": [
    {
     "name": "ma_motions_bullpup:aug/aug_reload_magout"
-   }
-  ]
- },
- "aug/aug_reload_raise": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:aug/aug_reload_raise"
    }
   ]
  },
@@ -227,13 +80,6 @@
   "sounds": [
    {
     "name": "ma_motions_bullpup:fire_select"
-   }
-  ]
- },
- "mag_drop_sound/mag_drop_ar_poly_dirt": {
-  "sounds": [
-   {
-    "name": "ma_motions_bullpup:mag_drop_sound/mag_drop_ar_poly_dirt"
    }
   ]
  }

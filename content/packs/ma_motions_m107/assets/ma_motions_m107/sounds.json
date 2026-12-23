@@ -6,97 +6,6 @@
    }
   ]
  },
- "m107/m107_inspect_01": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_inspect_01"
-   }
-  ]
- },
- "m107/m107_inspect_02": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_inspect_02"
-   }
-  ]
- },
- "m107/m107_inspect_03": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_inspect_03"
-   }
-  ]
- },
- "m107/m107_inspect_04": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_inspect_04"
-   }
-  ]
- },
- "m107/m107_inspect_05": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_inspect_05"
-   }
-  ]
- },
- "m107/m107_inspect_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_inspect_end"
-   }
-  ]
- },
- "m107/m107_inspect_grabrotate": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_inspect_grabrotate"
-   }
-  ]
- },
- "m107/m107_put_away": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_put_away"
-   }
-  ]
- },
- "m107/m107_reload_arm": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_reload_arm"
-   }
-  ]
- },
- "m107/m107_reload_empty_armmag": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_reload_empty_armmag"
-   }
-  ]
- },
- "m107/m107_reload_empty_charge": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_reload_empty_charge"
-   }
-  ]
- },
- "m107/m107_reload_empty_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_reload_empty_end"
-   }
-  ]
- },
- "m107/m107_reload_empty_fast_magout": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_reload_empty_fast_magout"
-   }
-  ]
- },
  "m107/m107_reload_empty_fast_pullbolt": {
   "sounds": [
    {
@@ -111,13 +20,6 @@
    }
   ]
  },
- "m107/m107_reload_empty_magin_01": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_reload_empty_magin_01"
-   }
-  ]
- },
  "m107/m107_reload_empty_magin_02": {
   "sounds": [
    {
@@ -125,45 +27,10 @@
    }
   ]
  },
- "m107/m107_reload_empty_magrelease": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_reload_empty_magrelease"
-   }
-  ]
- },
- "m107/m107_reload_end": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_reload_end"
-   }
-  ]
- },
- "m107/m107_reload_fast_shake": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_reload_fast_shake"
-   }
-  ]
- },
- "m107/m107_reload_fast_up": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_reload_fast_up"
-   }
-  ]
- },
  "m107/m107_reload_magin_01": {
   "sounds": [
    {
     "name": "ma_motions_m107:m107/m107_reload_magin_01"
-   }
-  ]
- },
- "m107/m107_reload_magin_02": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_reload_magin_02"
    }
   ]
  },
@@ -178,27 +45,6 @@
   "sounds": [
    {
     "name": "ma_motions_m107:m107/m107_reload_magrelease"
-   }
-  ]
- },
- "m107/m107_reload_mvmnt": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_reload_mvmnt"
-   }
-  ]
- },
- "m107/m107_reload_up": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_reload_up"
-   }
-  ]
- },
- "m107/m107_settle": {
-  "sounds": [
-   {
-    "name": "ma_motions_m107:m107/m107_settle"
    }
   ]
  },
