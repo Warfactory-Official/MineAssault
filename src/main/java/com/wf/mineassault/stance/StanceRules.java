@@ -4,6 +4,7 @@ import com.wf.ahf.stance.*;
 import com.wf.mineassault.gun.Gates;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.Guns;
+import com.wf.wflib.knockdown.api.Knockdowns;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -45,6 +46,7 @@ public final class StanceRules {
 
     public static void register() {
         AhfStance.addRule(StanceRules::allow);
+        Knockdowns.endProne();
     }
 
     private static Clock clock(Player p) {
