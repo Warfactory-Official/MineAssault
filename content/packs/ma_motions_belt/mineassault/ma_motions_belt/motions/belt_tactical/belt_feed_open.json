@@ -1,0 +1,23 @@
+{
+  "family": "ma_motions_belt:belt_tactical",
+  "action": "beltFeedOpen",
+  "model": "ma_motions_belt:models/motions/belt_tactical/belt_feed_open.glb",
+  "clip": "beltFeedOpen",
+  "start": 0.0,
+  "end": 1.5,
+  "speed": 1.0,
+  "tail": 0.14,
+  "framed": true,
+  "cuts": [
+    0.23,
+    0.56,
+    1.15,
+    1.3
+  ],
+  "belt": {
+    "held": [
+      0.25,
+      0.64
+    ]
+  }
+}

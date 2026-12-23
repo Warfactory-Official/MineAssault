@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_m320:m320_tactical",
+  "action": "magCheck",
+  "model": "ma_motions_m320:models/motions/m320_tactical/mag_check.glb",
+  "clip": "magCheck",
+  "start": 0.0,
+  "end": 1.55,
+  "speed": 1.0,
+  "framed": true,
+  "commit": 0.7,
+  "cuts": [
+    0.27,
+    0.92,
+    1.1
+  ]
+}

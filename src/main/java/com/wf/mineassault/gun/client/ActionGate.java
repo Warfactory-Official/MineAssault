@@ -15,10 +15,10 @@ final class ActionGate {
 
     static boolean inspecting(@Nullable GunAction act) {
         return act == GunAction.INSPECT || act == GunAction.INSPECT_EMPTY || act == GunAction.INSPECT_UNLOADED
-                || act == GunAction.INSPECT_UNLOADED_EMPTY;
+                || act == GunAction.INSPECT_UNLOADED_EMPTY || act == GunAction.MAG_CHECK;
     }
 
-    /** Key actions start over: idle, firing, inspect (interruptible). */
+    /** Key actions start over: idle, firing, inspect / mag check (interruptible). */
     static boolean keysFree(@Nullable GunAction act) {
         return idleOrFiring(act) || inspecting(act);
     }

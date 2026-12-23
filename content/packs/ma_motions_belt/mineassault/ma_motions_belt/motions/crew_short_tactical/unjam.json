@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_belt:crew_short_tactical",
+  "action": "unjam",
+  "model": "ma_motions_belt:models/motions/crew_short_tactical/unjam.glb",
+  "clip": "unjam",
+  "start": 0.0,
+  "end": 2.204,
+  "speed": 1.0,
+  "tail": 0.406,
+  "framed": true,
+  "cuts": [
+    0.638,
+    0.9666,
+    1.3146,
+    1.566
+  ]
+}

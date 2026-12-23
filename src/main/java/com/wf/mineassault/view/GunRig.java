@@ -4,6 +4,9 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.gltf.skin.SkinnedBounds;
+import com.wf.mineassault.pack.def.MotionDef;
+import com.wf.mineassault.pack.MotionResolver;
+import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.anim.GunPoser;
 import com.wf.mineassault.gun.GunLogic;
@@ -54,6 +57,12 @@ public final class GunRig extends GunPoser {
     private final int drum;
     /** Drum turn per fed round, rad. */
     private final float drumStep;
+    /** ROTOR slot; -1 none. */
+    private final int rotor;
+    /** Rotor rate at full spin, rad/s: one barrel per shot. */
+    private final float rotorRate;
+    /** Most it turns per frame, rad: past half a barrel pitch the cluster reads still or backwards. */
+    private final float rotorStep;
     /** {@link SemanticRig#unloadTurn}; -1 none. */
     private final float unloadTurn;
     /**
@@ -66,6 +75,8 @@ public final class GunRig extends GunPoser {
     static final class Drawn {
         float drumShown = Float.NaN, drumRate;
         long drumNanos;
+        float rotorTurn;
+        long rotorNanos;
         /** UNLOAD: held round shown this action => its drum node (last fed) hidden until the count commits. */
         boolean unloadTaken;
         /** Drawn {@link #gatePush} share: rises with it, falls at most 1 / {@link #GATE_RETURN} per s. */
@@ -112,6 +123,7 @@ public final class GunRig extends GunPoser {
     /** rad/s: loaded drum's follow stiffness; settles ~6/omega s, no overshoot. */
     private static final float DRUM_OMEGA = 24F;
     private static final float DRUM_TURN = 0.3F;
+    private static final float ROTOR_PITCH = 0.4F;
     final int front;
     /** Eye depth is projected onto the iron line from this authored cheek contact. */
     final int cheek;
@@ -221,6 +233,10 @@ public final class GunRig extends GunPoser {
         drum = semantic.index() == 0 ? -1 : roleSlot(RigRole.CYLINDER);
         drumStep = (float) Math.toRadians(semantic.index());
         unloadTurn = semantic.unloadTurn();
+        rotor = roleSlot(RigRole.ROTOR);
+        float barrel = rotor < 0 ? 0 : (float) (2 * Math.PI / semantic.barrels());
+        rotorRate = def.rpm() / 60F * barrel;
+        rotorStep = ROTOR_PITCH * barrel;
         cheek = roleSlot(RigRole.CHEEK);
         cheekEnd = roleSlot(RigRole.CHEEK_END);
         elbowHint = new int[]{roleSlot(RigRole.ELBOW_RIGHT), roleSlot(RigRole.ELBOW_LEFT)};
@@ -336,6 +352,11 @@ public final class GunRig extends GunPoser {
         return heldRound >= 0 && palette[heldRound].getScale(gp).x > 1e-6F;
     }
 
+    private static boolean framed(List<GunDef.Segment> segs) {
+        MotionDef motion = MotionResolver.byClipKey(MineAssault.content(), segs.getFirst().clip());
+        return motion != null && motion.framed();
+    }
+
     /**
      * {@link PortPresentation.Plan} of {@code a} off its clips, built once; null: no round shown at a chamber seat, the
      * action does not work the breech, or its motions are not loaded yet.
@@ -346,7 +367,7 @@ public final class GunRig extends GunPoser {
         if (cached != null) return cached.orElse(null);
         List<GunDef.Segment> segs = def.animations().get(a);
         PortPresentation.Plan plan = null;
-        if (chamber != null && ChamberView.eligible(def) && PortPresentation.presents(a) && segs != null) {
+        if (chamber != null && ChamberView.eligible(def) && PortPresentation.presents(a) && segs != null && !framed(segs)) {
             for (GunDef.Segment segment : segs) {
                 if (clip(segment.clip()) == null) return null;
             }
@@ -654,6 +675,11 @@ public final class GunRig extends GunPoser {
         return true;
     }
 
+    /** Cluster angle after {@code dt} s at {@code spin} of {@code rate}, at most {@code step} on. */
+    static float rotorTurn(float turn, float spin, float dt, float rate, float step) {
+        return (float) ((turn + Math.min(spin * rate * dt, step)) % (2 * Math.PI));
+    }
+
     record MagNodes(int[] hide, int[] show) {
     }
 
@@ -748,6 +774,17 @@ public final class GunRig extends GunPoser {
             }
             d.drumNanos = t;
             leafTurn.set(a[q], a[q + 1], a[q + 2], a[q + 3]).rotateZ(d.drumShown);
+            a[q] = leafTurn.x;
+            a[q + 1] = leafTurn.y;
+            a[q + 2] = leafTurn.z;
+            a[q + 3] = leafTurn.w;
+        }
+        if (rotor >= 0) {
+            int q = rotor * NodeTable.TRS_STRIDE + NodeTable.ROTATION;
+            long t = System.nanoTime();
+            d.rotorTurn = rotorTurn(d.rotorTurn, s.spin, (t - d.rotorNanos) * 1e-9F, rotorRate, rotorStep);
+            d.rotorNanos = t;
+            leafTurn.set(a[q], a[q + 1], a[q + 2], a[q + 3]).rotateZ(d.rotorTurn);
             a[q] = leafTurn.x;
             a[q + 1] = leafTurn.y;
             a[q + 2] = leafTurn.z;

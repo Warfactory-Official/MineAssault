@@ -13,7 +13,7 @@ public final class RigValidator {
             RigRole.CHARGING_GRAB, RigRole.MOUNT, RigRole.GRAB, RigRole.SIGHT_EYE, RigRole.BELT_FEED,
             RigRole.BELT_BOX_SOCKET, RigRole.BELT_SPAWN, RigRole.BELT_MOUTH, RigRole.RAIL_START, RigRole.RAIL_END, RigRole.MOUNT_END,
             RigRole.MOUNT_SOCKET,
-            RigRole.BOLT_GRAB, RigRole.CHAMBER_GRAB, RigRole.MAG_RELEASE_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT, RigRole.SPOON_RELEASED,
+            RigRole.BOLT_GRAB, RigRole.COVER_GRAB, RigRole.CHAMBER_GRAB, RigRole.MAG_RELEASE_GRAB, RigRole.BIPOD_LEFT_CONTACT, RigRole.BIPOD_RIGHT_CONTACT, RigRole.SPOON_RELEASED,
             RigRole.CHEEK_END, RigRole.SIGHT_LEAF, RigRole.BELT_GUIDE, RigRole.ELBOW_RIGHT, RigRole.ELBOW_LEFT,
             RigRole.CHAMBER_SEAT);
 
@@ -100,6 +100,10 @@ public final class RigValidator {
         }
         if (rig.has(RigRole.EXTRACTOR)) {
             require(rig, errors, RigRole.CYLINDER, "extractor travels along the cylinder axis");
+        }
+        if (rig.has(RigRole.ROTOR) && gun.fireModes().stream()
+                .noneMatch(m -> gun.mechanics().trigger(m) instanceof Mechanics.Trigger.Windup)) {
+            errors.add("rotor needs a windup trigger");
         }
         if (gun.pose().hold() == GunDef.Hold.SHOULDER) {
             require(rig, errors, RigRole.BUTT, "pose.hold = shoulder");

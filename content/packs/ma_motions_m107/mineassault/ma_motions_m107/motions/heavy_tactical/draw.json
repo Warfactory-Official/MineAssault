@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_m107:heavy_tactical",
+  "action": "draw",
+  "model": "ma_motions_m107:models/motions/heavy_tactical/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 1.084,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.504
+  ],
+  "lever": [
+    0.534,
+    0.609
+  ]
+}

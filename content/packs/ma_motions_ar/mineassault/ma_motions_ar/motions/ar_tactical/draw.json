@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_ar:ar_tactical",
+  "action": "draw",
+  "model": "ma_motions_ar:models/motions/ar_tactical/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.98,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.4
+  ],
+  "lever": [
+    0.43,
+    0.505
+  ]
+}

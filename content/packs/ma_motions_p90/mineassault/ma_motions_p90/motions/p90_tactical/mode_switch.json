@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_p90:p90_tactical",
+  "action": "modeSwitch",
+  "model": "ma_motions_p90:models/motions/p90_tactical/mode_switch.glb",
+  "clip": "modeSwitch",
+  "start": 0.0,
+  "end": 0.5,
+  "speed": 1.0,
+  "framed": true,
+  "lever": [
+    0.205,
+    0.295
+  ]
+}

@@ -55,6 +55,8 @@ public enum RigRole {
 
     TRIGGER,
     SELECTOR,
+    /** Safety apart from the {@code selector} (blade, cross bolt) moving node; rest = fire, {@code mineassaultPress} = safe. */
+    SAFETY,
 
     MOUNT,
     /** Parent-side transform for one fixed attachment slot; the interface ID is the slot key. */
@@ -82,6 +84,8 @@ public enum RigRole {
     RAIL_END,
     MOUNT_END,
     BOLT_GRAB,
+    /** Hand contact on {@link #FEED_COVER}. */
+    COVER_GRAB,
     STOCK,
     BIPOD,
     BIPOD_LEFT_CONTACT,
@@ -116,7 +120,9 @@ public enum RigRole {
      */
     CHAMBER_SEAT,
     /** Revolver ejector (rod + star) moving node, child of {@code cylinder}: pushed along its +Z by the eject stroke. */
-    EXTRACTOR;
+    EXTRACTOR,
+    /** Barrel cluster moving node: origin on its axis (local Z), turned by the {@code windup} spin. */
+    ROTOR;
 
     /** Exact glTF {@code extras.mineassaultRole} value; foreign names are normalized by converters. */
     public String key() {

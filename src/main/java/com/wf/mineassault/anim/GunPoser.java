@@ -17,6 +17,7 @@ import com.wf.mineassault.pack.*;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.MotionDef;
 import com.wf.mineassault.pack.def.Slot;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -246,6 +247,74 @@ public class GunPoser {
                 blendScratch);
         splitHandFades(s);
         turnSelector(s);
+        engageSafety(s);
+        if (s.jammed && (s.action != GunAction.UNJAM || s.actionElapsed < GunAnimator.FADE_S)) holdJam();
+        if (s.action == GunAction.CHARGE && s.underClip != null) holdLock(s);
+    }
+
+    private static final RigRole[] ACTION_PARTS = {RigRole.BOLT, RigRole.SLIDE, RigRole.CHARGING_HANDLE};
+    @Nullable
+    private float[] jam;
+    private float[] rest;
+
+    /** Action parts nearer shut than the {@code unjam} clip's first frame => on it. */
+    private void holdJam() {
+        List<GunDef.Segment> unjam = def.animations().get(GunAction.UNJAM);
+        if (unjam == null) return;
+        if (jam == null) {
+            GltfAnimation clip = clip(unjam.getFirst().clip());
+            if (clip == null) return;
+            if (rest == null) rest = table.newScratch();
+            jam = table.newScratch();
+            clip.apply(unjam.getFirst().playbackStart(), jam);
+        }
+        for (RigRole role : ACTION_PARTS) {
+            int slot = roleSlot(role);
+            if (slot < 0) continue;
+            int o = slot * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION;
+            if (offset(jam, rest, o) > offset(a, rest, o)) System.arraycopy(jam, o, a, o, 3);
+        }
+    }
+
+    /** Clip key -> action part slot -> clip time of its longest pull. */
+    private final Map<String, Map<Integer, Float>> pulls = new HashMap<>();
+    @Nullable
+    private float[] lock;
+
+    /** {@code charge} on a locked-back gun: parts stay locked until the clip has pulled them furthest. */
+    private void holdLock(GunAnimator.Sample s) {
+        GltfAnimation clip = clip(s.clip), locked = clip(s.underClip);
+        if (clip == null || locked == null) return;
+        if (lock == null) lock = table.newScratch();
+        if (rest == null) rest = table.newScratch();
+        locked.apply(s.underTime, lock);
+        Map<Integer, Float> pull = pulls.computeIfAbsent(s.clip, key -> pulls(clip));
+        for (Map.Entry<Integer, Float> e : pull.entrySet()) {
+            int o = e.getKey() * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION;
+            if (s.time < e.getValue() && offset(lock, rest, o) > offset(a, rest, o)) System.arraycopy(lock, o, a, o, 3);
+        }
+    }
+
+    private Map<Integer, Float> pulls(GltfAnimation clip) {
+        Map<Integer, Float> out = new HashMap<>();
+        Map<Integer, Float> far = new HashMap<>();
+        float[] pose = table.newScratch();
+        for (int i = 0; i <= Math.round(clip.duration() * 60); i++) {
+            clip.apply(i / 60F, pose);
+            for (RigRole role : ACTION_PARTS) {
+                int slot = roleSlot(role);
+                if (slot < 0) continue;
+                float d = offset(pose, rest, slot * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION);
+                if (d <= far.getOrDefault(slot, 1e-8F)) continue;
+                far.put(slot, d);
+                out.put(slot, i / 60F);
+            }
+        }
+        return out;
+    }
+
+    private static float offset(float[] state, float[] rest, int o) {
+        return Vector3f.distanceSquared(state[o], state[o + 1], state[o + 2], rest[o], rest[o + 1], rest[o + 2]);
     }
 
     /** Mode switch share of the hand's reach to the paddle; lever turns over the drag after it. */
@@ -268,14 +337,56 @@ public class GunPoser {
         return smooth((u - SWITCH_REACH) / SWITCH_DRAG);
     }
 
-    /** {@link SemanticRig#selector}: lever node turned to {@code s.selectorMode}'s detent (eased over the drag). */
+    /** {@link #leverStep}, or the own {@code modeSwitch} clip's {@link MotionDef#lever}. */
+    private float modeStep(float u) {
+        List<GunDef.Segment> own = def.animations().get(GunAction.MODE_SWITCH);
+        MotionDef motion = own == null ? null : levered(own.getFirst().clip());
+        if (motion == null) return leverStep(u);
+        return leverShare(motion, motion.start() + u * (motion.end() - motion.start()));
+    }
+
+    private static float leverShare(MotionDef motion, float time) {
+        MotionDef.Held w = motion.lever();
+        return smooth((time - w.from()) / (w.to() - w.from()));
+    }
+
+    private final Map<String, Optional<MotionDef>> levered = new HashMap<>();
+
+    /** {@code clip}'s motion when it has a {@link MotionDef#lever}. */
+    @Nullable
+    private MotionDef levered(@Nullable String clip) {
+        return clip == null ? null : levered.computeIfAbsent(clip,
+                key -> Optional.ofNullable(MotionResolver.byClipKey(MineAssault.content(), key))
+                        .filter(m -> m.lever() != null)).orElse(null);
+    }
+
+    /** Safe share of the lever over the base clips. */
+    private float safeShare(GunAnimator.Sample s) {
+        float share = 0;
+        for (int i = 0; i < s.baseCount(); i++) {
+            MotionDef motion = levered(s.baseClip(i));
+            if (motion == null || motion.action() == GunAction.MODE_SWITCH) continue;
+            float u = leverShare(motion, s.baseTime(i));
+            share += s.baseWeight(i) * (motion.action() == GunAction.DRAW ? 1 - u : u);
+        }
+        return share;
+    }
+
+    static float detent(float[] detents, float mode, float step) {
+        int k = (int) mode, next = Math.min(k + 1, detents.length - 1);
+        return detents[k] + (detents[next] - detents[k]) * step;
+    }
+
+    /** {@link SemanticRig#selector}: lever node turned to {@code s.selectorMode}'s detent, off it toward
+     * {@code safe} by {@link #safeShare}. */
     private void turnSelector(GunAnimator.Sample s) {
         SemanticRig.Selector sel = semantic.selector();
         if (sel == null) return;
         float[] d = sel.detents();
         float f = Math.clamp(s.selectorMode, 0, d.length - 1);
-        int k = Math.min((int) f, d.length - 2);
-        float deg = d[k] + (d[k + 1] - d[k]) * leverStep(f - k) - d[0];
+        float deg = detent(d, f, modeStep(f - (int) f));
+        if (sel.safe() != null) deg += (sel.safe() - deg) * safeShare(s);
+        deg -= d[0];
         int o = roleSlot(RigRole.SELECTOR) * NodeTable.TRS_STRIDE + NodeTable.ROTATION;
         selectorState.set(a[o], a[o + 1], a[o + 2], a[o + 3])
                 .mul(selectorTurn.setAngleAxis((float) Math.toRadians(deg), sel.axis().x(), sel.axis().y(), sel.axis().z()));
@@ -283,6 +394,27 @@ public class GunPoser {
         a[o + 1] = selectorState.y;
         a[o + 2] = selectorState.z;
         a[o + 3] = selectorState.w;
+    }
+
+    /** {@link SemanticRig#safety} by {@link #safeShare}. */
+    private void engageSafety(GunAnimator.Sample s) {
+        SemanticRig.Press safe = semantic.safety();
+        if (safe == null) return;
+        float share = safeShare(s);
+        if (share <= 0) return;
+        int o = roleSlot(RigRole.SAFETY) * NodeTable.TRS_STRIDE, q = o + NodeTable.ROTATION, t = o + NodeTable.TRANSLATION,
+                k = o + NodeTable.SCALE;
+        selectorState.set(a[q], a[q + 1], a[q + 2], a[q + 3]);
+        Vector3f move = selectorState.transform(new Vector3f(a[k], a[k + 1], a[k + 2]).mul(safe.move())).mul(share);
+        a[t] += move.x;
+        a[t + 1] += move.y;
+        a[t + 2] += move.z;
+        selectorState.mul(selectorTurn.setAngleAxis((float) Math.toRadians(safe.turn() * share),
+                safe.axis().x(), safe.axis().y(), safe.axis().z()));
+        a[q] = selectorState.x;
+        a[q + 1] = selectorState.y;
+        a[q + 2] = selectorState.z;
+        a[q + 3] = selectorState.w;
     }
 
     /**
@@ -295,7 +427,8 @@ public class GunPoser {
     private void reachSelector(GunAnimator.Sample sample) {
         selectorReach[0] = selectorReach[1] = 0;
         SemanticRig.Selector sel = semantic.selector();
-        if (sel == null || sel.paddles().isEmpty() || sample.action != GunAction.MODE_SWITCH) return;
+        if (sel == null || sel.paddles().isEmpty() || sample.action != GunAction.MODE_SWITCH
+                || levered(sample.clip) != null) return;
         float seconds = ActionTimes.fallbackSeconds(def, GunAction.MODE_SWITCH);
         if (!(seconds > 0)) return;
         float e = sample.actionElapsed / seconds;
@@ -417,7 +550,11 @@ public class GunPoser {
         }).get(node);
     }
 
-    /** Per clip key: bit {@code 1 << channel.ordinal()} set => its bound motion authors that channel. */
+    private static final int ROUND_BIT = 1 << MotionChannel.ROUND.ordinal();
+    /**
+     * Per clip key: bit {@code 1 << channel.ordinal()} set => its bound motion authors that channel; {@code ROUND}: and
+     * shows it at some key.
+     */
     private final Map<String, Integer> motionChannels = new HashMap<>();
 
     public boolean hasMotionChannel(@Nullable String clip, MotionChannel channel) {
@@ -429,6 +566,12 @@ public class GunPoser {
             var rig = motion == null ? null : content.motionRigs().get(motion.id());
             int b = 0;
             if (rig != null) for (MotionChannel c : rig.channels().keySet()) b |= 1 << c.ordinal();
+            if ((b & ROUND_BIT) != 0) {
+                GltfAnimation bound = clip(clip);
+                int held = roleSlot(RigRole.HELD_ROUND);
+                if (bound == null) return channel != MotionChannel.ROUND && (b & 1 << channel.ordinal()) != 0;
+                if (held < 0 || !MotionBinding.shows(bound, held)) b &= ~ROUND_BIT;
+            }
             bits = b;
             motionChannels.put(clip, bits);
         }

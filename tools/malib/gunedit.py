@@ -181,9 +181,9 @@ def op_frame(gun: Gun, role: str, at=None, by=None, rotation=None, like=None, on
     return out
 
 
-def op_part(gun: Gun, role: str, nodes=None, pivot=None, pivot_at='centre', grab=None, op=None):
+def op_part(gun: Gun, role: str, nodes=None, pivot=None, pivot_at='centre', grab=None, op=None, on=None):
     """`nodes` (Body.find patterns) wrapped under new `ma_<role>`; no `nodes`: existing role node re-pivoted (children
-    world kept). `grab` feature => grab frame (charging_grab / <role>_grab) on the part's points; `op` => def operation added."""
+    world kept). `grab` feature => grab frame (charging_grab / <role>_grab) on the part's points; `op` => def operation added; `on` role => part is its child."""
     body = gun.body
     if nodes:
         slots = body.find(nodes)
@@ -206,6 +206,15 @@ def op_part(gun: Gun, role: str, nodes=None, pivot=None, pivot_at='centre', grab
             body.trs(c)
             t, r, s = decompose(np.linalg.inv(frame) @ kept[c])
             body.doc['nodes'][c].update(translation=t.tolist(), rotation=r.tolist(), scale=s.tolist())
+        body.rescan()
+    if on:
+        carrier = gun.slot(on)
+        t, r, k = decompose(np.linalg.inv(gun.to_root(carrier)) @ gun.to_root(slot))
+        for n in body.doc['nodes']:
+            if slot in n.get('children', []):
+                n['children'].remove(slot)
+        body.doc['nodes'][carrier].setdefault('children', []).append(slot)
+        body.doc['nodes'][slot].update(translation=t.tolist(), rotation=r.tolist(), scale=k.tolist())
         body.rescan()
     out = f'{role} at {np.round(centre, 2).tolist()} over {len(pts)} points'
     if grab:
@@ -1258,10 +1267,10 @@ def op_mag_base(gun: Gun):
     return f'mag base {[round(v * 1000, 1) for v in base]} mm ({mag_id})'
 
 
-def op_release(gun: Gun, move=None, turn=None, axis=None):
-    """mag_release `mineassaultPress` from root-frame `move` mm (button) and / or `turn` deg about root-frame `axis`
+def op_release(gun: Gun, move=None, turn=None, axis=None, role='mag_release'):
+    """`role` (mag_release, safety) `mineassaultPress` from root-frame `move` mm (button) and / or `turn` deg about root-frame `axis`
     (lever), written in the node's local units / axes."""
-    slot = gun.slot('mag_release')
+    slot = gun.slot(role)
     rest = gun.to_root(slot)
     press = {}
     if move is not None:
@@ -1274,7 +1283,7 @@ def op_release(gun: Gun, move=None, turn=None, axis=None):
     if not press:
         raise ValueError(f'{gun.id}: release needs move or turn')
     gun.body.doc['nodes'][slot].setdefault('extras', {})['mineassaultPress'] = press
-    return f'mag_release press {press}'
+    return f'{role} press {press}'
 
 
 def op_stroke(gun: Gun, mm: float, why: str, floor: bool = True):
@@ -2332,11 +2341,78 @@ def op_swell(gun: Gun, nodes, by: float, radius: list, z: list):
     return f'{moved} vertices pushed off the bore, radius {outer:.2f} -> {outer + by:.2f} mm (z {z})'
 
 
+def op_flip(gun: Gun, node: str, at):
+    """Winding of the triangle of `node` (Body.find pattern, one mesh) nearest `at` (mm) reversed."""
+    body = gun.body
+    slot, = (k for k in body.find(node) if 'mesh' in body.scene.nodes[k])
+    prim, = body.doc['meshes'][body.doc['nodes'][slot]['mesh']]['primitives']
+    M = gun.to_root(slot)
+    points = (body.scene.floats(prim['attributes']['POSITION']) @ M[:3, :3].T + M[:3, 3]) * gun.mm
+    tris = np.asarray(body.scene.triangles(prim)).reshape(-1, 3).copy()
+    a, b, c = (points[tris[:, i]] for i in range(3))
+    normal = np.cross(b - a, c - a)
+    area = np.linalg.norm(normal, axis=1)
+    normal /= np.maximum(area, 1e-12)[:, None]
+    p = np.asarray(at, float)
+    height = np.abs(((p - a) * normal).sum(1))
+    edges = np.stack([(np.cross(v - u, p - u) * normal).sum(1) for u, v in ((a, b), (b, c), (c, a))])
+    over = (edges.min(0) >= -0.02 * area) & (area > 1e-9)
+    k = int(np.argmin(np.where(over, height, np.inf)))
+    if not over[k] or height[k] > 0.5:
+        raise ValueError(f'{gun.id}: no triangle of {node} within 0.5 mm of {at}')
+    tris[k] = tris[k][[0, 2, 1]]
+    prim['indices'] = body.indices(tris)
+    body.rescan()
+    return f'triangle {k} of {body.names[slot]} ({area[k] / 2:.1f} mm2) reversed'
+
+
+def op_mag_rounds(gun: Gun, mag: str, calibre: dict, colours: list, rounds: list, texture: str):
+    """Live rounds `rounds` ([x, y, z of the rim, nose-up deg], mm / model axes, top first) in magazine `mag`: nodes
+    `ma_round_<n>` + def `roundNodes`; `colours` = `cartridge.strip`, written to `texture` (rl)."""
+    from malib.cartridge import cartridge, strip
+    from malib.sketchfab import Body
+    definition, file = magazine_file(mag)
+    if definition.get('roundNodes'):
+        raise ValueError(f'{mag}: roundNodes exist')
+    ns, path = mag.split(':', 1)
+    def_file = next(PACKS.glob(f'*/mineassault/{ns}/magazines/{path}.json'))
+    body = Body(pending(gun, file), metres_per_unit(definition))
+    mm, doc = body.metres * 1000, body.doc
+    points, normals, uv, tris = cartridge(calibre)
+    texture_ns, rel = texture.split(':', 1)
+    doc['images'].append({'uri': f'../{rel}', 'mimeType': 'image/png', 'extras': {'resourceLocation': texture}})
+    doc['textures'].append({'source': len(doc['images']) - 1, 'sampler': 0})
+    doc['materials'].append({'name': 'round', 'pbrMetallicRoughness': {
+        'baseColorTexture': {'index': len(doc['textures']) - 1}, 'metallicFactor': 0.5, 'roughnessFactor': 0.5}})
+    position = body.floats(points / mm, 'VEC3')
+    doc['accessors'][position].update(min=(points / mm).astype('<f4').min(0).tolist(),
+                                      max=(points / mm).astype('<f4').max(0).tolist())
+    doc['meshes'].append({'name': 'round', 'primitives': [{
+        'attributes': {'POSITION': position, 'NORMAL': body.floats(normals, 'VEC3'), 'TEXCOORD_0': body.floats(uv, 'VEC2')},
+        'indices': body.indices(tris), 'material': len(doc['materials']) - 1}]})
+    inverse = np.linalg.inv(body.scene.world[body.root])
+    for i, (x, y, z, up) in enumerate(rounds, 1):
+        a = np.radians(up)
+        world = np.eye(4)
+        world[:3, :3] = np.array([[-1, 0, 0], [0, np.cos(a), np.sin(a)], [0, np.sin(a), -np.cos(a)]])
+        world[:3, 3] = np.array([x, y, z]) / mm
+        t, r, s = decompose(inverse @ world)
+        doc['nodes'].append({'name': f'ma_round_{i}', 'mesh': len(doc['meshes']) - 1, 'translation': t.tolist(),
+                             'rotation': r.tolist(), 'scale': s.tolist()})
+        doc['nodes'][body.root].setdefault('children', []).append(len(doc['nodes']) - 1)
+    definition['roundNodes'] = {f'ma_round_{i}': i - 1 for i in range(1, len(rounds) + 1)}
+    gun.extra[file] = body.encode()
+    gun.extra[def_file] = (json.dumps(definition, indent=2, ensure_ascii=False) + '\n').encode()
+    gun.extra[next(p for p in file.parents if p.parent == PACKS) / 'assets' / texture_ns / rel] = strip(colours)
+    return f'{mag}: {len(rounds)} rounds x {len(tris)} tris'
+
+
 OPS = {'frame': op_frame, 'part': op_part, 'selector': op_selector, 'irons': op_irons,
        'grip-trigger': op_grip_trigger, 'def': op_def, 'leaf': op_leaf, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'belt-mouth': op_belt_mouth, 'box-lid': op_box_lid, 'reparent': op_reparent, 'prune': op_prune, 'unlink': op_unlink, 'dedupe': op_dedupe, 'trs': op_trs,
        'held-round': op_held_round, 'rescale': op_rescale, 'round-ring': op_round_ring, 'copy': op_copy, 'gate': op_gate, 'pump-stop': op_pump_stop, 'chamber': op_chamber,
        'chamber-seat': op_chamber_seat, 'port': op_port, 'bolt-body': op_bolt_body, 'round-frames': op_round_frames,
-       'squeeze': op_squeeze, 'swell': op_swell, 'backing': op_backing}
+       'squeeze': op_squeeze, 'swell': op_swell, 'backing': op_backing, 'flip': op_flip,
+       'mag-rounds': op_mag_rounds}
 
 
 def apply(gun_id: str, ops: list[dict], write: bool, force: bool = False, journal: bool = True) -> list[str]:

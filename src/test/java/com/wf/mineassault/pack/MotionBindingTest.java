@@ -335,6 +335,84 @@ class MotionBindingTest {
         assertEquals(false, held[1][3], "far hand untouched");
     }
 
+    /** Lid thrown at key 4, falling on to key 8 with the hand gone: pinned from its rest on the lid to the throw. */
+    @Test
+    void handThrowingALidIsPinnedFromItsRestUntilTheThrow() {
+        int n = 9;
+        float[] times = new float[n];
+        Vector3f[] partT = new Vector3f[n], partS = new Vector3f[n], riderSource = new Vector3f[n],
+                riderTarget = new Vector3f[n];
+        Quaternionf[] partR = new Quaternionf[n];
+        Vector3f[][] hands = {new Vector3f[n]}, shift = {new Vector3f[n]};
+        boolean[][] held = new boolean[1][n];
+        Vector3f fist = new Vector3f(-0.06F, 0.03F, 0.03F);
+        for (int i = 0; i < n; i++) {
+            times[i] = i * 0.04F;
+            partT[i] = new Vector3f();
+            partS[i] = new Vector3f(1);
+            partR[i] = new Quaternionf().rotateX(-0.35F * Math.max(0, i - 2));
+            riderSource[i] = partR[i].transform(new Vector3f(0, 0, 0.25F));
+            riderTarget[i] = partR[i].transform(new Vector3f(0, 0, 0.2F)).add(0, 0.03F, 0);
+            hands[0][i] = i <= 4 ? new Vector3f(riderSource[i]).add(fist) : new Vector3f(-0.4F, -0.3F, 0.3F);
+            shift[0][i] = new Vector3f();
+        }
+        int[][] runs = MotionBinding.pin(times, partT, partR, partS, riderSource, riderTarget, hands, shift, held);
+        assertEquals(1, runs.length);
+        for (int i = 0; i <= 4; i++) {
+            assertEquals(true, held[0][i], "key " + i);
+            assertNear(new Vector3f(riderTarget[i]).add(fist), new Vector3f(hands[0][i]).add(shift[0][i]));
+        }
+        for (int i = 5; i < n; i++) assertEquals(false, held[0][i], "thrown, key " + i);
+    }
+
+    /** Magazine let go at key 2: the ride's shift fades over {@code 1.5 |lean| / EASE_SPEED}, never past the next held key. */
+    @Test
+    void rideShiftFadesAtHandSpeedUpToTheNextHeldKey() {
+        int n = 11;
+        float[] times = new float[n], ride = new float[n];
+        Vector3f[] lean = new Vector3f[n], shift = new Vector3f[n];
+        boolean[] held = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            times[i] = i * 0.02F;
+            shift[i] = new Vector3f();
+            if (i > 2) continue;
+            ride[i] = 1;
+            lean[i] = new Vector3f(0, -0.3F, 0);
+        }
+        held[8] = true;
+        MotionBinding.lean(times, held, ride, lean, shift);
+        assertEquals(-0.3F, shift[2].y, 1e-6F);
+        for (int i = 3; i < 8; i++) assertEquals(true, shift[i].y > shift[i - 1].y && shift[i].y < 0, "key " + i);
+        for (int i = 8; i < n; i++) assertEquals(0, shift[i].y, 1e-6F, "key " + i);
+    }
+
+    /** Hand riding the handle at a constant offset (float noise): pinned from the first moving key on a shorter target stroke. */
+    @Test
+    void handAlreadyOnTheHandleIsPinnedFromTheRunStart() {
+        float[] times = {0, 0.1F, 0.2F, 0.3F, 0.4F};
+        int n = times.length;
+        Vector3f[] partT = new Vector3f[n], partS = new Vector3f[n], riderSource = new Vector3f[n],
+                riderTarget = new Vector3f[n];
+        Quaternionf[] partR = new Quaternionf[n];
+        Vector3f[][] hands = {new Vector3f[n]}, shift = {new Vector3f[n]};
+        boolean[][] held = new boolean[1][n];
+        float[] travel = {0, 0.02F, 0.05F, 0.08F, 0.11F};
+        for (int i = 0; i < n; i++) {
+            partT[i] = new Vector3f(0, 0, travel[i]);
+            partS[i] = new Vector3f(1);
+            partR[i] = new Quaternionf();
+            riderSource[i] = new Vector3f(0, 0.1F, travel[i]);
+            riderTarget[i] = new Vector3f(0, 0.1F, 0.5F * travel[i]);
+            hands[0][i] = new Vector3f(0.05F - 1e-5F * i, 0.1F, travel[i]);
+            shift[0][i] = new Vector3f();
+        }
+        MotionBinding.pin(times, partT, partR, partS, riderSource, riderTarget, hands, shift, held);
+        for (int i = 0; i < n; i++) {
+            assertEquals(true, held[0][i]);
+            assertEquals(0.05F, new Vector3f(hands[0][i]).add(shift[0][i]).distance(riderTarget[i]), 1e-4F);
+        }
+    }
+
     /** Spring-return handle: the source hand lets go at key 3 while the part runs on => pin ends there, not at the run end. */
     @Test
     void releasedHandleEndsThePin() {
@@ -670,6 +748,60 @@ class MotionBindingTest {
         assertArrayEquals(new int[]{2, 4}, MotionBinding.triggerWindow(times, 0, 4));
         assertArrayEquals(new int[]{3, 4}, MotionBinding.triggerWindow(times, 3, 4));
         assertArrayEquals(new int[]{2, 3}, MotionBinding.triggerWindow(times, 0, 1), "peak before the reach: held");
+    }
+
+    @Test
+    void unkeyedRoundTakesNoHand() {
+        String sourceJson = """
+                {"extras":{"mineassaultMotionNormalization":{"canonicalFrame":"mineassault-v2"}},"nodes":[
+                  {"name":"w","children":[1,2,3,4,5],"extras":{"mineassaultMotionChannel":"weapon"}},
+                  {"name":"l","extras":{"mineassaultMotionChannel":"hand_left"}},
+                  {"name":"rd","extras":{"mineassaultMotionChannel":"round","mineassaultMotionOrigin":[0,0.05,-0.2]}},
+                  {"name":"cr","extras":{"mineassaultMotionContact":"grip_right"}},
+                  {"name":"cl","translation":[0,0.05,-0.3],"extras":{"mineassaultMotionContact":"grip_left"}},
+                  {"name":"cs","translation":[0,0.05,-0.2],"extras":{"mineassaultMotionContact":"load_socket"}}]}
+                """;
+        String targetJson = """
+                {"nodes":[
+                  {"name":"root","children":[1,2,3,4,5,6,7,8],"extras":{"mineassaultMotionTarget":"weapon"}},
+                  {"name":"hl","extras":{"mineassaultMotionTarget":"hand_left"}},
+                  {"name":"gr","extras":{"mineassaultRole":"grip_right"}},
+                  {"name":"gl","translation":[0,0.5,-4],"extras":{"mineassaultRole":"grip_left"}},
+                  {"name":"br","translation":[0,1,-1],"extras":{"mineassaultRole":"breech"}},
+                  {"name":"mz","translation":[0,1,-9],"extras":{"mineassaultRole":"muzzle"}},
+                  {"name":"lg","translation":[0,0.5,-2],"extras":{"mineassaultRole":"load_gate","mineassaultLift":0.1,
+                    "mineassaultMouth":[0,0,0]}},
+                  {"name":"ls","translation":[0,0.5,-2],"extras":{"mineassaultRole":"load_socket"}},
+                  {"name":"hr","translation":[0,0.5,-2],"extras":{"mineassaultRole":"held_round",
+                    "mineassaultRoundBase":[0,0,0.3],"mineassaultRoundNose":[0,0,-0.3]}}]}
+                """;
+        JsonObject sourceObj = JsonParser.parseString(sourceJson).getAsJsonObject();
+        JsonObject targetObj = JsonParser.parseString(targetJson).getAsJsonObject();
+        NodeTable sourceTable = table(sourceObj);
+        NodeTable targetTable = table(targetObj);
+        float[] hand = key(new Vector3f(0, 0.05F, -0.3F), new Quaternionf());
+        GltfAnimation clip = new GltfAnimation("cycle", List.of(new MotionBinding.Track(new float[]{0, 1},
+                new float[][]{hand, hand}, NodeTable.TRS_STRIDE)), 1);
+        MotionDef def = new MotionDef(Ids.parse("t:m"), Ids.parse("t:f"), GunAction.CYCLE,
+                Ids.parse("t:g"), "cycle", 0, 1, 1);
+        GltfAnimation bound = MotionBinding.bind(def, MotionRig.read(sourceObj, ModelFrames.read(sourceObj)),
+                GltfPaletteLayout.ofNodes(sourceTable), clip, MotionTargetRig.read(targetObj, ModelFrames.read(targetObj)),
+                SemanticRig.read(targetObj, ModelFrames.read(targetObj)), targetTable, rest(targetTable), MPU).animation();
+        Matrix4f[] posed = rest(targetTable);
+        GltfPose.evaluate(GltfPaletteLayout.ofNodes(targetTable), bound, 0.5F, posed);
+        assertNear(new Vector3f(0, 0.5F, -4), point(posed, targetTable, "hl"));
+    }
+
+    @Test
+    void roundHiddenAtEveryKeyIsNotShown() {
+        float[] seen = key(new Vector3f(), new Quaternionf()), gone = seen.clone();
+        for (int k = 7; k < 10; k++) gone[k] = 0;
+        int at = 2 * NodeTable.TRS_STRIDE;
+        var hidden = new GltfAnimation("a", List.of(new MotionBinding.Track(new float[]{0, 1}, new float[][]{gone, gone}, at)), 1);
+        var taken = new GltfAnimation("b", List.of(new MotionBinding.Track(new float[]{0, 1}, new float[][]{gone, seen}, at)), 1);
+        assertFalse(MotionBinding.shows(hidden, 2));
+        assertTrue(MotionBinding.shows(taken, 2));
+        assertFalse(MotionBinding.shows(taken, 1));
     }
 
     @Test

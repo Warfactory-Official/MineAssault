@@ -63,7 +63,7 @@ final class DefParser {
     static final Set<String> SOUND_KEYS = Set.of("fire", "fireSuppressed", "fireDistant", "fireLast", "dryFire", "jam",
             "fire3p", "fireSuppressed3p", "fireTail", "casing", "holster", "hit", "hitHead", "kill", "lockSeeking",
             "lockLocked", "sprintLoop", "aimIn", "aimOut", "magSeated", "magSeatedEmpty",
-            "gearDraw", "gearWalk", "heldLoop");
+            "gearDraw", "gearWalk", "heldLoop", "spinUp", "spinDown");
     static final Set<String> CASING_SURFACES = Set.of("concrete", "dirt", "grass", "metal", "mud", "water", "wood");
     static final Set<String> SURFACES = Set.of("stone", "wood", "metal", "glass", "water", "flesh", "dirt");
     static final Set<String> ROUND_SOUND_KEYS = Set.of("impact", "flyby", "crack", "whine", "fire", "fireSuppressed", "fire3p",
@@ -1225,7 +1225,17 @@ final class DefParser {
         Float commit = definitionObject.has("commit") ? definitionObject.num("commit", 0, Range.POS) : null;
         float tail = definitionObject.num("tail", 0, Range.NONNEG);
         boolean reverse = definitionObject.bool("reverse", false);
-        MotionDef.Held held = null;
+        boolean framed = definitionObject.bool("framed", false);
+        MotionDef.Held held = null, lever = null;
+        if (definitionObject.has("lever")) {
+            List<Float> span = definitionObject.list("lever", (ce, cp, cs) -> (float) JsonIn.num(ce, cp, cs, Range.NONNEG, 0),
+                    false, true);
+            if (span.size() == 2) {
+                lever = new MotionDef.Held(span.get(0), span.get(1));
+            } else {
+                s.add("lever", "[from, to]");
+            }
+        }
         if (definitionObject.has("belt")) {
             JsonObjectReader belt = definitionObject.obj("belt");
             List<Float> span = belt.list("held", (ce, cp, cs) -> (float) JsonIn.num(ce, cp, cs, Range.NONNEG, 0),
@@ -1241,7 +1251,7 @@ final class DefParser {
         try {
             return family == null || action == null || model == null || clip == null ? null
                     : new MotionDef(id, family, action, model, clip, start, end, speed, cuts, commit, tail, reverse,
-                    held);
+                    held, lever, framed);
         } catch (IllegalArgumentException error) {
             s.add("motion", error.getMessage());
             return null;

@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_semi:tube_semi_tactical",
+  "action": "loadEnd",
+  "model": "ma_motions_semi:models/motions/tube_semi_tactical/load_end.glb",
+  "clip": "loadEnd",
+  "start": 0.0,
+  "end": 0.62,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.1,
+    0.44
+  ]
+}

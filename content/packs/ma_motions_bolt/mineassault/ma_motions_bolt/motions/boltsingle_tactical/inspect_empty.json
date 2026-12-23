@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_bolt:boltsingle_tactical",
+  "action": "inspectEmpty",
+  "model": "ma_motions_bolt:models/motions/boltsingle_tactical/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 3.6133,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.95,
+    2.0,
+    2.4,
+    2.8533,
+    3.0933
+  ]
+}

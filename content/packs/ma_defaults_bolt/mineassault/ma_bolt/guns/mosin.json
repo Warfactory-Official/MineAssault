@@ -84,16 +84,8 @@
     }
   },
   "flash": "sniper",
-  "animationFamily": "ma_motions_bolt:bolt",
+  "animationFamily": "ma_motions_bolt:boltsingle_tactical",
   "sounds": {
-    "cycle.1": {
-      "event": "ma_motions_bolt:kar98/kar98_bolt_out",
-      "range": 16
-    },
-    "cycle.2": {
-      "event": "ma_motions_bolt:kar98/kar98_bolt_in",
-      "range": 16
-    },
     "dryFire": {
       "event": "ma_motions_bolt:dry_fire",
       "range": 16
@@ -110,18 +102,6 @@
       "event": "ma_stalker:fire_distant/mosin",
       "range": 96.0
     },
-    "loadLoop.1": {
-      "event": "ma_motions_bolt:kar98/kar98_reload_bullet_insert",
-      "range": 16
-    },
-    "loadLoop.2": {
-      "event": "ma_motions_bolt:kar98/kar98_reload_cloth_move",
-      "range": 16
-    },
-    "takedown": {
-      "event": "ma_motions_bolt:kar98/kar98_put_away",
-      "range": 16
-    },
     "casing": {
       "event": "ma_synth:casing",
       "range": 8.0,
@@ -131,76 +111,121 @@
       "event": "ma_stalker:h/mosin/holster",
       "range": 16
     },
-    "inspect.1": {
-      "event": "ma_motions_bolt:kar98/kar98_inspect_start",
+    "draw.0.0": {
+      "event": "ma_stalker:h/mosin/draw",
       "range": 16
     },
-    "inspect.2": {
-      "event": "ma_motions_bolt:kar98/kar98_inspect_rotate",
-      "range": 16
+    "draw.0.1": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16,
+      "delay": 0.336
     },
-    "inspect.3": {
-      "event": "ma_motions_bolt:kar98/kar98_inspect_bolt_out_fast",
-      "range": 16
+    "takedown.0": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16,
+      "delay": 0.12
     },
-    "inspect.4": {
-      "event": "ma_motions_bolt:kar98/kar98_inspect_bullet_catch",
-      "range": 16
+    "takedown.2": {
+      "event": "ma_motions_bolt:kar98/kar98_put_away",
+      "range": 16,
+      "delay": 0.08
     },
-    "inspect.5": {
+    "loadStart.0": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_bolt_out",
+      "range": 16,
+      "delay": 0.243
+    },
+    "unjam.0.0": {
       "event": "ma_motions_bolt:kar98/kar98_reload_move",
       "range": 16
     },
-    "inspect.6": {
-      "event": "ma_motions_bolt:kar98/kar98_reload_press",
-      "range": 16
+    "unjam.0.1": {
+      "event": "ma_motions_bolt:kar98/kar98_bolt_out",
+      "range": 16,
+      "delay": 0.284
     },
-    "inspect.7": {
-      "event": "ma_motions_bolt:kar98/kar98_reload_bullet_insert",
-      "range": 16
-    },
-    "inspect.8": {
+    "unjam.5.0": {
       "event": "ma_motions_bolt:kar98/kar98_bolt_in",
       "range": 16
     },
-    "inspect.9": {
-      "event": "ma_motions_bolt:kar98/kar98_inspect_end",
-      "range": 16
+    "unjam.5.1": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_cloth_move",
+      "range": 16,
+      "volume": 0.7,
+      "delay": 0.26
     },
-    "inspectEmpty.1": {
+    "inspect.0": {
       "event": "ma_motions_bolt:kar98/kar98_inspect_start",
       "range": 16
     },
-    "inspectEmpty.2": {
+    "inspect.2.0": {
       "event": "ma_motions_bolt:kar98/kar98_inspect_rotate",
+      "range": 16,
+      "delay": 0.3
+    },
+    "inspect.2.1": {
+      "event": "ma_motions_bolt:kar98/kar98_bolt_out",
+      "range": 16,
+      "delay": 0.384
+    },
+    "inspect.4": {
+      "event": "ma_motions_bolt:kar98/kar98_bolt_in",
+      "range": 16,
+      "delay": 0.147
+    },
+    "inspect.5": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_cloth_move",
+      "range": 16,
+      "volume": 0.7,
+      "delay": 0.167
+    },
+    "inspectEmpty.0": {
+      "event": "ma_motions_bolt:kar98/kar98_inspect_start",
       "range": 16
     },
-    "inspectEmpty.3": {
-      "event": "ma_motions_bolt:kar98/kar98_reload_bolt_out",
-      "range": 16
+    "inspectEmpty.2.0": {
+      "event": "ma_motions_bolt:kar98/kar98_inspect_rotate",
+      "range": 16,
+      "delay": 0.3
+    },
+    "inspectEmpty.2.1": {
+      "event": "ma_motions_bolt:kar98/kar98_bolt_out",
+      "range": 16,
+      "delay": 0.384
     },
     "inspectEmpty.4": {
       "event": "ma_motions_bolt:kar98/kar98_bolt_in",
-      "range": 16
+      "range": 16,
+      "delay": 0.147
     },
     "inspectEmpty.5": {
-      "event": "ma_motions_bolt:kar98/kar98_inspect_end",
-      "range": 16
+      "event": "ma_motions_bolt:kar98/kar98_reload_cloth_move",
+      "range": 16,
+      "volume": 0.7,
+      "delay": 0.167
     },
-    "loadEnd.1": {
+    "cycle.0": {
+      "event": "ma_motions_bolt:kar98/kar98_bolt_out",
+      "range": 16,
+      "delay": 0.184
+    },
+    "cycle.4": {
       "event": "ma_motions_bolt:kar98/kar98_bolt_in",
       "range": 16
     },
-    "loadStart.1": {
-      "event": "ma_motions_bolt:kar98/kar98_reload_bolt_out",
-      "range": 16
+    "loadLoop.0": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_bullet_insert",
+      "range": 16,
+      "delay": 0.353
     },
-    "draw": {
-      "event": "ma_stalker:h/mosin/draw",
-      "range": 16
+    "loadLoop.2": {
+      "event": "ma_motions_bolt:kar98/kar98_reload_cloth_move",
+      "range": 16,
+      "volume": 0.6,
+      "delay": 0.06
     },
-    "drawEmpty": {
-      "event": "ma_stalker:h/mosin/draw",
+    "loadEnd.2": {
+      "event": "ma_motions_bolt:kar98/kar98_bolt_in",
       "range": 16
     }
   },
@@ -226,5 +251,5 @@
       "spread": 0.563
     }
   },
-  "ejectDelay": 0.3
+  "ejectDelay": 0.4
 }

@@ -1,0 +1,25 @@
+{
+  "family": "ma_motions_belt:crew_tactical",
+  "action": "unload",
+  "model": "ma_motions_belt:models/motions/crew_tactical/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 3.5008,
+  "speed": 1.0,
+  "tail": 0.1624,
+  "framed": true,
+  "cuts": [
+    0.4176,
+    0.8352,
+    1.276,
+    1.6472,
+    3.0948,
+    3.2688
+  ],
+  "belt": {
+    "held": [
+      0.9048,
+      1.2528
+    ]
+  }
+}

@@ -147,5 +147,10 @@
       0.0106,
       0.7996
     ]
-  ]
+  ],
+  "roundNodes": {
+    "ma_round_1": 0,
+    "ma_round_2": 1,
+    "ma_round_3": 2
+  }
 }

@@ -16,7 +16,8 @@ public final class MotionResolver {
 
     /**
      * {@code gun} with its family's motions added (link time: server timing and client playback agree).
-     * {@code selector}: rig {@link SemanticRig#selector} => family {@code modeSwitch} skipped (procedural).
+     * {@code selector}: rig {@link SemanticRig#selector} => family {@code modeSwitch} without a
+     * {@link MotionDef#lever} skipped (procedural).
      */
     public static GunDef withFamilyMotions(Map<ResourceLocation, MotionDef> motions, GunDef gun, boolean selector) {
         if (gun.animationFamily() == null) return gun;
@@ -37,7 +38,7 @@ public final class MotionResolver {
         boolean sprint = false;
         for (MotionDef motion : motions.values()) {
             if (!motion.family().equals(gun.animationFamily()) || merged.containsKey(motion.action())
-                    || selector && motion.action() == GunAction.MODE_SWITCH) continue;
+                    || selector && motion.action() == GunAction.MODE_SWITCH && motion.lever() == null) continue;
             merged.put(motion.action(), motion.segments());
             sprint |= motion.action() == GunAction.SPRINT;
             if (motion.commit() != null) commits.putIfAbsent(motion.action(), motion.commit());

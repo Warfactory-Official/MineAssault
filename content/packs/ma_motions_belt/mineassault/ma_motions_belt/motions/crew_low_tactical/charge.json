@@ -1,0 +1,15 @@
+{
+  "family": "ma_motions_belt:crew_low_tactical",
+  "action": "charge",
+  "model": "ma_motions_belt:models/motions/crew_low_tactical/charge.glb",
+  "clip": "charge",
+  "start": 0.0,
+  "end": 1.1832,
+  "speed": 1.0,
+  "tail": 0.406,
+  "framed": true,
+  "cuts": [
+    0.4176,
+    0.928
+  ]
+}

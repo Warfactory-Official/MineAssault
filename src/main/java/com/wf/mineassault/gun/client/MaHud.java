@@ -15,6 +15,8 @@ import com.wf.wflib.barrel.api.BarrelState;
 import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.ui.api.*;
 import com.wf.wflib.ui.api.widget.Align;
+import com.wf.wflib.ui.api.widget.HudText;
+import com.wf.wflib.ui.api.widget.Icon;
 import com.wf.wflib.ui.api.widget.Point;
 import com.wf.wflib.ui.api.widget.Sized;
 import net.minecraft.client.Minecraft;
@@ -128,35 +130,34 @@ public final class MaHud {
         return barrelNow;
     }
 
-    /** Zero + mode dial, loaded rounds, chamber + feed + spares; right-aligned columns. */
+    /** Zero + mode, loaded rounds, chamber over spares + feed; right-aligned rows. */
     private static WidgetDef readout() {
-        String white = "alpha(#F2F2EA, gun.alpha)";
+        String white = "alpha(#F4F4F2, gun.alpha)";
+        String gray = "alpha(#D8D8D4, gun.alpha)";
         return when("gun.alpha > 0", place("ui.width - " + GunHud.MARGIN, "ui.height - " + GunHud.MARGIN,
                 Point.BOTTOM_RIGHT, column(GunHud.ROW_GAP, Align.END,
-                        row(2, Align.CENTER, text("{gun.zero} m", white, true, "0.65"), cell(GunHud.DIAL, new GunHud.ModeDial())),
+                        sized(0, GunHud.MODE_H, place("0", "0", Point.TOP_RIGHT, row(5, Align.CENTER,
+                                row(2.5F, Align.CENTER,
+                                        when("gun.zeros > 1", new Icon(GunHud.svg("zero"), 4.5F, 8, gray, true)),
+                                        new HudText("{gun.zero} m", white, true, "1")),
+                                new GunHud.ModeIcon()))),
                         sized(0, GunHud.ROUND_ROW, when("gun.round_kinds > 0", place("0", "0", Point.TOP_RIGHT,
-                                row(3, Align.CENTER, text("{gun.ammo}", white, true, "0.65"),
-                                        repeat("gun.loads", false, 1, new AmmoGlyph(GunHud.ROUND_ROW, "gun.alpha")),
-                                        sized(2, 0, null))))),
-                        row(2, Align.CENTER, new GunHud.ChamberIcon(), new GunHud.Feed(),
-                                cell(GunHud.MAG_H, when("gun.spares >= 0",
-                                        text("{gun.spares}", white, true, "1")))))));
-    }
-
-    private static WidgetDef cell(float h, WidgetDef child) {
-        return new Sized(Integer.toString(GunHud.CELL_W), Float.toString(h), Point.CENTER, false, child);
+                                row(3, Align.CENTER, new HudText("{gun.ammo}", gray, true, "0.8"),
+                                        repeat("gun.loads", false, 1, new AmmoGlyph(GunHud.ROUND_ROW, "gun.alpha", true)))))),
+                        row(6, Align.END, column(3, Align.END, new GunHud.ChamberIcon(),
+                                        when("gun.spares >= 0", new HudText("{gun.spares}", white, true, "2.2"))),
+                                new GunHud.Feed()))));
     }
 
     /** Above the readout: JAMMED + reload key, heat bar (shown with the readout or while hazy). */
     private static WidgetDef barrelHud() {
         String vis = "max(gun.alpha, clamp(gun.haze * 3, 0, 1))";
-        return place("ui.width - " + GunHud.MARGIN, "ui.height - " + (GunHud.MARGIN + GunHud.READOUT_H + 3),
+        return place("ui.width - " + GunHud.MARGIN, "ui.height - " + (GunHud.MARGIN + GunHud.READOUT_H + 4),
                 Point.BOTTOM_RIGHT, column(2, Align.END,
-                        when("gun.jammed", text("{tr:hud.mineassault.jammed} [{key:key.mineassault.reload}]",
-                                "blink(0.6) ? #FFFF5030 : #FFE8E2C8", true, "0.75")),
-                        when("gun.heat > 0.02", bar(GunHud.CELL_W + 2 + GunHud.MAG_W, 2, "gun.heat",
-                                "alpha(mixc(#E8E2C8, #FF4A20, gun.haze), " + vis + ")",
-                                "alpha(#141412, 0.6 * " + vis + ")"))));
+                        when("gun.jammed", new HudText("{tr:hud.mineassault.jammed} [{key:key.mineassault.reload}]",
+                                "blink(0.6) ? #FFF4F4F2 : #FF9C9C98", true, "1")),
+                        when("gun.heat > 0.02", bar(40, 2, "gun.heat", "alpha(mixc(#B4B4B0, #FFFFFF, gun.haze), " + vis + ")",
+                                "alpha(#141412, 0.5 * " + vis + ")"))));
     }
 
     private static String hintLabel(String name) {
@@ -171,24 +172,27 @@ public final class MaHud {
     private static WidgetDef handlingHints() {
         return when("gun.ads < 0.5 && !player.passenger", place(Integer.toString(GunHud.MARGIN),
                 "ui.height - " + GunHud.MARGIN, Point.BOTTOM_LEFT, column(1.5F, Align.START,
-                        keyHint("!gun.disposable", hintLabel("reload"), false, key("reload")),
-                        keyHint("gun.manual", hintLabel("cycle"), false, key("cycle")),
-                        keyHint("gun.modes > 1", hintLabel("mode"), false, key("fire_mode")),
-                        keyHint("!gun.disposable", hintLabel("mag_check"), false, key("mag_check")),
-                        keyHint("gun.slots", hintLabel("attachments"), false, key("attachments")),
-                        keyHint("true", hintLabel("kneel"), false, key("kneel")),
-                        keyHint("true", hintLabel("prone"), false, key("prone")))));
+                        keyHint("!gun.disposable", GunHud.svg("hint_reload"), hintLabel("reload"), false, key("reload")),
+                        keyHint("gun.manual", GunHud.svg("hint_cycle"), hintLabel("cycle"), false, key("cycle")),
+                        keyHint("gun.modes > 1", GunHud.svg("hint_mode"), hintLabel("mode"), false, key("fire_mode")),
+                        keyHint("!gun.disposable", GunHud.svg("hint_mag_check"), hintLabel("mag_check"), false, key("mag_check")),
+                        keyHint("gun.slots", GunHud.svg("hint_attachments"), hintLabel("attachments"), false, key("attachments")),
+                        keyHint("true", GunHud.svg("hint_kneel"), hintLabel("kneel"), false, key("kneel")),
+                        keyHint("true", GunHud.svg("hint_prone"), hintLabel("prone"), false, key("prone")),
+                        keyHint("gun.zeros > 1", GunHud.svg("hint_zero"), hintLabel("zero"), false, key("zero_up"),
+                                key("zero_down")))));
     }
 
     /** Above the barrel readout, optics and fitted gear: only keys the current gun answers. */
     private static WidgetDef gearHints() {
         return when("!player.passenger", place("ui.width - " + GunHud.MARGIN,
-                "ui.height - " + (GunHud.MARGIN + GunHud.READOUT_H + 16), Point.BOTTOM_RIGHT, column(1.5F, Align.END,
+                "ui.height - " + (GunHud.MARGIN + GunHud.READOUT_H + 18), Point.BOTTOM_RIGHT, column(1.5F, Align.END,
                         keyHint("gun.rest_bipod", hintLabel("rest_bipod"), true, key("bipod")),
                         keyHint("gun.rest_brace", hintLabel("rest_brace"), true, key("bipod")),
                         keyHint("gun.rest_stow_bipod", hintLabel("rest_stow_bipod"), true, key("bipod")),
                         keyHint("gun.rest_unbrace", hintLabel("rest_unbrace"), true, key("bipod")),
-                        keyHint("gun.zeros > 1", hintLabel("zero"), true, key("zero_up"), key("zero_down")),
+                        keyHint("gun.ads >= 0.5 && gun.zeros > 1", GunHud.svg("hint_zero"), hintLabel("zero"), true,
+                                key("zero_up"), key("zero_down")),
                         keyHint("gun.ads >= 0.5 && gun.sights > 1", hintLabel("sight"), true, key("sight")),
                         keyHint("gun.ads >= 0.5", hintLabel("breath"), true, "key.use"),
                         keyHint("gun.magnifiable", hintLabel("magnifier"), true, key("magnifier")),

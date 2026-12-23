@@ -8,6 +8,7 @@ import com.wf.ahf.stance.StanceRequest;
 import com.wf.ahf.stance.StanceState;
 import com.wf.mineassault.aim.*;
 import com.wf.mineassault.attach.SightGeometry;
+import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.BreathHoldTime;
@@ -17,6 +18,7 @@ import com.wf.mineassault.pack.api.feature.Features;
 import com.wf.mineassault.pack.api.feature.GunFeature;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Mechanics;
+import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.armor.api.exo.Exo;
 import com.wf.wflib.core.api.Seeded;
 import com.wf.wflib.round.api.KineticPreset;
@@ -183,8 +185,15 @@ public final class ServerFire {
         }
         Shooter st = shooter(p);
         Mechanics.Effective eff = m.effective(a.state().mode(), in.alt());
-        if (st.session.trigger(armed(p), in.alt(), in.down(), in.clientTick(), eff.trigger(), now)
-                && eff.delivery().held()) {
+        boolean was = st.session.trigger(in.alt()).down();
+        if (!st.session.trigger(armed(p), in.alt(), in.down(), in.clientTick(), eff.trigger(), now)) {
+            return;
+        }
+        SoundSpec spin = in.down() == was ? null : GunSoundKeys.spin(a.def(), eff.trigger(), in.down());
+        if (spin != null) {
+            ServerGunFx.sound(p, spin);
+        }
+        if (eff.delivery().held()) {
             HeldFire.input(st.held, p, in);
         }
     }

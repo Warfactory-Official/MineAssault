@@ -95,7 +95,7 @@
     }
   },
   "flash": "launcher",
-  "animationFamily": "ma_motions_mgl:mgl",
+  "animationFamily": "ma_motions_mgl:mgl_tactical",
   "sounds": {
     "dryFire": {
       "event": "ma_motions_gl:dry_fire",
@@ -113,115 +113,107 @@
       "event": "ma_motions_gl:m320/m320_shoot.gen_distant",
       "range": 96.0
     },
-    "draw.0.0": {
+    "draw.0": {
       "event": "ma_motions_gl:m320/m320_draw.a0",
-      "range": 16,
-      "delay": 0.0
+      "range": 16
     },
-    "draw.0.1": {
-      "event": "ma_motions_gl:m320/m320_draw.a1",
-      "range": 16,
-      "delay": 0.84
-    },
-    "inspect.0.0": {
-      "event": "ma_motions_gl:m320/m320_inspect.a0",
-      "range": 16,
-      "delay": 0.11
-    },
-    "inspect.0.1": {
-      "event": "ma_motions_gl:m320/m320_inspect.a1",
-      "range": 16,
-      "delay": 1.12
-    },
-    "inspect.0.2": {
-      "event": "ma_motions_gl:m320/m320_inspect.a2",
-      "range": 16,
-      "delay": 1.83
-    },
-    "inspect.0.3": {
-      "event": "ma_motions_gl:m320/m320_inspect.a3",
-      "range": 16,
-      "delay": 3.37
-    },
-    "inspect.0.4": {
-      "event": "ma_motions_gl:m320/m320_inspect.a4",
-      "range": 16,
-      "delay": 4.78
-    },
-    "inspectEmpty.0.0": {
-      "event": "ma_motions_gl:m320/m320_inspect.a0",
-      "range": 16,
-      "delay": 0.11
-    },
-    "inspectEmpty.0.1": {
-      "event": "ma_motions_gl:m320/m320_inspect.a1",
-      "range": 16,
-      "delay": 1.12
-    },
-    "inspectEmpty.0.2": {
-      "event": "ma_motions_gl:m320/m320_inspect.a2",
-      "range": 16,
-      "delay": 1.83
-    },
-    "inspectEmpty.0.3": {
-      "event": "ma_motions_gl:m320/m320_inspect.a3",
-      "range": 16,
-      "delay": 3.37
-    },
-    "inspectEmpty.0.4": {
-      "event": "ma_motions_gl:m320/m320_inspect.a4",
-      "range": 16,
-      "delay": 4.78
-    },
-    "takedown.0.0": {
+    "takedown.1": {
       "event": "ma_motions_gl:m320/m320_put_away.a0",
       "range": 16,
-      "delay": 0.32
+      "delay": 0.05
     },
-    "takedown.0.1": {
-      "event": "ma_motions_gl:m320/m320_put_away.a1",
-      "range": 16,
-      "delay": 0.6
+    "loadStart.0": {
+      "event": "ma_motions_gl:m320/m320_inspect.a0",
+      "range": 16
     },
-    "loadStart.0.0": {
+    "loadStart.1": {
       "event": "ma_motions_gl:m320/m320_reload_empty.a0",
       "range": 16,
-      "delay": 0.0
-    },
-    "loadStart.0.1": {
-      "event": "ma_motions_gl:m320/m320_reload_empty.a1",
-      "range": 16,
-      "delay": 0.62
+      "delay": 0.091
     },
     "loadLoop.0.0": {
+      "event": "ma_motions_gl:m320/m320_inspect.a1",
+      "range": 16,
+      "delay": 0.03
+    },
+    "loadLoop.0.1": {
       "event": "ma_motions_gl:m320/m320_reload_empty.a2",
       "range": 16,
-      "delay": 0.31
+      "delay": 0.059
     },
-    "loadEnd.0.0": {
+    "loadEnd.1": {
       "event": "ma_motions_gl:m320/m320_reload_empty.a3",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.043
     },
-    "unload.0.0": {
+    "unload.0": {
+      "event": "ma_motions_gl:m320/m320_inspect.a0",
+      "range": 16
+    },
+    "unload.1": {
       "event": "ma_motions_gl:m320/m320_reload_empty.a0",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.091
     },
-    "unload.0.1": {
+    "unload.3": {
       "event": "ma_motions_gl:m320/m320_reload_empty.a1",
       "range": 16,
-      "delay": 0.62
+      "delay": 0.015
     },
-    "unload.1.0": {
-      "event": "ma_motions_gl:m320/m320_reload_empty.a2",
-      "range": 16,
-      "delay": 0.25
-    },
-    "unload.3.0": {
+    "unload.4": {
       "event": "ma_motions_gl:m320/m320_reload_empty.a3",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.043
+    },
+    "magCheck.0": {
+      "event": "ma_motions_gl:m320/m320_inspect.a0",
+      "range": 16
+    },
+    "magCheck.1.0": {
+      "event": "ma_motions_gl:m320/m320_reload_empty.a0",
+      "range": 16,
+      "delay": 0.04
+    },
+    "magCheck.1.1": {
+      "event": "ma_motions_gl:m320/m320_reload_empty.a3",
+      "range": 16,
+      "delay": 0.763
+    },
+    "inspect.0": {
+      "event": "ma_motions_gl:m320/m320_inspect.a0",
+      "range": 16
+    },
+    "inspect.1": {
+      "event": "ma_motions_gl:m320/m320_inspect.a1",
+      "range": 16
+    },
+    "inspect.2.0": {
+      "event": "ma_motions_gl:m320/m320_reload_empty.a0",
+      "range": 16,
+      "delay": 0.04
+    },
+    "inspect.2.1": {
+      "event": "ma_motions_gl:m320/m320_reload_empty.a3",
+      "range": 16,
+      "delay": 0.763
+    },
+    "inspectEmpty.0": {
+      "event": "ma_motions_gl:m320/m320_inspect.a0",
+      "range": 16
+    },
+    "inspectEmpty.1": {
+      "event": "ma_motions_gl:m320/m320_inspect.a1",
+      "range": 16
+    },
+    "inspectEmpty.2.0": {
+      "event": "ma_motions_gl:m320/m320_reload_empty.a0",
+      "range": 16,
+      "delay": 0.04
+    },
+    "inspectEmpty.2.1": {
+      "event": "ma_motions_gl:m320/m320_reload_empty.a3",
+      "range": 16,
+      "delay": 0.763
     }
   },
   "roundNodes": {
@@ -232,7 +224,7 @@
     "ma_round 5": 4,
     "ma_round": 5
   },
-  "ejectDelay": 0.45,
+  "ejectDelay": 0.54,
   "rails": {
     "bottom": {},
     "left": {},

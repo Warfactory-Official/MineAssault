@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_thompson:thompson_tactical",
+  "action": "inspectUnloadedEmpty",
+  "model": "ma_motions_thompson:models/motions/thompson_tactical/inspect_unloaded_empty.glb",
+  "clip": "inspectUnloadedEmpty",
+  "start": 0.0,
+  "end": 3.4,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.95,
+    2.0,
+    2.4,
+    2.78,
+    3.0
+  ]
+}

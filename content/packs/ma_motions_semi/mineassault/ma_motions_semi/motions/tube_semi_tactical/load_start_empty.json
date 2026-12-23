@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_semi:tube_semi_tactical",
+  "action": "loadStartEmpty",
+  "model": "ma_motions_semi:models/motions/tube_semi_tactical/load_start_empty.glb",
+  "clip": "loadStartEmpty",
+  "start": 0.0,
+  "end": 1.66,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.1,
+    0.39,
+    0.77,
+    1.11,
+    1.25
+  ]
+}

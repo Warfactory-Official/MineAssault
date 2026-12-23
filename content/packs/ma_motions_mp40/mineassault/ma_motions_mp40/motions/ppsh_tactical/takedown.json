@@ -1,0 +1,18 @@
+{
+  "family": "ma_motions_mp40:ppsh_tactical",
+  "action": "takedown",
+  "model": "ma_motions_mp40:models/motions/ppsh_tactical/takedown.glb",
+  "clip": "takedown",
+  "start": 0.0,
+  "end": 0.821,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.15,
+    0.3
+  ],
+  "lever": [
+    0.18,
+    0.26
+  ]
+}

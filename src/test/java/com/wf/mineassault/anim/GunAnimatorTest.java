@@ -66,6 +66,30 @@ class GunAnimatorTest {
     }
 
     @Test
+    void jamShowsUntilTheUnjamClipHasClearedIt() {
+        Map<GunAction, List<Segment>> m = anims();
+        m.put(GunAction.UNJAM, List.of(seg(40, 42)));
+        GunAnimator a = new GunAnimator(with(m));
+        a.jammed(true, 0);
+        assertTrue(at(a, 0).jammed);
+        a.play(GunAction.UNJAM, 1);
+        assertTrue(at(a, 2).jammed);
+        assertFalse(at(a, 3.05F).jammed, "clip over, state still due");
+        a.play(GunAction.INSPECT, 3.1F);
+        assertFalse(at(a, 3.2F).jammed);
+        a.jammed(false, 3.3F);
+        a.jammed(true, 3.4F);
+        assertTrue(at(a, 3.4F).jammed, "next jam");
+
+        a.play(GunAction.UNJAM, 5);
+        a.play(GunAction.INSPECT, 6);
+        assertTrue(at(a, 7.1F).jammed, "interrupted");
+
+        a.play(GunAction.UNJAM, 10);
+        assertTrue(at(a, 12 + GunAnimator.CLEAR_WAIT_S + 0.1F).jammed, "refused");
+    }
+
+    @Test
     void referenceIsAimEndElseIdleStart() {
         GunAnimator.Sample s = new GunAnimator.Sample();
         GunAnimator.reference(with(anims()), true, s);
@@ -496,5 +520,79 @@ class GunAnimatorTest {
         assertTrue(GunAnimator.reloading(GunAction.RELOAD_QUICK));
         assertEquals(GunAction.FIRE_LAST_ADS, GunAnimator.shotAction(true, true));
         assertEquals(GunAction.FIRE, GunAnimator.shotAction(false, false));
+    }
+
+    static GunAnimator checking(Map<GunAction, Float> commits) {
+        Map<GunAction, List<Segment>> a = anims();
+        a.put(GunAction.MAG_CHECK, List.of(seg(40, 41), seg(41, 42)));
+        return new GunAnimator(with(a).withAnimations(a, commits, Map.of()));
+    }
+
+    @Test
+    void magCheckRevealsOnceAtItsCommit() {
+        GunAnimator a = checking(Map.of(GunAction.MAG_CHECK, 1.25F));
+        a.play(GunAction.MAG_CHECK, 10);
+        assertEquals(GunAction.MAG_CHECK, a.action(10.5F));
+        assertFalse(a.claimReveal(10));
+        assertFalse(a.claimReveal(11.2F));
+        assertTrue(a.claimReveal(11.25F));
+        assertFalse(a.claimReveal(11.5F));
+    }
+
+    @Test
+    void magCheckWithoutCommitRevealsAtItsEndEvenAfterSampling() {
+        GunAnimator a = checking(Map.of());
+        a.play(GunAction.MAG_CHECK, 10);
+        assertFalse(a.claimReveal(11.9F));
+        at(a, 12.5F);
+        assertTrue(a.claimReveal(12.5F));
+    }
+
+    @Test
+    void interruptedMagCheckNeverReveals() {
+        List<java.util.function.Consumer<GunAnimator>> interrupts = List.of(
+                a -> a.play(GunAction.FIRE, 10.5F),
+                a -> a.play(GunAction.RELOAD_TACTICAL, 10.5F),
+                a -> a.sequence(List.of(GunAction.RELOAD_TACTICAL), 10.5F),
+                a -> a.hold(GunAction.SERVICE, 10.5F, 1),
+                a -> a.cancel(10.5F),
+                a -> a.equip(false, 10.5F));
+        for (var interrupt : interrupts) {
+            GunAnimator a = checking(Map.of(GunAction.MAG_CHECK, 1F));
+            a.play(GunAction.MAG_CHECK, 10);
+            interrupt.accept(a);
+            assertFalse(a.claimReveal(100));
+        }
+    }
+
+    @Test
+    void inspectRevealsOnlyWithCommit() {
+        GunAnimator plain = checking(Map.of());
+        plain.play(GunAction.INSPECT, 10);
+        assertFalse(plain.claimReveal(100));
+        GunAnimator a = checking(Map.of(GunAction.INSPECT, 1.5F));
+        a.play(GunAction.INSPECT_EMPTY, 10);
+        assertFalse(a.claimReveal(11.4F));
+        assertTrue(a.claimReveal(11.5F), "commit of the clip played: inspectEmpty falls back to inspect");
+    }
+
+    @Test
+    void familyMotionCommitReveals() {
+        var family = Ids.parse("t:family");
+        var motion = new com.wf.mineassault.pack.def.MotionDef(Ids.parse("t:check"), family, GunAction.MAG_CHECK,
+                Ids.parse("t:model"), "check", 1, 3, 1, List.of(), 0.75F, 0);
+        Map<GunAction, List<Segment>> m = anims();
+        GunDef d = with(m);
+        d = new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
+                d.velocityFactor(), d.damageFactor(), d.barrelMm(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(),
+                d.slots(), m, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(),
+                d.effects(), d.crosshair(), d.magazines(), d.mechanics(), d.disposable(), d.sprint(), d.pose(),
+                d.semanticRig(), d.layers(), d.massProperties(), d.operations(), family, d.commits(), d.tails(),
+                d.barrel(), d.cycle());
+        GunAnimator a = new GunAnimator(com.wf.mineassault.pack.MotionResolver.withFamilyMotions(
+                Map.of(motion.id(), motion), d, false));
+        a.play(GunAction.MAG_CHECK, 10);
+        assertFalse(a.claimReveal(10.7F));
+        assertTrue(a.claimReveal(10.75F));
     }
 }

@@ -97,7 +97,7 @@ final class ActionClock {
                 }
             }
         }
-        int beltFeed = steps.indexOf(GunAction.BELT_FEED);
+        int beltFeed = Math.max(steps.indexOf(GunAction.BELT_FEED), steps.indexOf(GunAction.BELT_FEED_OPEN));
         if (beltFeed >= 0 && c.commitLeft < 0) {
             c.commitLeft = c.stepLeft[beltFeed];
         }

@@ -1,0 +1,20 @@
+{
+  "family": "ma_motions_pan:pan_tactical",
+  "action": "reloadEmpty",
+  "model": "ma_motions_pan:models/motions/pan_tactical/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 0.0,
+  "end": 3.27,
+  "speed": 1.0,
+  "tail": 0.3,
+  "framed": true,
+  "commit": 2.0,
+  "cuts": [
+    0.2,
+    0.42,
+    1.77,
+    2.0,
+    2.58,
+    3.02
+  ]
+}

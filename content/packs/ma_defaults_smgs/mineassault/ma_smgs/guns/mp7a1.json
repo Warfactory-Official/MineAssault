@@ -84,7 +84,7 @@
     }
   },
   "flash": "pistol",
-  "animationFamily": "ma_motions_smg:smg",
+  "animationFamily": "ma_motions_smg:smg_tactical",
   "sounds": {
     "dryFire": {
       "event": "ma_stalker:h/mp7/dry",
@@ -110,18 +110,6 @@
       "event": "ma_stalker:sd_3p/smg9",
       "range": 16.0
     },
-    "modeSwitch": {
-      "event": "ma_motions_smg:fire_select",
-      "range": 16
-    },
-    "takedown": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_put_away",
-      "range": 16
-    },
-    "unload.0": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_cloth",
-      "range": 16
-    },
     "casing": {
       "event": "ma_synth:casing",
       "range": 8.0,
@@ -131,161 +119,285 @@
       "event": "ma_stalker:h/mp7/holster",
       "range": 16
     },
+    "draw.0.0": {
+      "event": "ma_stalker:h/mp7/draw.a0",
+      "range": 16
+    },
+    "draw.0.1": {
+      "event": "ma_motions_smg:fire_select",
+      "range": 16,
+      "delay": 0.336
+    },
+    "takedown.0": {
+      "event": "ma_motions_smg:fire_select",
+      "range": 16,
+      "delay": 0.12
+    },
+    "takedown.2": {
+      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_put_away",
+      "range": 16,
+      "delay": 0.08
+    },
+    "modeSwitch.0": {
+      "event": "ma_motions_smg:fire_select",
+      "range": 16,
+      "delay": 0.152
+    },
+    "unload.0": {
+      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_cloth",
+      "range": 16
+    },
+    "unload.1": {
+      "event": "ma_stalker:h/mp7/reload/magout.a0",
+      "range": 16,
+      "delay": 0.134
+    },
+    "unload.2.0": {
+      "event": "ma_stalker:h/mp7/reload/magout.a1",
+      "range": 16,
+      "delay": 0.015
+    },
+    "unload.2.1": {
+      "event": "ma_stalker:h/mp7/reload/magout.a2",
+      "range": 16,
+      "delay": 0.114
+    },
+    "reloadTactical.0": {
+      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_cloth",
+      "range": 16
+    },
+    "reloadTactical.1": {
+      "event": "ma_stalker:h/mp7/reload/magout.a0",
+      "range": 16,
+      "delay": 0.134
+    },
+    "reloadTactical.2.0": {
+      "event": "ma_stalker:h/mp7/reload/magout.a1",
+      "range": 16,
+      "delay": 0.015
+    },
+    "reloadTactical.2.1": {
+      "event": "ma_stalker:h/mp7/reload/magout.a2",
+      "range": 16,
+      "delay": 0.114
+    },
+    "reloadTactical.2.2": {
+      "event": "ma_stalker:h/mp7/reload_empty/magin.a0",
+      "range": 16,
+      "delay": 0.985
+    },
+    "reloadTactical.3": {
+      "event": "ma_stalker:h/mp7/reload_empty/magin.a1",
+      "range": 16,
+      "delay": 0.145
+    },
+    "reloadEmpty.0": {
+      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_cloth",
+      "range": 16
+    },
+    "reloadEmpty.1": {
+      "event": "ma_stalker:h/mp7/reload/magout.a0",
+      "range": 16,
+      "delay": 0.134
+    },
+    "reloadEmpty.2.0": {
+      "event": "ma_stalker:h/mp7/reload/magout.a1",
+      "range": 16,
+      "delay": 0.015
+    },
+    "reloadEmpty.2.1": {
+      "event": "ma_stalker:h/mp7/reload/magout.a2",
+      "range": 16,
+      "delay": 0.114
+    },
+    "reloadEmpty.2.2": {
+      "event": "ma_stalker:h/mp7/reload_empty/magin.a0",
+      "range": 16,
+      "delay": 0.985
+    },
+    "reloadEmpty.3": {
+      "event": "ma_stalker:h/mp7/reload_empty/magin.a1",
+      "range": 16,
+      "delay": 0.145
+    },
+    "reloadEmpty.5.0": {
+      "event": "ma_synth:foley/m4a1_reload_empty_charge_pull",
+      "range": 16,
+      "delay": 0.07
+    },
+    "reloadEmpty.5.1": {
+      "event": "ma_synth:foley/mp7_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.35
+    },
+    "loadStart.0": {
+      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_cloth",
+      "range": 16
+    },
+    "loadStart.1": {
+      "event": "ma_stalker:h/mp7/reload_empty/magin.a0",
+      "range": 16,
+      "delay": 0.229
+    },
+    "loadStart.3": {
+      "event": "ma_stalker:h/mp7/reload_empty/magin.a1",
+      "range": 16,
+      "delay": 0.005
+    },
+    "charge.1.0": {
+      "event": "ma_synth:foley/m4a1_reload_empty_charge_pull",
+      "range": 16,
+      "delay": 0.07
+    },
+    "charge.1.1": {
+      "event": "ma_synth:foley/mp7_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.35
+    },
+    "magCheck.0.0": {
+      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_cloth",
+      "range": 16
+    },
+    "magCheck.0.1": {
+      "event": "ma_stalker:h/mp7/reload/magout.a0",
+      "range": 16,
+      "delay": 0.364
+    },
+    "magCheck.1.0": {
+      "event": "ma_stalker:h/mp7/reload/magout.a1",
+      "range": 16,
+      "delay": 0.005
+    },
+    "magCheck.1.1": {
+      "event": "ma_stalker:h/mp7/reload/magout.a2",
+      "range": 16,
+      "delay": 0.104
+    },
+    "magCheck.2": {
+      "event": "ma_stalker:h/mp7/reload_empty/magin.a0",
+      "range": 16,
+      "delay": 0.52
+    },
+    "magCheck.4": {
+      "event": "ma_stalker:h/mp7/reload_empty/magin.a1",
+      "range": 16,
+      "delay": 0.25
+    },
     "inspect.0": {
       "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_raise",
       "range": 16
     },
     "inspect.1": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_cloth",
-      "range": 16
+      "event": "ma_stalker:h/mp7/reload/magout.a0",
+      "range": 16,
+      "delay": 0.614
     },
-    "inspect.2": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_magout",
-      "range": 16
+    "inspect.2.0": {
+      "event": "ma_stalker:h/mp7/reload/magout.a1",
+      "range": 16,
+      "delay": 0.005
     },
-    "inspect.3": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_magin",
-      "range": 16
-    },
-    "inspect.4": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_turn",
-      "range": 16
+    "inspect.2.1": {
+      "event": "ma_stalker:h/mp7/reload/magout.a2",
+      "range": 16,
+      "delay": 0.105
     },
     "inspect.5": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_boltback",
-      "range": 16
+      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_magin",
+      "range": 16,
+      "delay": 0.28
     },
     "inspect.6": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_boltrelease",
-      "range": 16
+      "event": "ma_synth:foley/m4a1_reload_empty_charge_pull",
+      "range": 16,
+      "delay": 0.377
     },
-    "inspect.7": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_end",
-      "range": 16
+    "inspect.8": {
+      "event": "ma_synth:foley/mp7_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.007
     },
     "inspectEmpty.0": {
       "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_raise",
       "range": 16
     },
     "inspectEmpty.1": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_cloth",
-      "range": 16
+      "event": "ma_stalker:h/mp7/reload/magout.a0",
+      "range": 16,
+      "delay": 0.614
     },
-    "inspectEmpty.2": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_magout",
-      "range": 16
+    "inspectEmpty.2.0": {
+      "event": "ma_stalker:h/mp7/reload/magout.a1",
+      "range": 16,
+      "delay": 0.005
     },
-    "inspectEmpty.3": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_magin",
-      "range": 16
-    },
-    "inspectEmpty.4": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_turn",
-      "range": 16
+    "inspectEmpty.2.1": {
+      "event": "ma_stalker:h/mp7/reload/magout.a2",
+      "range": 16,
+      "delay": 0.105
     },
     "inspectEmpty.5": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_boltback",
-      "range": 16
+      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_magin",
+      "range": 16,
+      "delay": 0.28
     },
     "inspectEmpty.6": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_boltrelease",
-      "range": 16
+      "event": "ma_synth:foley/m4a1_reload_empty_charge_pull",
+      "range": 16,
+      "delay": 0.377
     },
-    "inspectEmpty.7": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_end",
-      "range": 16
+    "inspectEmpty.8": {
+      "event": "ma_synth:foley/mp7_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.007
     },
     "inspectUnloaded.0": {
       "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_raise",
       "range": 16
     },
-    "inspectUnloaded.1": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_cloth",
-      "range": 16
-    },
     "inspectUnloaded.2": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_turn",
-      "range": 16
-    },
-    "inspectUnloaded.3": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_boltback",
-      "range": 16
+      "event": "ma_synth:foley/m4a1_reload_empty_charge_pull",
+      "range": 16,
+      "delay": 0.38
     },
     "inspectUnloaded.4": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_boltrelease",
+      "event": "ma_synth:foley/mp7_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.007
+    },
+    "inspectUnloadedEmpty.0": {
+      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_raise",
       "range": 16
     },
-    "inspectUnloaded.5": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_inspect_end",
+    "inspectUnloadedEmpty.2": {
+      "event": "ma_synth:foley/m4a1_reload_empty_charge_pull",
+      "range": 16,
+      "delay": 0.38
+    },
+    "inspectUnloadedEmpty.4": {
+      "event": "ma_synth:foley/mp7_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.007
+    },
+    "unjam.0": {
+      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_cloth",
       "range": 16
     },
-    "reloadTactical.2": {
+    "unjam.1": {
       "event": "ma_stalker:h/mp7/reload/magin",
-      "range": 16
-    },
-    "reloadEmpty.2": {
-      "event": "ma_stalker:h/mp7/reload_empty/magout",
-      "range": 16
-    },
-    "reloadEmpty.4": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_empty_mag_drop",
-      "range": 16
-    },
-    "loadStart.1": {
-      "event": "ma_motions_smg:hk_mp5a5/hk_mp5a5_reload_empty_mag_drop",
-      "range": 16
-    },
-    "drawEmpty": {
-      "event": "ma_stalker:h/mp7/draw",
-      "range": 16
-    },
-    "charge.1": {
-      "event": "ma_stalker:h/mp7/reload_empty/charge",
-      "range": 16
-    },
-    "reloadEmpty.9": {
-      "event": "ma_stalker:h/mp7/reload_empty/charge",
-      "range": 16
-    },
-    "reloadTactical.1.0": {
-      "event": "ma_stalker:h/mp7/reload/magout.a0",
       "range": 16,
-      "delay": 0.0
+      "volume": 0.5,
+      "delay": 0.036
     },
-    "reloadTactical.1.1": {
-      "event": "ma_stalker:h/mp7/reload/magout.a1",
+    "unjam.2": {
+      "event": "ma_synth:foley/m4a1_reload_empty_charge_pull",
       "range": 16,
-      "delay": 0.1
+      "delay": 0.34
     },
-    "reloadTactical.1.2": {
-      "event": "ma_stalker:h/mp7/reload/magout.a2",
+    "unjam.4": {
+      "event": "ma_synth:foley/mp7_reload_empty_charge_home",
       "range": 16,
-      "delay": 0.2
-    },
-    "reloadEmpty.5.0": {
-      "event": "ma_stalker:h/mp7/reload_empty/magin.a0",
-      "range": 16,
-      "delay": 0.0
-    },
-    "reloadEmpty.7.0": {
-      "event": "ma_stalker:h/mp7/reload_empty/magin.a1",
-      "range": 16,
-      "delay": 0.0533
-    },
-    "loadStart.2.0": {
-      "event": "ma_stalker:h/mp7/reload_empty/magin.a0",
-      "range": 16,
-      "delay": 0.0
-    },
-    "loadStart.2.1": {
-      "event": "ma_stalker:h/mp7/reload_empty/magin.a1",
-      "range": 16,
-      "delay": 0.1047
-    },
-    "draw.0.0": {
-      "event": "ma_stalker:h/mp7/draw.a0",
-      "range": 16,
-      "delay": 0.0
+      "delay": 0.027
     }
   },
   "rails": {
@@ -367,128 +479,6 @@
     "wear": {
       "spread": 0.221
     }
-  },
-  "animations": {
-    "charge": [
-      {
-        "clip": "@motion/ma_motions_ar:ar/charge",
-        "start": 0.0,
-        "end": 0.7,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_ar:ar/charge",
-        "start": 0.7,
-        "end": 1.2333,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_ar:ar/charge",
-        "start": 1.2333,
-        "end": 1.4,
-        "speed": 1.0
-      }
-    ],
-    "reloadEmpty": [
-      {
-        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
-        "start": 0.0,
-        "end": 0.1333,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
-        "start": 0.1333,
-        "end": 0.6333,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
-        "start": 0.6333,
-        "end": 1.3333,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
-        "start": 1.3333,
-        "end": 1.4667,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
-        "start": 1.4667,
-        "end": 1.8333,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
-        "start": 1.8333,
-        "end": 2.0,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
-        "start": 2.0,
-        "end": 2.3,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_smgs:smg_straight/reload_empty",
-        "start": 2.3,
-        "end": 2.4,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_ar:ar/charge",
-        "start": 0.0,
-        "end": 0.7,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_ar:ar/charge",
-        "start": 0.7,
-        "end": 1.2333,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_ar:ar/charge",
-        "start": 1.2333,
-        "end": 1.4,
-        "speed": 1.0
-      }
-    ],
-    "loadStart": [
-      {
-        "clip": "@motion/ma_smgs:smg_straight/load_start",
-        "start": 0.0,
-        "end": 0.1334,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_smgs:smg_straight/load_start",
-        "start": 0.1334,
-        "end": 0.5,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_smgs:smg_straight/load_start",
-        "start": 0.5,
-        "end": 0.6667,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_smgs:smg_straight/load_start",
-        "start": 0.6667,
-        "end": 0.9667,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_smgs:smg_straight/load_start",
-        "start": 0.9667,
-        "end": 1.0667,
-        "speed": 1.0
-      }
-    ]
   },
   "commit": {
     "reloadEmpty": 2.4

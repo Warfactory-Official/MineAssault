@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_revolver:revolver_tactical",
+  "action": "loadLoop",
+  "model": "ma_motions_revolver:models/motions/revolver_tactical/load_loop.glb",
+  "clip": "loadLoop",
+  "start": 0.0,
+  "end": 0.85,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.3
+  ]
+}

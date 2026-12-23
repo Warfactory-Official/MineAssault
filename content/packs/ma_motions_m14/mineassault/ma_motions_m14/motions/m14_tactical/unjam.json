@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_m14:m14_tactical",
+  "action": "unjam",
+  "model": "ma_motions_m14:models/motions/m14_tactical/unjam.glb",
+  "clip": "unjam",
+  "start": 0.0,
+  "end": 1.9,
+  "speed": 1.0,
+  "tail": 0.35,
+  "framed": true,
+  "cuts": [
+    0.55,
+    0.8333,
+    1.1333,
+    1.35
+  ]
+}

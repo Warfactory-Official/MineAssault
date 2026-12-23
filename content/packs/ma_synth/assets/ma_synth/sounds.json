@@ -588,5 +588,394 @@
     "name": "ma_synth:hitmarker/1"
    }
   ]
+ },
+ "spin_up": {
+  "sounds": [
+   {
+    "name": "ma_synth:spin_up/0"
+   }
+  ]
+ },
+ "spin_down": {
+  "sounds": [
+   {
+    "name": "ma_synth:spin_down/0"
+   }
+  ]
+ },
+ "foley/aa12_reload_empty_pull": {
+  "sounds": [
+   "ma_synth:foley/aa12_reload_empty_pull"
+  ]
+ },
+ "foley/ak47_ak47_inspect_empty_chamber_home": {
+  "sounds": [
+   "ma_synth:foley/ak47_ak47_inspect_empty_chamber_home"
+  ]
+ },
+ "foley/ak47_ak47_inspect_empty_chamber_pull": {
+  "sounds": [
+   "ma_synth:foley/ak47_ak47_inspect_empty_chamber_pull"
+  ]
+ },
+ "foley/ak47_ak47_reload_empty_chamber_home": {
+  "sounds": [
+   "ma_synth:foley/ak47_ak47_reload_empty_chamber_home"
+  ]
+ },
+ "foley/ak47_ak47_reload_empty_chamber_pull": {
+  "sounds": [
+   "ma_synth:foley/ak47_ak47_reload_empty_chamber_pull"
+  ]
+ },
+ "foley/aug_aug_reload_empty_boltlock_home": {
+  "sounds": [
+   "ma_synth:foley/aug_aug_reload_empty_boltlock_home"
+  ]
+ },
+ "foley/aug_aug_reload_empty_boltlock_pull": {
+  "sounds": [
+   "ma_synth:foley/aug_aug_reload_empty_boltlock_pull"
+  ]
+ },
+ "foley/aug_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/aug_reload_empty_charge_home"
+  ]
+ },
+ "foley/beretta_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/beretta_reload_empty_charge_home"
+  ]
+ },
+ "foley/cz75_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/cz75_reload_empty_charge_home"
+  ]
+ },
+ "foley/deagle_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/deagle_reload_empty_charge_home"
+  ]
+ },
+ "foley/dp28_dp28_reload_empty_a2_home": {
+  "sounds": [
+   "ma_synth:foley/dp28_dp28_reload_empty_a2_home"
+  ]
+ },
+ "foley/dp28_dp28_reload_empty_a2_pull": {
+  "sounds": [
+   "ma_synth:foley/dp28_dp28_reload_empty_a2_pull"
+  ]
+ },
+ "foley/famas_reload_magout_a0_20": {
+  "sounds": [
+   "ma_synth:foley/famas_reload_magout_a0_20"
+  ]
+ },
+ "foley/fn2000_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/fn2000_reload_empty_charge_home"
+  ]
+ },
+ "foley/fn_fal_fal_bolt_home": {
+  "sounds": [
+   "ma_synth:foley/fn_fal_fal_bolt_home"
+  ]
+ },
+ "foley/fn_fal_fal_bolt_pull": {
+  "sounds": [
+   "ma_synth:foley/fn_fal_fal_bolt_pull"
+  ]
+ },
+ "foley/g36_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/g36_reload_empty_charge_home"
+  ]
+ },
+ "foley/g36_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/g36_reload_empty_charge_pull"
+  ]
+ },
+ "foley/g36k_g36k_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/g36k_g36k_reload_empty_charge_home"
+  ]
+ },
+ "foley/g36k_g36k_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/g36k_g36k_reload_empty_charge_pull"
+  ]
+ },
+ "foley/glock_17_glock17_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/glock_17_glock17_reload_empty_charge_home"
+  ]
+ },
+ "foley/glock_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/glock_reload_empty_charge_home"
+  ]
+ },
+ "foley/glock_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/glock_reload_empty_charge_pull"
+  ]
+ },
+ "foley/grot_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/grot_reload_empty_charge_home"
+  ]
+ },
+ "foley/groza_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/groza_reload_empty_charge_home"
+  ]
+ },
+ "foley/groza_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/groza_reload_empty_charge_pull"
+  ]
+ },
+ "foley/m107_m107_reload_empty_fast_pullbolt_home": {
+  "sounds": [
+   "ma_synth:foley/m107_m107_reload_empty_fast_pullbolt_home"
+  ]
+ },
+ "foley/m107_m107_reload_empty_fast_pullbolt_pull": {
+  "sounds": [
+   "ma_synth:foley/m107_m107_reload_empty_fast_pullbolt_pull"
+  ]
+ },
+ "foley/m14_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/m14_reload_empty_charge_home"
+  ]
+ },
+ "foley/m16_series_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/m16_series_reload_empty_charge_home"
+  ]
+ },
+ "foley/m1garand_m1garand_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/m1garand_m1garand_reload_empty_charge_home"
+  ]
+ },
+ "foley/m4a1_m4a1_inspect_empty_rackcheck_charge_home": {
+  "sounds": [
+   "ma_synth:foley/m4a1_m4a1_inspect_empty_rackcheck_charge_home"
+  ]
+ },
+ "foley/m4a1_m4a1_inspect_empty_rackcheck_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/m4a1_m4a1_inspect_empty_rackcheck_charge_pull"
+  ]
+ },
+ "foley/m4a1_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/m4a1_reload_empty_charge_home"
+  ]
+ },
+ "foley/m4a1_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/m4a1_reload_empty_charge_pull"
+  ]
+ },
+ "foley/m82_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/m82_reload_empty_charge_home"
+  ]
+ },
+ "foley/m82_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/m82_reload_empty_charge_pull"
+  ]
+ },
+ "foley/mp5_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/mp5_reload_empty_charge_home"
+  ]
+ },
+ "foley/mp5_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/mp5_reload_empty_charge_pull"
+  ]
+ },
+ "foley/mp7_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/mp7_reload_empty_charge_home"
+  ]
+ },
+ "foley/p90_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/p90_reload_empty_charge_home"
+  ]
+ },
+ "foley/p90_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/p90_reload_empty_charge_pull"
+  ]
+ },
+ "foley/pm_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/pm_reload_empty_charge_home"
+  ]
+ },
+ "foley/ppsh41_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/ppsh41_reload_empty_charge_home"
+  ]
+ },
+ "foley/ppsh41_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/ppsh41_reload_empty_charge_pull"
+  ]
+ },
+ "foley/rpk_rpk_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/rpk_rpk_reload_empty_charge_home"
+  ]
+ },
+ "foley/rpk_rpk_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/rpk_rpk_reload_empty_charge_pull"
+  ]
+ },
+ "foley/rpk_rpk_reload_tactical_a0_180": {
+  "sounds": [
+   "ma_synth:foley/rpk_rpk_reload_tactical_a0_180"
+  ]
+ },
+ "foley/rpk_rpk_reload_tactical_a0_210": {
+  "sounds": [
+   "ma_synth:foley/rpk_rpk_reload_tactical_a0_210"
+  ]
+ },
+ "foley/rpk_rpk_reload_tactical_unload_280": {
+  "sounds": [
+   "ma_synth:foley/rpk_rpk_reload_tactical_unload_280"
+  ]
+ },
+ "foley/rpk_rpk_reload_tactical_unload_310": {
+  "sounds": [
+   "ma_synth:foley/rpk_rpk_reload_tactical_unload_310"
+  ]
+ },
+ "foley/scar_h_p05_ar_schotel_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/scar_h_p05_ar_schotel_reload_empty_charge_home"
+  ]
+ },
+ "foley/scar_h_p05_ar_schotel_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/scar_h_p05_ar_schotel_reload_empty_charge_pull"
+  ]
+ },
+ "foley/scar_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/scar_reload_empty_charge_home"
+  ]
+ },
+ "foley/sig220_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/sig220_reload_empty_charge_home"
+  ]
+ },
+ "foley/sig220_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/sig220_reload_empty_charge_pull"
+  ]
+ },
+ "foley/sks_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/sks_reload_empty_charge_home"
+  ]
+ },
+ "foley/spas_12_spas12_bolt_a0_home": {
+  "sounds": [
+   "ma_synth:foley/spas_12_spas12_bolt_a0_home"
+  ]
+ },
+ "foley/spas_12_spas12_bolt_a0_pull": {
+  "sounds": [
+   "ma_synth:foley/spas_12_spas12_bolt_a0_pull"
+  ]
+ },
+ "foley/svt40_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/svt40_reload_empty_charge_home"
+  ]
+ },
+ "foley/svt40_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/svt40_reload_empty_charge_pull"
+  ]
+ },
+ "foley/t99_mag_click_1": {
+  "sounds": [
+   "ma_synth:foley/t99_mag_click_1"
+  ]
+ },
+ "foley/t99_mag_click_2": {
+  "sounds": [
+   "ma_synth:foley/t99_mag_click_2"
+  ]
+ },
+ "foley/t99_mag_click_4_home": {
+  "sounds": [
+   "ma_synth:foley/t99_mag_click_4_home"
+  ]
+ },
+ "foley/tt33_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/tt33_reload_empty_charge_home"
+  ]
+ },
+ "foley/tt33_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/tt33_reload_empty_charge_pull"
+  ]
+ },
+ "foley/ump45_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/ump45_reload_empty_charge_home"
+  ]
+ },
+ "foley/vector_new_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/vector_new_reload_empty_charge_home"
+  ]
+ },
+ "foley/victor45_victor_inspect_boltpull_home": {
+  "sounds": [
+   "ma_synth:foley/victor45_victor_inspect_boltpull_home"
+  ]
+ },
+ "foley/victor45_victor_inspect_boltpull_pull": {
+  "sounds": [
+   "ma_synth:foley/victor45_victor_inspect_boltpull_pull"
+  ]
+ },
+ "foley/vz61_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/vz61_reload_empty_charge_home"
+  ]
+ },
+ "foley/vz61_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/vz61_reload_empty_charge_pull"
+  ]
+ },
+ "foley/xm8_reload_empty_charge_home": {
+  "sounds": [
+   "ma_synth:foley/xm8_reload_empty_charge_home"
+  ]
+ },
+ "foley/xm8_reload_empty_charge_pull": {
+  "sounds": [
+   "ma_synth:foley/xm8_reload_empty_charge_pull"
+  ]
  }
 }

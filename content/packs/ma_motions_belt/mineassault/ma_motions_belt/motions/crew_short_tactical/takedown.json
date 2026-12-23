@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_belt:crew_short_tactical",
+  "action": "takedown",
+  "model": "ma_motions_belt:models/motions/crew_short_tactical/takedown.glb",
+  "clip": "takedown",
+  "start": 0.0,
+  "end": 0.9976,
+  "speed": 1.0,
+  "framed": true,
+  "lever": [
+    0.2088,
+    0.3016
+  ]
+}

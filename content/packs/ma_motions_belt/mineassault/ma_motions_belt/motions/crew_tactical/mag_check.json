@@ -1,0 +1,18 @@
+{
+  "family": "ma_motions_belt:crew_tactical",
+  "action": "magCheck",
+  "model": "ma_motions_belt:models/motions/crew_tactical/mag_check.glb",
+  "clip": "magCheck",
+  "start": 0.0,
+  "end": 2.61,
+  "speed": 1.0,
+  "tail": 0.1624,
+  "framed": true,
+  "commit": 1.4384,
+  "cuts": [
+    0.4176,
+    1.044,
+    2.204,
+    2.378
+  ]
+}

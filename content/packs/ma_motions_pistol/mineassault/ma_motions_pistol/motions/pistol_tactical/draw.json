@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_pistol:pistol_tactical",
+  "action": "draw",
+  "model": "ma_motions_pistol:models/motions/pistol_tactical/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.95,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.37
+  ],
+  "lever": [
+    0.4,
+    0.475
+  ]
+}

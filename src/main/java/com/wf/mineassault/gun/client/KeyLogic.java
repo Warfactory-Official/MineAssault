@@ -33,6 +33,11 @@ final class KeyLogic {
     record Inspect(GunAction clip, boolean under) {
     }
 
+    /** Mag-check press: {@code CLIP} = play it (readout at its commit), {@code READOUT} = at once. */
+    enum MagCheck {
+        CLIP, READOUT, NONE
+    }
+
     /** {@code messageKey} null => no action-bar line. */
     record Light(int on, int laserOff, @Nullable String messageKey) {
     }
@@ -283,6 +288,19 @@ final class KeyLogic {
 
     boolean attachments() {
         return free && act == null;
+    }
+
+    /** {@code CLIP} spends {@code free}; {@code NONE}: a check already runs. */
+    MagCheck magCheck() {
+        if (act == GunAction.MAG_CHECK) {
+            return MagCheck.NONE;
+        }
+        if (!free || act != null || armed.under() || !(def.feed() instanceof GunDef.Feed.Magazine) || s.mag().isEmpty()
+                || !def.animations().containsKey(GunAction.MAG_CHECK)) {
+            return MagCheck.READOUT;
+        }
+        free = false;
+        return MagCheck.CLIP;
     }
 
     @Nullable

@@ -18,7 +18,8 @@ import java.util.Optional;
  * co-op step it never commanded) and drops the rest, having predicted them; its Flashback recording keeps them, and
  * a replay plays them as any tracker would.
  * {@code stamp} = AHF history key of the server tick (played at the tracker's view tick, as stance updates).
- * {@code round}: fired variant (its case ejected); empty for actions.
+ * {@code round}: fired variant (its case ejected); {@code CHARGE} of its own: the live round it throws out; empty for
+ * other actions.
  */
 public record GunEvent(int entity, GunAction action, long stamp, Optional<ResourceLocation> round)
         implements CustomPacketPayload {

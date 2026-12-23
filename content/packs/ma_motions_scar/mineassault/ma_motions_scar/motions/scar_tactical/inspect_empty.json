@@ -1,0 +1,22 @@
+{
+  "family": "ma_motions_scar:scar_tactical",
+  "action": "inspectEmpty",
+  "model": "ma_motions_scar:models/motions/scar_tactical/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 4.8167,
+  "speed": 1.0,
+  "framed": true,
+  "commit": 2.24,
+  "cuts": [
+    0.95,
+    1.66,
+    2.08,
+    2.7,
+    2.86,
+    3.42,
+    3.8167,
+    4.1967,
+    4.4167
+  ]
+}

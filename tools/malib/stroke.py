@@ -14,7 +14,7 @@ from malib import assetcheck, magwell, preview, reference
 from malib.gltf import Gltf
 
 # parts that move or are stowed: their surfaces would close the openings
-MOVING = ('bolt', 'charging_handle', 'slide', 'trigger', 'selector', 'mag_release', 'hammer', 'magazine', 'mag_drop')
+MOVING = ('bolt', 'charging_handle', 'slide', 'trigger', 'selector', 'safety', 'mag_release', 'hammer', 'magazine', 'mag_drop')
 STEP = 1.0  # mm along z
 OPEN = 3.0  # mm: ray reaching this much past the wall => opening
 MIN_AREA = 150.0  # mm^2: smaller deep regions = seams, screw holes

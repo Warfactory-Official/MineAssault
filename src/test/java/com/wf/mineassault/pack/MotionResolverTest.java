@@ -13,6 +13,7 @@ import java.util.Map;
 import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class MotionResolverTest {
     private static final Content BASE = PackTestHost.load(List.of(), PackLoaderTest.PACKS, PackLoaderTest.MODS);
@@ -102,5 +103,31 @@ class MotionResolverTest {
         assertEquals(motion.clipKey(), sample.fromClip[0]);
         assertEquals(2.2F, sample.fromTime[0], 1e-5F, "clip advances past end under the fade");
         assertEquals(0, animator.sample(2.5F, 0, new GunAnimator.Sample()).fromCount, "faded out after the tail");
+    }
+
+    @Test
+    void modeSwitchWithLeverLinksOnProceduralSelector() {
+        var family = Ids.parse("test:ak");
+        for (var lever : new MotionDef.Held[]{null, new MotionDef.Held(0.25F, 0.45F)}) {
+            var motion = new MotionDef(Ids.parse("test:motion/ak_switch"), family, GunAction.MODE_SWITCH,
+                    Ids.parse("test:models/motion/ak_switch.glb"), "modeSwitch", 0, 0.7F, 1, List.of(), null, 0, false,
+                    null, lever, false);
+            assertEquals(lever != null, MotionResolver.withFamilyMotions(Map.of(motion.id(), motion),
+                    BASE.guns().get(PackLoaderTest.rl("matestg:rifle")).withAnimationFamily(family), true)
+                    .animations().containsKey(GunAction.MODE_SWITCH));
+        }
+    }
+
+    @Test
+    void leverWindowRefused() {
+        assertThrows(IllegalArgumentException.class, () -> lever(GunAction.MODE_SWITCH, 0.1F, 0.4F), "off centre");
+        assertThrows(IllegalArgumentException.class, () -> lever(GunAction.INSPECT, 0.25F, 0.45F));
+        assertThrows(IllegalArgumentException.class, () -> lever(GunAction.DRAW, 0.5F, 0.8F), "past the end");
+        assertEquals(0.6F, lever(GunAction.DRAW, 0.5F, 0.6F).lever().to());
+    }
+
+    private static MotionDef lever(GunAction action, float from, float to) {
+        return new MotionDef(Ids.parse("test:m"), Ids.parse("test:f"), action, Ids.parse("test:m.glb"), "c", 0, 0.7F, 1,
+                List.of(), null, 0, false, null, new MotionDef.Held(from, to), false);
     }
 }

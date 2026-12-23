@@ -21,10 +21,12 @@ public final class SemanticRig {
     @Nullable private final Vector3fc magBase, wellHinge;
     @Nullable private final Selector selector;
     @Nullable private final Press press;
+    @Nullable private final Press safety;
     private final boolean triggerPull;
     private final boolean supportPull;
     private final float index;
     private final float unloadTurn;
+    private final int barrels;
     private final float insertDepth;
     private final float magTurnRate;
     @Nullable private final Gate gate;
@@ -32,12 +34,13 @@ public final class SemanticRig {
 
     /**
      * {@code selector} node extras: lever turned {@code detents[mode]} deg about local {@code axis} (rest = mode 0's),
+     * {@code safe} same scale, null none,
      * {@code paddles} = lever tips a hand works, local units. Procedural lever + mode switch (no clips).
      */
-    public record Selector(Vector3fc axis, float[] detents, List<Vector3fc> paddles) { }
+    public record Selector(Vector3fc axis, float[] detents, List<Vector3fc> paddles, @Nullable Float safe) { }
 
     /**
-     * {@code mag_release} node {@code extras.mineassaultPress}: pressed = rest {@code * T(move) * R(axis, turn deg)}
+     * {@code mag_release} / {@code safety} node {@code extras.mineassaultPress}: pressed = rest {@code * T(move) * R(axis, turn deg)}
      * (local units / axes); button {@code move}, lever {@code turn} + {@code axis}.
      */
     public record Press(Vector3fc move, float turn, Vector3fc axis) { }
@@ -57,8 +60,8 @@ public final class SemanticRig {
     private SemanticRig(Map<RigRole, RigNode> roles, Map<String, SemanticInterface> interfaces,
                         Map<RigRole, Float> travel, Map<RigRole, Float> stop, Map<RigRole, Float> turn,
                         @Nullable Vector3fc magBase, @Nullable Float wellDepth,
-                        @Nullable Vector3fc wellHinge, @Nullable Selector selector, @Nullable Press press,
-                        boolean triggerPull, boolean supportPull, float index, float unloadTurn, float insertDepth, float magTurnRate,
+                        @Nullable Vector3fc wellHinge, @Nullable Selector selector, @Nullable Press press, @Nullable Press safety,
+                        boolean triggerPull, boolean supportPull, float index, float unloadTurn, int barrels, float insertDepth, float magTurnRate,
                         @Nullable Gate gate, @Nullable HeldRound heldRound) {
         EnumMap<RigRole, RigNode> roleCopy = new EnumMap<>(RigRole.class);
         roleCopy.putAll(roles);
@@ -78,10 +81,12 @@ public final class SemanticRig {
         this.wellHinge = wellHinge;
         this.selector = selector;
         this.press = press;
+        this.safety = safety;
         this.triggerPull = triggerPull;
         this.supportPull = supportPull;
         this.index = index;
         this.unloadTurn = unloadTurn;
+        this.barrels = barrels;
         this.insertDepth = insertDepth;
         this.magTurnRate = magTurnRate;
         this.gate = gate;
@@ -133,12 +138,23 @@ public final class SemanticRig {
         return unloadTurn;
     }
 
+    /** {@code rotor} node {@code extras.mineassaultBarrels}: barrels around it, one shot each per turn; 0 => no rotor. */
+    public int barrels() {
+        return barrels;
+    }
+
     /**
      * {@code load_socket} node {@code extras.mineassaultInsertDepth}: m the seated round's base sits behind the socket
      * toward the breech (front-loaded tube); 0 => none.
      */
     public float insertDepth() {
         return insertDepth;
+    }
+
+    /** {@link RigRole#SAFETY} on safe; null => none. */
+    @Nullable
+    public Press safety() {
+        return safety;
     }
 
     /** {@link Press} data; null => none (authored release channel, if any). */
@@ -267,11 +283,12 @@ public final class SemanticRig {
         Float wellDepth = null;
         Vector3fc magBase = null, wellHinge = null;
         Selector selector = null;
-        Press press = null;
+        Press press = null, safety = null;
         boolean triggerPull = false;
         boolean supportPull = false;
         float index = 0;
         float unloadTurn = -1;
+        int barrels = 0;
         float insertDepth = 0;
         float magTurnRate = 0;
         Gate gate = null;
@@ -370,8 +387,8 @@ public final class SemanticRig {
                 wellHinge = vector(extras.getAsJsonArray("mineassaultWellHinge"), name);
             }
             if (extras.has("mineassaultPress")) {
-                if (role != RigRole.MAG_RELEASE) {
-                    throw new IllegalArgumentException("mineassaultPress only on mag_release, not " + name);
+                if (role != RigRole.MAG_RELEASE && role != RigRole.SAFETY) {
+                    throw new IllegalArgumentException("mineassaultPress only on mag_release / safety, not " + name);
                 }
                 JsonObject p = extras.getAsJsonObject("mineassaultPress");
                 Vector3f move = p.has("move") ? vector(p.getAsJsonArray("move"), name) : new Vector3f();
@@ -380,7 +397,9 @@ public final class SemanticRig {
                 if (move.lengthSquared() == 0 && turn == 0) {
                     throw new IllegalArgumentException("mineassaultPress needs move or turn on " + name);
                 }
-                press = new Press(move, turn, axis);
+                Press read = new Press(move, turn, axis);
+                if (role == RigRole.SAFETY) safety = read;
+                else press = read;
             }
             if (extras.has("mineassaultTriggerPull")) {
                 JsonElement t = extras.get("mineassaultTriggerPull");
@@ -415,6 +434,15 @@ public final class SemanticRig {
                     throw new IllegalArgumentException("mineassaultUnloadTurn must be a number >= 0 on cylinder, not " + name);
                 }
                 unloadTurn = d.getAsFloat();
+            }
+            if (role == RigRole.ROTOR || extras.has("mineassaultBarrels")) {
+                JsonElement d = extras.get("mineassaultBarrels");
+                if (role != RigRole.ROTOR || d == null || !d.isJsonPrimitive() || !d.getAsJsonPrimitive().isNumber()
+                        || d.getAsInt() < 2 || d.getAsInt() != d.getAsDouble()) {
+                    throw new IllegalArgumentException("mineassaultBarrels must be an integer >= 2 on rotor (required), not "
+                            + name);
+                }
+                barrels = d.getAsInt();
             }
             if (extras.has("mineassaultInsertDepth")) {
                 JsonElement d = extras.get("mineassaultInsertDepth");
@@ -492,7 +520,7 @@ public final class SemanticRig {
                         + "' must be belt_guide_<n>");
             }
         }
-        return new SemanticRig(roles, interfaces, travel, stop, turns, magBase, wellDepth, wellHinge, selector, press, triggerPull, supportPull, index, unloadTurn, insertDepth, magTurnRate,
+        return new SemanticRig(roles, interfaces, travel, stop, turns, magBase, wellDepth, wellHinge, selector, press, safety, triggerPull, supportPull, index, unloadTurn, barrels, insertDepth, magTurnRate,
                 gate, heldRound);
     }
 
@@ -500,13 +528,16 @@ public final class SemanticRig {
         JsonArray detents = extras.getAsJsonArray("mineassaultDetents");
         float[] deg = new float[detents.size()];
         for (int i = 0; i < deg.length; i++) deg[i] = detents.get(i).getAsFloat();
-        if (deg.length < 2) throw new IllegalArgumentException("mineassaultDetents needs 2+ modes on " + name);
+        if (deg.length < (extras.has("mineassaultSafe") ? 1 : 2)) {
+            throw new IllegalArgumentException("mineassaultDetents needs 2+ modes, or 1 + mineassaultSafe, on " + name);
+        }
         Vector3f axis = vector(extras.getAsJsonArray("mineassaultSelectorAxis"), name);
         if (!(axis.length() > 0.5F)) throw new IllegalArgumentException("mineassaultSelectorAxis not unit on " + name);
         List<Vector3fc> paddles = new ArrayList<>();
         JsonArray raw = extras.getAsJsonArray("mineassaultPaddles");
         if (raw != null) for (JsonElement p : raw) paddles.add(vector(p.getAsJsonArray(), name));
-        return new Selector(axis.normalize(), deg, List.copyOf(paddles));
+        return new Selector(axis.normalize(), deg, List.copyOf(paddles),
+                extras.has("mineassaultSafe") ? extras.get("mineassaultSafe").getAsFloat() : null);
     }
 
     private static Vector3f vector(@Nullable JsonArray a, String name) {

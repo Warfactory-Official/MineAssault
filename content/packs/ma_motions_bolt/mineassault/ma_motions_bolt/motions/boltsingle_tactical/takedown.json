@@ -1,0 +1,18 @@
+{
+  "family": "ma_motions_bolt:boltsingle_tactical",
+  "action": "takedown",
+  "model": "ma_motions_bolt:models/motions/boltsingle_tactical/takedown.glb",
+  "clip": "takedown",
+  "start": 0.0,
+  "end": 0.933,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.15,
+    0.3
+  ],
+  "lever": [
+    0.18,
+    0.26
+  ]
+}

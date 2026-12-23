@@ -1,0 +1,15 @@
+{
+  "family": "ma_motions_mgl:mgl_tactical",
+  "action": "inspectEmpty",
+  "model": "ma_motions_mgl:models/motions/mgl_tactical/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 3.35,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.95,
+    1.92,
+    2.71
+  ]
+}

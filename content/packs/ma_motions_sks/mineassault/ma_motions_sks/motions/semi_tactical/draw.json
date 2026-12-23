@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_sks:semi_tactical",
+  "action": "draw",
+  "model": "ma_motions_sks:models/motions/semi_tactical/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 1.023,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.443
+  ],
+  "lever": [
+    0.473,
+    0.548
+  ]
+}

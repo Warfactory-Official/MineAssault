@@ -1,0 +1,7899 @@
+{
+ "motion": {
+  "pack": "content/packs/ma_motions_bullpup",
+  "family": "ma_motions_bullpup:bullpup_tactical",
+  "framed": true
+ },
+ "realLengthM": 0.95,
+ "source": {
+  "model": "build/keyed/bullpup_tactical.glb",
+  "def": "build/keyed/bullpup_tactical.json",
+  "forward": "-Z",
+  "up": "+Y",
+  "weapon": "weapon",
+  "reference": {
+   "clip": "idle",
+   "time": 0.0
+  },
+  "hands": {
+   "hand_right": "arm_right",
+   "hand_left": "arm_left"
+  },
+  "contacts": {
+   "grip_right": {
+    "hand": "hand_right"
+   },
+   "grip_left": {
+    "hand": "hand_left"
+   },
+   "mag_socket": {
+    "node": "mag_socket"
+   },
+   "charging_grab": {
+    "node": "charging_grab"
+   }
+  },
+  "parts": {
+   "charging_handle": "charging_handle",
+   "bolt": "bolt",
+   "trigger": "trigger",
+   "magazine": {
+    "node": "magazine",
+    "origin": "mag_socket"
+   }
+  }
+ },
+ "actions": {
+  "draw": [
+   {
+    "clip": "draw",
+    "start": 0,
+    "end": 0.4
+   },
+   {
+    "clip": "draw",
+    "start": 0.4,
+    "end": 0.98
+   }
+  ],
+  "takedown": [
+   {
+    "clip": "takedown",
+    "start": 0,
+    "end": 0.15
+   },
+   {
+    "clip": "takedown",
+    "start": 0.15,
+    "end": 0.3
+   },
+   {
+    "clip": "takedown",
+    "start": 0.3,
+    "end": 0.8
+   }
+  ],
+  "modeSwitch": [
+   {
+    "clip": "mode_switch",
+    "start": 0,
+    "end": 0.5
+   }
+  ],
+  "reloadTactical": [
+   {
+    "clip": "reload_tactical",
+    "start": 0,
+    "end": 0.2
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.2,
+    "end": 0.42
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 0.42,
+    "end": 1.77
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 1.77,
+    "end": 2.0
+   },
+   {
+    "clip": "reload_tactical",
+    "start": 2.0,
+    "end": 2.1
+   }
+  ],
+  "reloadEmpty": [
+   {
+    "clip": "reload_empty",
+    "start": 0,
+    "end": 0.2
+   },
+   {
+    "clip": "reload_empty",
+    "start": 0.2,
+    "end": 0.42
+   },
+   {
+    "clip": "reload_empty",
+    "start": 0.42,
+    "end": 1.77
+   },
+   {
+    "clip": "reload_empty",
+    "start": 1.77,
+    "end": 2.0
+   },
+   {
+    "clip": "reload_empty",
+    "start": 2.0,
+    "end": 2.46
+   },
+   {
+    "clip": "reload_empty",
+    "start": 2.46,
+    "end": 2.9
+   },
+   {
+    "clip": "reload_empty",
+    "start": 2.9,
+    "end": 3.15
+   }
+  ],
+  "unload": [
+   {
+    "clip": "unload",
+    "start": 0,
+    "end": 0.2
+   },
+   {
+    "clip": "unload",
+    "start": 0.2,
+    "end": 0.42
+   },
+   {
+    "clip": "unload",
+    "start": 0.42,
+    "end": 1.1
+   },
+   {
+    "clip": "unload",
+    "start": 1.1,
+    "end": 1.12
+   },
+   {
+    "clip": "unload",
+    "start": 1.12,
+    "end": 1.15
+   }
+  ],
+  "loadStart": [
+   {
+    "clip": "load_start",
+    "start": 0,
+    "end": 0.488
+   },
+   {
+    "clip": "load_start",
+    "start": 0.488,
+    "end": 1.002
+   },
+   {
+    "clip": "load_start",
+    "start": 1.002,
+    "end": 1.222
+   },
+   {
+    "clip": "load_start",
+    "start": 1.222,
+    "end": 1.352
+   },
+   {
+    "clip": "load_start",
+    "start": 1.352,
+    "end": 1.402
+   }
+  ],
+  "charge": [
+   {
+    "clip": "charge",
+    "start": 0,
+    "end": 0.36
+   },
+   {
+    "clip": "charge",
+    "start": 0.36,
+    "end": 0.8
+   },
+   {
+    "clip": "charge",
+    "start": 0.8,
+    "end": 1.02
+   }
+  ],
+  "fire": [
+   {
+    "clip": "fire",
+    "start": 0,
+    "end": 0.2
+   }
+  ],
+  "magCheck": [
+   {
+    "clip": "mag_check",
+    "start": 0,
+    "end": 0.46
+   },
+   {
+    "clip": "mag_check",
+    "start": 0.46,
+    "end": 0.88
+   },
+   {
+    "clip": "mag_check",
+    "start": 0.88,
+    "end": 1.5
+   },
+   {
+    "clip": "mag_check",
+    "start": 1.5,
+    "end": 1.66
+   },
+   {
+    "clip": "mag_check",
+    "start": 1.66,
+    "end": 2.5
+   }
+  ],
+  "inspect": [
+   {
+    "clip": "inspect",
+    "start": 0,
+    "end": 0.95
+   },
+   {
+    "clip": "inspect",
+    "start": 0.95,
+    "end": 1.66
+   },
+   {
+    "clip": "inspect",
+    "start": 1.66,
+    "end": 2.08
+   },
+   {
+    "clip": "inspect",
+    "start": 2.08,
+    "end": 2.7
+   },
+   {
+    "clip": "inspect",
+    "start": 2.7,
+    "end": 2.86
+   },
+   {
+    "clip": "inspect",
+    "start": 2.86,
+    "end": 3.42
+   },
+   {
+    "clip": "inspect",
+    "start": 3.42,
+    "end": 3.8167
+   },
+   {
+    "clip": "inspect",
+    "start": 3.8167,
+    "end": 4.22
+   },
+   {
+    "clip": "inspect",
+    "start": 4.22,
+    "end": 4.46
+   },
+   {
+    "clip": "inspect",
+    "start": 4.46,
+    "end": 4.98
+   }
+  ],
+  "inspectEmpty": [
+   {
+    "clip": "inspect_empty",
+    "start": 0,
+    "end": 0.95
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 0.95,
+    "end": 1.66
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 1.66,
+    "end": 2.08
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.08,
+    "end": 2.7
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.7,
+    "end": 2.86
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 2.86,
+    "end": 3.42
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 3.42,
+    "end": 3.8167
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 3.8167,
+    "end": 4.22
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.22,
+    "end": 4.46
+   },
+   {
+    "clip": "inspect_empty",
+    "start": 4.46,
+    "end": 4.98
+   }
+  ],
+  "inspectUnloaded": [
+   {
+    "clip": "inspect_unloaded",
+    "start": 0,
+    "end": 0.95
+   },
+   {
+    "clip": "inspect_unloaded",
+    "start": 0.95,
+    "end": 2.0
+   },
+   {
+    "clip": "inspect_unloaded",
+    "start": 2.0,
+    "end": 2.4
+   },
+   {
+    "clip": "inspect_unloaded",
+    "start": 2.4,
+    "end": 2.8033
+   },
+   {
+    "clip": "inspect_unloaded",
+    "start": 2.8033,
+    "end": 3.0433
+   },
+   {
+    "clip": "inspect_unloaded",
+    "start": 3.0433,
+    "end": 3.5633
+   }
+  ],
+  "inspectUnloadedEmpty": [
+   {
+    "clip": "inspect_unloaded_empty",
+    "start": 0,
+    "end": 0.95
+   },
+   {
+    "clip": "inspect_unloaded_empty",
+    "start": 0.95,
+    "end": 2.0
+   },
+   {
+    "clip": "inspect_unloaded_empty",
+    "start": 2.0,
+    "end": 2.4
+   },
+   {
+    "clip": "inspect_unloaded_empty",
+    "start": 2.4,
+    "end": 2.8033
+   },
+   {
+    "clip": "inspect_unloaded_empty",
+    "start": 2.8033,
+    "end": 3.0433
+   },
+   {
+    "clip": "inspect_unloaded_empty",
+    "start": 3.0433,
+    "end": 3.5633
+   }
+  ],
+  "unjam": [
+   {
+    "clip": "unjam",
+    "start": 0,
+    "end": 0.27
+   },
+   {
+    "clip": "unjam",
+    "start": 0.27,
+    "end": 0.5
+   },
+   {
+    "clip": "unjam",
+    "start": 0.5,
+    "end": 0.86
+   },
+   {
+    "clip": "unjam",
+    "start": 0.86,
+    "end": 1.18
+   },
+   {
+    "clip": "unjam",
+    "start": 1.18,
+    "end": 1.3467
+   },
+   {
+    "clip": "unjam",
+    "start": 1.3467,
+    "end": 1.6167
+   }
+  ]
+ },
+ "commits": {
+  "reloadTactical": 2.0,
+  "reloadEmpty": 2.0,
+  "magCheck": 1.04,
+  "inspect": 2.24,
+  "inspectEmpty": 2.24
+ },
+ "tails": {
+  "reloadTactical": 0.5,
+  "reloadEmpty": 0.3,
+  "unload": 0.35,
+  "loadStart": 0.39,
+  "charge": 0.35,
+  "unjam": 0.35
+ },
+ "levers": {
+  "draw": [
+   0.43,
+   0.505
+  ],
+  "takedown": [
+   0.18,
+   0.26
+  ],
+  "modeSwitch": [
+   0.205,
+   0.295
+  ]
+ },
+ "keyed": {
+  "gun": {
+   "model": "content/packs/ma_defaults_bullpups/assets/ma_bullpups/models/rm277.glb",
+   "def": "content/packs/ma_defaults_bullpups/mineassault/ma_bullpups/guns/rm277.json"
+  },
+  "hold": {
+   "right": [
+    -0.0533,
+    0.7203,
+    -0.6895,
+    -0.0536
+   ],
+   "left": [
+    0.142,
+    0.8234,
+    -0.5187,
+    0.1808
+   ]
+  },
+  "points": {
+   "paddle": {
+    "role": "selector",
+    "offset": [
+     0.092,
+     -0.03,
+     -0.03
+    ]
+   },
+   "mag_hand": {
+    "role": "mag_socket",
+    "offset": [
+     -0.006,
+     -0.115,
+     -0.004
+    ]
+   },
+   "mag_lug": {
+    "role": "mag_socket",
+    "offset": [
+     0,
+     -0.012,
+     -0.034
+    ]
+   },
+   "pouch": {
+    "role": "mag_socket",
+    "offset": [
+     -0.34,
+     -0.74,
+     0.46
+    ]
+   },
+   "off_lever": {
+    "role": "selector",
+    "offset": [
+     0.13,
+     0.03,
+     -0.03
+    ]
+   },
+   "off_grip": {
+    "role": "selector",
+    "offset": [
+     0.12,
+     -0.075,
+     0.03
+    ]
+   },
+   "path_out": {
+    "role": "mag_socket",
+    "offset": [
+     -0.2,
+     -0.36,
+     -0.06
+    ]
+   },
+   "path_in": {
+    "role": "mag_socket",
+    "offset": [
+     -0.13,
+     -0.3,
+     -0.1
+    ]
+   },
+   "near_mag": {
+    "role": "mag_socket",
+    "offset": [
+     -0.1,
+     -0.15,
+     -0.07
+    ]
+   },
+   "lever_on": {
+    "role": "selector",
+    "offset": [
+     0.085,
+     0.02,
+     -0.088
+    ]
+   },
+   "lever_off": {
+    "role": "selector",
+    "offset": [
+     0.07,
+     -0.055,
+     -0.088
+    ]
+   },
+   "mag_low": {
+    "role": "mag_socket",
+    "offset": [
+     -0.004,
+     -0.14,
+     -0.012
+    ]
+   },
+   "near_low": {
+    "role": "mag_socket",
+    "offset": [
+     -0.09,
+     -0.17,
+     -0.08
+    ]
+   },
+   "look": {
+    "role": "mag_socket",
+    "offset": [
+     -0.13,
+     -0.115,
+     0.1
+    ]
+   },
+   "look2": {
+    "role": "mag_socket",
+    "offset": [
+     -0.125,
+     -0.103,
+     0.105
+    ]
+   },
+   "mag_top": {
+    "role": "mag_socket",
+    "offset": [
+     0,
+     -0.02,
+     0.0
+    ]
+   },
+   "path_back": {
+    "role": "mag_socket",
+    "offset": [
+     -0.17,
+     -0.38,
+     0
+    ]
+   },
+   "pouch_near": {
+    "role": "mag_socket",
+    "offset": [
+     -0.34,
+     -0.74,
+     0.31
+    ]
+   },
+   "thumb": {
+    "role": "grip_right",
+    "offset": [
+     0.002,
+     0.026,
+     0.011
+    ]
+   },
+   "thumb_off": {
+    "role": "grip_right",
+    "offset": [
+     0.002,
+     0.01,
+     0.002
+    ]
+   },
+   "catch": {
+    "role": "mag_socket",
+    "offset": [
+     -0.074,
+     -0.012,
+     0.03
+    ]
+   },
+   "catch_near": {
+    "role": "mag_socket",
+    "offset": [
+     -0.115,
+     -0.05,
+     -0.01
+    ]
+   },
+   "tap": {
+    "role": "mag_socket",
+    "offset": [
+     0,
+     -0.215,
+     -0.02
+    ]
+   },
+   "tap_near": {
+    "role": "mag_socket",
+    "offset": [
+     -0.05,
+     -0.29,
+     -0.03
+    ]
+   },
+   "rack_near": {
+    "role": "charging_grab",
+    "offset": [
+     -0.12,
+     -0.02,
+     -0.02
+    ]
+   },
+   "rack_clear": {
+    "role": "charging_grab",
+    "offset": [
+     -0.1,
+     -0.03,
+     0.12
+    ]
+   },
+   "pull_0000": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.022
+    ]
+   },
+   "pull_0008": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.0212
+    ]
+   },
+   "pull_0025": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.0195
+    ]
+   },
+   "pull_0055": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.0165
+    ]
+   },
+   "pull_0100": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.012
+    ]
+   },
+   "pull_0160": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.006
+    ]
+   },
+   "pull_0240": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.002
+    ]
+   },
+   "pull_0340": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.012
+    ]
+   },
+   "pull_0460": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.024
+    ]
+   },
+   "pull_0600": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.038
+    ]
+   },
+   "pull_0750": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.053
+    ]
+   },
+   "pull_0885": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.0665
+    ]
+   },
+   "pull_1000": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.078
+    ]
+   },
+   "pull_0023": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.0197
+    ]
+   },
+   "pull_0049": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.0171
+    ]
+   },
+   "pull_0087": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.0133
+    ]
+   },
+   "pull_0137": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.0083
+    ]
+   },
+   "pull_0194": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.0026
+    ]
+   },
+   "pull_0251": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.0031
+    ]
+   },
+   "pull_0300": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.008
+    ]
+   },
+   "pull_0338": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.0118
+    ]
+   },
+   "pull_0365": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.0145
+    ]
+   },
+   "pull_0380": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.016
+    ]
+   },
+   "pull_0020": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.02
+    ]
+   },
+   "pull_0060": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.016
+    ]
+   },
+   "pull_0130": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     -0.009
+    ]
+   },
+   "pull_0230": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.001
+    ]
+   },
+   "pull_0360": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.014
+    ]
+   },
+   "pull_0510": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.029
+    ]
+   },
+   "pull_0660": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.044
+    ]
+   },
+   "pull_0790": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.057
+    ]
+   },
+   "pull_0890": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.067
+    ]
+   },
+   "pull_0960": {
+    "role": "charging_grab",
+    "offset": [
+     -0.052,
+     0.004,
+     0.074
+    ]
+   }
+  },
+  "orient": {
+   "mag_left": {
+    "forearm": [
+     0.45,
+     0.45,
+     -0.75
+    ],
+    "palm": [
+     1,
+     0.3,
+     0
+    ]
+   },
+   "lever": {
+    "forearm": [
+     -0.3,
+     0.72,
+     -0.62
+    ],
+    "palm": [
+     -0.9,
+     -0.4,
+     0
+    ]
+   },
+   "bolt": {
+    "forearm": [
+     -0.55,
+     0.4,
+     -0.73
+    ],
+    "palm": [
+     -0.9,
+     -0.4,
+     0
+    ]
+   },
+   "bolt_low": {
+    "forearm": [
+     -0.35,
+     0.85,
+     -0.4
+    ],
+    "palm": [
+     -0.9,
+     -0.4,
+     0
+    ]
+   },
+   "rack": {
+    "forearm": [
+     0.55,
+     0.4,
+     -0.73
+    ],
+    "palm": [
+     0.9,
+     -0.4,
+     0
+    ]
+   },
+   "tap": {
+    "forearm": [
+     0.3,
+     0.62,
+     -0.72
+    ],
+    "palm": [
+     0.55,
+     0.8,
+     0.1
+    ]
+   }
+  },
+  "parts": {
+   "charging_handle": {
+    "role": "charging_handle",
+    "travel": [
+     0,
+     0,
+     0.1
+    ]
+   },
+   "bolt": {
+    "role": "bolt",
+    "travel": [
+     0,
+     0,
+     0.1
+    ]
+   },
+   "magazine": {
+    "role": "mag_socket"
+   },
+   "trigger": {
+    "role": "trigger",
+    "travel": [
+     0,
+     0,
+     0.004
+    ]
+   },
+   "selector": {
+    "role": "selector",
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   }
+  },
+  "undriven": [
+   "charging_handle",
+   "bolt"
+  ],
+  "clips": {
+   "idle": {
+    "end": 0.1
+   },
+   "draw": {
+    "end": 0.98,
+    "weapon": [
+     [
+      0,
+      {
+       "turn": [
+        -4,
+        0,
+        6
+       ],
+       "move": [
+        0,
+        -0.36,
+        1.1
+       ]
+      }
+     ],
+     [
+      0.03,
+      {
+       "turn": [
+        -4,
+        0,
+        6
+       ],
+       "move": [
+        0,
+        -0.36,
+        1.1
+       ]
+      }
+     ],
+     [
+      0.3,
+      {
+       "turn": [
+        1.4,
+        1,
+        -9
+       ],
+       "move": [
+        -0.012,
+        0.02,
+        -0.008
+       ]
+      }
+     ],
+     [
+      0.41,
+      {
+       "turn": [
+        1.8,
+        0.6,
+        -7
+       ],
+       "move": [
+        -0.014,
+        0.03,
+        -0.012
+       ]
+      }
+     ],
+     [
+      0.52,
+      {
+       "turn": [
+        1.2,
+        0.3,
+        -8.049999999999999
+       ],
+       "move": [
+        -0.008,
+        0.021,
+        -0.016
+       ]
+      }
+     ],
+     [
+      0.65,
+      {
+       "turn": [
+        -0.7,
+        -0.1,
+        1.4
+       ],
+       "move": [
+        0.002,
+        -0.009,
+        -0.002
+       ]
+      }
+     ],
+     [
+      0.79,
+      {
+       "turn": [
+        0.3,
+        0,
+        -0.6
+       ],
+       "move": [
+        0,
+        0.002,
+        0.005
+       ]
+      }
+     ],
+     [
+      0.93,
+      {}
+     ]
+    ],
+    "selector": [
+     [
+      0,
+      180
+     ],
+     [
+      0.43,
+      180
+     ],
+     [
+      0.505,
+      0
+     ]
+    ],
+    "hand_right": [
+     [
+      0,
+      {
+       "at": "grip_right"
+      }
+     ],
+     [
+      0.2662,
+      {
+       "at": "grip_right"
+      }
+     ],
+     [
+      0.41,
+      {
+       "at": "thumb"
+      }
+     ],
+     [
+      0.51,
+      {
+       "at": "thumb_off"
+      }
+     ],
+     [
+      0.67,
+      {
+       "at": "grip_right"
+      }
+     ]
+    ],
+    "impulses": [
+     [
+      0.43,
+      {
+       "turn": [
+        3,
+        4,
+        16
+       ]
+      }
+     ],
+     [
+      0.505,
+      {
+       "turn": [
+        -10,
+        -6,
+        -46
+       ],
+       "move": [
+        0,
+        -0.05,
+        0
+       ]
+      }
+     ],
+     [
+      0.73,
+      {
+       "turn": [
+        -10,
+        3,
+        26
+       ],
+       "move": [
+        0,
+        -0.04,
+        0.08
+       ]
+      }
+     ]
+    ]
+   },
+   "takedown": {
+    "end": 0.8,
+    "weapon": [
+     [
+      0,
+      {}
+     ],
+     [
+      0.1,
+      {
+       "turn": [
+        0.6,
+        0.1,
+        -3
+       ],
+       "move": [
+        -0.004,
+        0.008,
+        -0.006
+       ]
+      }
+     ],
+     [
+      0.2,
+      {
+       "turn": [
+        1.4,
+        0.4,
+        -7
+       ],
+       "move": [
+        -0.008,
+        0.02,
+        -0.012
+       ]
+      }
+     ],
+     [
+      0.3,
+      {
+       "turn": [
+        0.8,
+        0.4,
+        -6.3
+       ],
+       "move": [
+        -0.008,
+        0.01,
+        -0.004
+       ]
+      }
+     ],
+     [
+      0.4,
+      {
+       "turn": [
+        -1,
+        0.2,
+        -10
+       ],
+       "move": [
+        -0.02,
+        -0.04,
+        0.04
+       ]
+      }
+     ],
+     [
+      0.64,
+      {
+       "turn": [
+        -4,
+        0,
+        -21
+       ],
+       "move": [
+        -0.1,
+        -0.86,
+        0.62
+       ]
+      }
+     ],
+     [
+      0.8,
+      {
+       "turn": [
+        -42,
+        0,
+        -21
+       ],
+       "move": [
+        -0.1,
+        -0.86,
+        0.62
+       ]
+      }
+     ]
+    ],
+    "selector": [
+     [
+      0,
+      0
+     ],
+     [
+      0.18,
+      0
+     ],
+     [
+      0.26,
+      180
+     ]
+    ],
+    "hand_right": [
+     [
+      0,
+      {
+       "at": "grip_right"
+      }
+     ],
+     [
+      0.14,
+      {
+       "at": "thumb_off"
+      }
+     ],
+     [
+      0.18,
+      {
+       "at": "thumb_off"
+      }
+     ],
+     [
+      0.27,
+      {
+       "at": "thumb"
+      }
+     ],
+     [
+      0.42,
+      {
+       "at": "grip_right"
+      }
+     ]
+    ],
+    "impulses": [
+     [
+      0.26,
+      {
+       "turn": [
+        9,
+        5,
+        60
+       ]
+      }
+     ]
+    ]
+   },
+   "mode_switch": {
+    "end": 0.5,
+    "weapon": [
+     [
+      0,
+      {}
+     ],
+     [
+      0.12,
+      {
+       "turn": [
+        0.6,
+        0.2,
+        -4.2
+       ],
+       "move": [
+        -0.004,
+        0.008,
+        -0.005
+       ]
+      }
+     ],
+     [
+      0.22,
+      {
+       "turn": [
+        1,
+        0.3,
+        -5.6000000000000005
+       ],
+       "move": [
+        -0.004,
+        0.012,
+        -0.008
+       ]
+      }
+     ],
+     [
+      0.36,
+      {
+       "turn": [
+        -0.4,
+        0,
+        0.8
+       ],
+       "move": [
+        0,
+        -0.004,
+        0
+       ]
+      }
+     ],
+     [
+      0.48,
+      {}
+     ]
+    ],
+    "selector": [
+     [
+      0,
+      0
+     ],
+     [
+      0.205,
+      0
+     ],
+     [
+      0.295,
+      90
+     ]
+    ],
+    "hand_right": [
+     [
+      0,
+      {
+       "at": "grip_right"
+      }
+     ],
+     [
+      0.19,
+      {
+       "at": "thumb"
+      }
+     ],
+     [
+      0.3,
+      {
+       "at": "thumb_off"
+      }
+     ],
+     [
+      0.43,
+      {
+       "at": "grip_right"
+      }
+     ]
+    ],
+    "impulses": [
+     [
+      0.25,
+      {
+       "turn": [
+        -6,
+        -4,
+        -34
+       ]
+      }
+     ]
+    ]
+   },
+   "reload_tactical": {
+    "end": 2.6,
+    "weapon": [
+     [
+      0,
+      {}
+     ],
+     [
+      0.12,
+      {
+       "turn": [
+        0.6,
+        0.2,
+        -3
+       ],
+       "move": [
+        -0.004,
+        0.004,
+        0.002
+       ]
+      }
+     ],
+     [
+      0.36,
+      {
+       "turn": [
+        2.4,
+        1.6,
+        -25
+       ],
+       "move": [
+        -0.0243,
+        0.0371,
+        0.0
+       ]
+      }
+     ],
+     [
+      0.57,
+      {
+       "turn": [
+        2.6,
+        1.5,
+        -29
+       ],
+       "move": [
+        -0.027,
+        0.0378,
+        0.0013
+       ]
+      }
+     ],
+     [
+      1.07,
+      {
+       "turn": [
+        0.2,
+        2.0,
+        -22.0
+       ],
+       "move": [
+        -0.0209,
+        0.0236,
+        0.0067
+       ]
+      }
+     ],
+     [
+      1.515,
+      {
+       "turn": [
+        1.6,
+        0.9,
+        -28.5
+       ],
+       "move": [
+        -0.031,
+        0.027,
+        -0.0027
+       ]
+      }
+     ],
+     [
+      1.89,
+      {
+       "turn": [
+        3.2,
+        1.2,
+        -30.5
+       ],
+       "move": [
+        -0.0283,
+        0.0412,
+        -0.0013
+       ]
+      }
+     ],
+     [
+      2.12,
+      {
+       "turn": [
+        1.4,
+        0.8,
+        -13
+       ],
+       "move": [
+        -0.0148,
+        0.0216,
+        0.0013
+       ]
+      }
+     ],
+     [
+      2.3,
+      {
+       "turn": [
+        -0.6,
+        0.1,
+        1.8
+       ],
+       "move": [
+        0.0007,
+        -0.0047,
+        0.002
+       ]
+      }
+     ],
+     [
+      2.48,
+      {}
+     ]
+    ],
+    "magazine": [
+     [
+      0,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      0.47,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      0.56,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.05,
+        0
+       ]
+      }
+     ],
+     [
+      0.65,
+      {
+       "turn": [
+        3,
+        1,
+        -3
+       ],
+       "move": [
+        -0.012,
+        -0.135,
+        0.004
+       ]
+      }
+     ],
+     [
+      0.83,
+      {
+       "turn": [
+        14,
+        6,
+        10
+       ],
+       "put": [
+        "mag_hand",
+        "path_out"
+       ]
+      }
+     ],
+     [
+      1.08,
+      {
+       "turn": [
+        14,
+        0,
+        30
+       ],
+       "put": [
+        "mag_hand",
+        "pouch"
+       ]
+      }
+     ],
+     [
+      1.26,
+      {
+       "turn": [
+        14,
+        0,
+        30
+       ],
+       "put": [
+        "mag_low",
+        "pouch"
+       ]
+      }
+     ],
+     [
+      1.48,
+      {
+       "turn": [
+        16,
+        -4,
+        9
+       ],
+       "put": [
+        "mag_low",
+        "path_in"
+       ]
+      }
+     ],
+     [
+      1.64,
+      {
+       "turn": [
+        5,
+        0,
+        -1
+       ],
+       "move": [
+        -0.006,
+        -0.128,
+        0.004
+       ]
+      }
+     ],
+     [
+      1.75,
+      {
+       "turn": [
+        1,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.075,
+        0
+       ]
+      }
+     ],
+     [
+      1.855,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.034,
+        0
+       ]
+      }
+     ],
+     [
+      1.985,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    ],
+    "hand_left": [
+     [
+      0,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.06,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.22,
+      {
+       "at": "near_mag",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      0.36,
+      {
+       "at": "mag_hand",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      1.08,
+      {
+       "at": "mag_hand",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      1.26,
+      {
+       "at": "mag_low",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      2.04,
+      {
+       "at": "mag_low",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      2.14,
+      {
+       "at": "near_low",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      2.3,
+      {
+       "at": "grip_left"
+      }
+     ]
+    ],
+    "impulses": [
+     [
+      0.36,
+      {
+       "turn": [
+        43.32,
+        -34.58,
+        -256.5
+       ],
+       "move": [
+        0.0,
+        0.12,
+        0.0
+       ]
+      }
+     ],
+     [
+      0.47,
+      {
+       "turn": [
+        -112.67,
+        43.32,
+        342.0
+       ],
+       "move": [
+        0.048,
+        -0.24,
+        0.048
+       ]
+      }
+     ],
+     [
+      1.66,
+      {
+       "turn": [
+        60.61,
+        -52.06,
+        -285.0
+       ],
+       "move": [
+        0.0,
+        0.144,
+        0.0
+       ]
+      }
+     ],
+     [
+      1.985,
+      {
+       "turn": [
+        164.54,
+        -52.06,
+        -484.5
+       ],
+       "move": [
+        -0.048,
+        0.48,
+        0.12
+       ]
+      }
+     ],
+     [
+      2.42,
+      {
+       "turn": [
+        -52.06,
+        31.16,
+        114.0
+       ]
+      }
+     ]
+    ]
+   },
+   "reload_empty": {
+    "end": 3.45,
+    "magazine": [
+     [
+      0,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      0.47,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      0.56,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.05,
+        0
+       ]
+      }
+     ],
+     [
+      0.65,
+      {
+       "turn": [
+        3,
+        1,
+        -3
+       ],
+       "move": [
+        -0.012,
+        -0.135,
+        0.004
+       ]
+      }
+     ],
+     [
+      0.83,
+      {
+       "turn": [
+        14,
+        6,
+        10
+       ],
+       "put": [
+        "mag_hand",
+        "path_out"
+       ]
+      }
+     ],
+     [
+      1.08,
+      {
+       "turn": [
+        14,
+        0,
+        30
+       ],
+       "put": [
+        "mag_hand",
+        "pouch"
+       ]
+      }
+     ],
+     [
+      1.26,
+      {
+       "turn": [
+        14,
+        0,
+        30
+       ],
+       "put": [
+        "mag_low",
+        "pouch"
+       ]
+      }
+     ],
+     [
+      1.48,
+      {
+       "turn": [
+        16,
+        -4,
+        9
+       ],
+       "put": [
+        "mag_low",
+        "path_in"
+       ]
+      }
+     ],
+     [
+      1.64,
+      {
+       "turn": [
+        5,
+        0,
+        -1
+       ],
+       "move": [
+        -0.006,
+        -0.128,
+        0.004
+       ]
+      }
+     ],
+     [
+      1.75,
+      {
+       "turn": [
+        1,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.075,
+        0
+       ]
+      }
+     ],
+     [
+      1.855,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.034,
+        0
+       ]
+      }
+     ],
+     [
+      1.985,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    ],
+    "hand_left": [
+     [
+      0,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.06,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.22,
+      {
+       "at": "near_mag",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      0.36,
+      {
+       "at": "mag_hand",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      1.08,
+      {
+       "at": "mag_hand",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      1.26,
+      {
+       "at": "mag_low",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      2.04,
+      {
+       "at": "mag_low",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      2.13,
+      {
+       "at": "near_low",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      2.4396,
+      {
+       "at": "rack_near",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.55,
+      {
+       "at": "pull_0000",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.5667,
+      {
+       "at": "pull_0008",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.5833,
+      {
+       "at": "pull_0025",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.6,
+      {
+       "at": "pull_0055",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.6167,
+      {
+       "at": "pull_0100",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.6333,
+      {
+       "at": "pull_0160",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.65,
+      {
+       "at": "pull_0240",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.6667,
+      {
+       "at": "pull_0340",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.6833,
+      {
+       "at": "pull_0460",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.7,
+      {
+       "at": "pull_0600",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.7167,
+      {
+       "at": "pull_0750",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.7333,
+      {
+       "at": "pull_0885",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.75,
+      {
+       "at": "pull_1000",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.7833,
+      {
+       "at": "pull_1000",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.8733,
+      {
+       "at": "rack_clear",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.0833,
+      {
+       "at": "grip_left"
+      }
+     ]
+    ],
+    "weapon": [
+     [
+      0,
+      {}
+     ],
+     [
+      0.12,
+      {
+       "turn": [
+        0.6,
+        0.2,
+        -3
+       ],
+       "move": [
+        -0.0034,
+        0.0034,
+        0.0017
+       ]
+      }
+     ],
+     [
+      0.36,
+      {
+       "turn": [
+        2.4,
+        1.6,
+        -25
+       ],
+       "move": [
+        -0.0201,
+        0.0307,
+        0.0
+       ]
+      }
+     ],
+     [
+      0.57,
+      {
+       "turn": [
+        2.6,
+        1.5,
+        -29
+       ],
+       "move": [
+        -0.0223,
+        0.0313,
+        0.0011
+       ]
+      }
+     ],
+     [
+      1.07,
+      {
+       "turn": [
+        0.2,
+        2.0,
+        -22.0
+       ],
+       "move": [
+        -0.0173,
+        0.0196,
+        0.0056
+       ]
+      }
+     ],
+     [
+      1.515,
+      {
+       "turn": [
+        1.6,
+        0.9,
+        -28.5
+       ],
+       "move": [
+        -0.0257,
+        0.0223,
+        -0.0022
+       ]
+      }
+     ],
+     [
+      1.89,
+      {
+       "turn": [
+        3.2,
+        1.2,
+        -30.5
+       ],
+       "move": [
+        -0.0235,
+        0.0341,
+        -0.0011
+       ]
+      }
+     ],
+     [
+      2.1,
+      {
+       "turn": [
+        1.6,
+        1,
+        -14
+       ],
+       "move": [
+        -0.019,
+        0.0279,
+        0.0
+       ]
+      }
+     ],
+     [
+      2.28,
+      {
+       "turn": [
+        1.2,
+        0.6,
+        -6.0
+       ],
+       "move": [
+        -0.0279,
+        0.0369,
+        -0.019
+       ]
+      }
+     ],
+     [
+      2.46,
+      {
+       "turn": [
+        1.8,
+        -1.0,
+        -15
+       ],
+       "move": [
+        0.0067,
+        0.0067,
+        0.0
+       ]
+      }
+     ],
+     [
+      2.58,
+      {
+       "turn": [
+        1.2,
+        -0.7,
+        -16.95
+       ],
+       "move": [
+        0.0065,
+        0.0069,
+        -0.0061
+       ]
+      }
+     ],
+     [
+      2.7533,
+      {
+       "turn": [
+        2.7,
+        -1.5,
+        -12.0
+       ],
+       "move": [
+        0.0058,
+        0.006,
+        0.019
+       ]
+      }
+     ],
+     [
+      2.862,
+      {
+       "turn": [
+        0.6,
+        -0.8,
+        -15.9
+       ],
+       "move": [
+        0.0064,
+        0.0061,
+        -0.0084
+       ]
+      }
+     ],
+     [
+      3.02,
+      {
+       "turn": [
+        0.4,
+        0.4,
+        -6.75
+       ],
+       "move": [
+        -0.0201,
+        0.019,
+        -0.0168
+       ]
+      }
+     ],
+     [
+      3.22,
+      {
+       "turn": [
+        -0.7,
+        0.1,
+        -1.6
+       ],
+       "move": [
+        0.0,
+        -0.0039,
+        0.0022
+       ]
+      }
+     ],
+     [
+      3.38,
+      {}
+     ]
+    ],
+    "impulses": [
+     [
+      0.36,
+      {
+       "turn": [
+        43.32,
+        -34.58,
+        -256.5
+       ],
+       "move": [
+        0.0,
+        0.12,
+        0.0
+       ]
+      }
+     ],
+     [
+      0.47,
+      {
+       "turn": [
+        -112.67,
+        43.32,
+        342.0
+       ],
+       "move": [
+        0.048,
+        -0.24,
+        0.048
+       ]
+      }
+     ],
+     [
+      1.66,
+      {
+       "turn": [
+        60.61,
+        -52.06,
+        -285.0
+       ],
+       "move": [
+        0.0,
+        0.144,
+        0.0
+       ]
+      }
+     ],
+     [
+      1.985,
+      {
+       "turn": [
+        164.54,
+        -52.06,
+        -484.5
+       ],
+       "move": [
+        -0.048,
+        0.48,
+        0.12
+       ]
+      }
+     ],
+     [
+      2.7666,
+      {
+       "turn": [
+        95,
+        50,
+        120
+       ],
+       "move": [
+        0,
+        0,
+        0.55
+       ]
+      }
+     ],
+     [
+      2.85,
+      {
+       "turn": [
+        -190,
+        -60,
+        -130
+       ],
+       "move": [
+        0,
+        -0.1,
+        -0.75
+       ]
+      }
+     ],
+     [
+      3.22,
+      {
+       "turn": [
+        -43,
+        0,
+        -142
+       ]
+      }
+     ]
+    ],
+    "charging_handle": [
+     [
+      0,
+      0
+     ],
+     [
+      2.55,
+      0,
+      "linear"
+     ],
+     [
+      2.5667,
+      0.008,
+      "linear"
+     ],
+     [
+      2.5833,
+      0.025,
+      "linear"
+     ],
+     [
+      2.6,
+      0.055,
+      "linear"
+     ],
+     [
+      2.6167,
+      0.1,
+      "linear"
+     ],
+     [
+      2.6333,
+      0.16,
+      "linear"
+     ],
+     [
+      2.65,
+      0.24,
+      "linear"
+     ],
+     [
+      2.6667,
+      0.34,
+      "linear"
+     ],
+     [
+      2.6833,
+      0.46,
+      "linear"
+     ],
+     [
+      2.7,
+      0.6,
+      "linear"
+     ],
+     [
+      2.7167,
+      0.75,
+      "linear"
+     ],
+     [
+      2.7333,
+      0.885,
+      "linear"
+     ],
+     [
+      2.75,
+      1.0,
+      "linear"
+     ],
+     [
+      2.7833,
+      1.0,
+      "linear"
+     ],
+     [
+      2.8,
+      0.93,
+      "linear"
+     ],
+     [
+      2.8167,
+      0.68,
+      "linear"
+     ],
+     [
+      2.8333,
+      0.28,
+      "linear"
+     ],
+     [
+      2.85,
+      0.0
+     ]
+    ],
+    "bolt": [
+     [
+      0,
+      0
+     ],
+     [
+      2.55,
+      0,
+      "linear"
+     ],
+     [
+      2.5667,
+      0.008,
+      "linear"
+     ],
+     [
+      2.5833,
+      0.025,
+      "linear"
+     ],
+     [
+      2.6,
+      0.055,
+      "linear"
+     ],
+     [
+      2.6167,
+      0.1,
+      "linear"
+     ],
+     [
+      2.6333,
+      0.16,
+      "linear"
+     ],
+     [
+      2.65,
+      0.24,
+      "linear"
+     ],
+     [
+      2.6667,
+      0.34,
+      "linear"
+     ],
+     [
+      2.6833,
+      0.46,
+      "linear"
+     ],
+     [
+      2.7,
+      0.6,
+      "linear"
+     ],
+     [
+      2.7167,
+      0.75,
+      "linear"
+     ],
+     [
+      2.7333,
+      0.885,
+      "linear"
+     ],
+     [
+      2.75,
+      1.0,
+      "linear"
+     ],
+     [
+      2.7833,
+      1.0,
+      "linear"
+     ],
+     [
+      2.8,
+      0.93,
+      "linear"
+     ],
+     [
+      2.8167,
+      0.68,
+      "linear"
+     ],
+     [
+      2.8333,
+      0.28,
+      "linear"
+     ],
+     [
+      2.85,
+      0.0
+     ]
+    ]
+   },
+   "unload": {
+    "end": 1.5,
+    "weapon": [
+     [
+      0,
+      {}
+     ],
+     [
+      0.12,
+      {
+       "turn": [
+        0.6,
+        0.2,
+        -3
+       ],
+       "move": [
+        -0.0046,
+        0.0046,
+        0.0023
+       ]
+      }
+     ],
+     [
+      0.36,
+      {
+       "turn": [
+        2.4,
+        1.6,
+        -25
+       ],
+       "move": [
+        -0.0274,
+        0.0418,
+        0.0
+       ]
+      }
+     ],
+     [
+      0.6,
+      {
+       "turn": [
+        2.2,
+        1.5,
+        -27
+       ],
+       "move": [
+        -0.0289,
+        0.0396,
+        0.0015
+       ]
+      }
+     ],
+     [
+      1.0,
+      {
+       "turn": [
+        1.4,
+        0.9,
+        -16
+       ],
+       "move": [
+        -0.0167,
+        0.0243,
+        0.0015
+       ]
+      }
+     ],
+     [
+      1.28,
+      {
+       "turn": [
+        -0.5,
+        0.1,
+        1.2
+       ],
+       "move": [
+        0.0,
+        -0.0038,
+        0.0015
+       ]
+      }
+     ],
+     [
+      1.46,
+      {}
+     ]
+    ],
+    "magazine": [
+     [
+      0,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      0.47,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      0.56,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.05,
+        0
+       ]
+      }
+     ],
+     [
+      0.65,
+      {
+       "turn": [
+        3,
+        1,
+        -3
+       ],
+       "move": [
+        -0.012,
+        -0.135,
+        0.004
+       ]
+      }
+     ],
+     [
+      0.83,
+      {
+       "turn": [
+        14,
+        6,
+        10
+       ],
+       "put": [
+        "mag_hand",
+        "path_out"
+       ]
+      }
+     ],
+     [
+      1.08,
+      {
+       "turn": [
+        14,
+        0,
+        30
+       ],
+       "put": [
+        "mag_hand",
+        "pouch_near"
+       ]
+      }
+     ],
+     [
+      1.5,
+      {
+       "turn": [
+        14,
+        0,
+        30
+       ],
+       "put": [
+        "mag_hand",
+        "pouch_near"
+       ]
+      }
+     ]
+    ],
+    "hand_left": [
+     [
+      0,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.06,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.22,
+      {
+       "at": "near_mag",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      0.36,
+      {
+       "at": "mag_hand",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      1.06,
+      {
+       "at": "mag_hand",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      1.12,
+      {
+       "at": "mag_hand",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      1.23,
+      {
+       "at": "path_back",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      1.35,
+      {
+       "at": "near_low",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      1.48,
+      {
+       "at": "grip_left"
+      }
+     ]
+    ],
+    "impulses": [
+     [
+      0.36,
+      {
+       "turn": [
+        43.32,
+        -34.58,
+        -256.5
+       ],
+       "move": [
+        0.0,
+        0.12,
+        0.0
+       ]
+      }
+     ],
+     [
+      0.47,
+      {
+       "turn": [
+        -112.67,
+        43.32,
+        342.0
+       ],
+       "move": [
+        0.048,
+        -0.24,
+        0.048
+       ]
+      }
+     ]
+    ]
+   },
+   "load_start": {
+    "end": 1.792,
+    "weapon": [
+     [
+      0,
+      {}
+     ],
+     [
+      0.18,
+      {
+       "turn": [
+        0.6,
+        0.2,
+        -4
+       ],
+       "move": [
+        -0.0059,
+        0.0029,
+        0.0022
+       ]
+      }
+     ],
+     [
+      0.572,
+      {
+       "turn": [
+        1.8,
+        1.2,
+        -21
+       ],
+       "move": [
+        -0.0234,
+        0.0337,
+        0.0022
+       ]
+      }
+     ],
+     [
+      0.772,
+      {
+       "turn": [
+        2.3,
+        1.5,
+        -25.5
+       ],
+       "move": [
+        -0.0271,
+        0.0396,
+        0.0
+       ]
+      }
+     ],
+     [
+      1.072,
+      {
+       "turn": [
+        2.4,
+        1.6,
+        -27
+       ],
+       "move": [
+        -0.0264,
+        0.0425,
+        0.0
+       ]
+      }
+     ],
+     [
+      1.272,
+      {
+       "turn": [
+        2.4,
+        1.6,
+        -24
+       ],
+       "move": [
+        -0.0264,
+        0.0403,
+        0.0
+       ]
+      }
+     ],
+     [
+      1.432,
+      {
+       "turn": [
+        1.4,
+        0.8,
+        -13
+       ],
+       "move": [
+        -0.0161,
+        0.0234,
+        0.0015
+       ]
+      }
+     ],
+     [
+      1.612,
+      {
+       "turn": [
+        -0.6,
+        0.1,
+        1.8
+       ],
+       "move": [
+        0.0007,
+        -0.0051,
+        0.0022
+       ]
+      }
+     ],
+     [
+      1.792,
+      {}
+     ]
+    ],
+    "magazine": [
+     [
+      0,
+      {
+       "turn": [
+        14,
+        0,
+        30
+       ],
+       "put": [
+        "mag_low",
+        "pouch_near"
+       ]
+      }
+     ],
+     [
+      0.572,
+      {
+       "turn": [
+        14,
+        0,
+        30
+       ],
+       "put": [
+        "mag_low",
+        "pouch_near"
+       ]
+      }
+     ],
+     [
+      0.792,
+      {
+       "turn": [
+        16,
+        -4,
+        9
+       ],
+       "put": [
+        "mag_low",
+        "path_in"
+       ]
+      }
+     ],
+     [
+      0.952,
+      {
+       "turn": [
+        5,
+        0,
+        -1
+       ],
+       "move": [
+        -0.006,
+        -0.128,
+        0.004
+       ]
+      }
+     ],
+     [
+      1.062,
+      {
+       "turn": [
+        1,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.075,
+        0
+       ]
+      }
+     ],
+     [
+      1.167,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.034,
+        0
+       ]
+      }
+     ],
+     [
+      1.297,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    ],
+    "hand_left": [
+     [
+      0,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.04,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.222,
+      {
+       "at": "near_low",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      0.46,
+      {
+       "at": "mag_low",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      1.352,
+      {
+       "at": "mag_low",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      1.452,
+      {
+       "at": "near_low",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      1.612,
+      {
+       "at": "grip_left"
+      }
+     ]
+    ],
+    "impulses": [
+     [
+      0.972,
+      {
+       "turn": [
+        60.61,
+        -52.06,
+        -285.0
+       ],
+       "move": [
+        0.0,
+        0.144,
+        0.0
+       ]
+      }
+     ],
+     [
+      1.297,
+      {
+       "turn": [
+        164.54,
+        -52.06,
+        -484.5
+       ],
+       "move": [
+        -0.048,
+        0.48,
+        0.12
+       ]
+      }
+     ],
+     [
+      1.732,
+      {
+       "turn": [
+        -52.06,
+        31.16,
+        114.0
+       ]
+      }
+     ]
+    ]
+   },
+   "charge": {
+    "end": 1.37,
+    "weapon": [
+     [
+      0,
+      {}
+     ],
+     [
+      0.18,
+      {
+       "turn": [
+        1.2,
+        0.6,
+        -6.0
+       ],
+       "move": [
+        0.0079,
+        0.0079,
+        0.0
+       ]
+      }
+     ],
+     [
+      0.36,
+      {
+       "turn": [
+        1.8,
+        -1.0,
+        -15
+       ],
+       "move": [
+        0.012,
+        0.012,
+        0
+       ]
+      }
+     ],
+     [
+      0.48,
+      {
+       "turn": [
+        1.2,
+        -0.7,
+        -16.95
+       ],
+       "move": [
+        0.01164,
+        0.012360000000000001,
+        -0.011
+       ]
+      }
+     ],
+     [
+      0.6533,
+      {
+       "turn": [
+        2.7,
+        -1.5,
+        -12.0
+       ],
+       "move": [
+        0.01044,
+        0.0108,
+        0.034
+       ]
+      }
+     ],
+     [
+      0.762,
+      {
+       "turn": [
+        0.6,
+        -0.8,
+        -15.9
+       ],
+       "move": [
+        0.0114,
+        0.010920000000000001,
+        -0.015
+       ]
+      }
+     ],
+     [
+      0.92,
+      {
+       "turn": [
+        0.4,
+        0.4,
+        -6.75
+       ],
+       "move": [
+        0.0054,
+        0.0054,
+        0.0
+       ]
+      }
+     ],
+     [
+      1.12,
+      {
+       "turn": [
+        -0.7,
+        0.1,
+        -1.6
+       ],
+       "move": [
+        0,
+        -0.007,
+        0.004
+       ]
+      }
+     ],
+     [
+      1.28,
+      {}
+     ]
+    ],
+    "impulses": [
+     [
+      0.6666,
+      {
+       "turn": [
+        95,
+        50,
+        120
+       ],
+       "move": [
+        0,
+        0,
+        0.55
+       ]
+      }
+     ],
+     [
+      0.75,
+      {
+       "turn": [
+        -190,
+        -60,
+        -130
+       ],
+       "move": [
+        0,
+        -0.1,
+        -0.75
+       ]
+      }
+     ],
+     [
+      1.12,
+      {
+       "turn": [
+        -43,
+        0,
+        90
+       ]
+      }
+     ]
+    ],
+    "hand_left": [
+     [
+      0,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.04,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.3396,
+      {
+       "at": "rack_near",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.45,
+      {
+       "at": "pull_0000",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.4667,
+      {
+       "at": "pull_0008",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.4833,
+      {
+       "at": "pull_0025",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.5,
+      {
+       "at": "pull_0055",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.5167,
+      {
+       "at": "pull_0100",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.5333,
+      {
+       "at": "pull_0160",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.55,
+      {
+       "at": "pull_0240",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.5667,
+      {
+       "at": "pull_0340",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.5833,
+      {
+       "at": "pull_0460",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.6,
+      {
+       "at": "pull_0600",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.6167,
+      {
+       "at": "pull_0750",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.6333,
+      {
+       "at": "pull_0885",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.65,
+      {
+       "at": "pull_1000",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.6833,
+      {
+       "at": "pull_1000",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.7733,
+      {
+       "at": "rack_clear",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.9833,
+      {
+       "at": "grip_left"
+      }
+     ]
+    ],
+    "charging_handle": [
+     [
+      0,
+      0
+     ],
+     [
+      0.45,
+      0,
+      "linear"
+     ],
+     [
+      0.4667,
+      0.008,
+      "linear"
+     ],
+     [
+      0.4833,
+      0.025,
+      "linear"
+     ],
+     [
+      0.5,
+      0.055,
+      "linear"
+     ],
+     [
+      0.5167,
+      0.1,
+      "linear"
+     ],
+     [
+      0.5333,
+      0.16,
+      "linear"
+     ],
+     [
+      0.55,
+      0.24,
+      "linear"
+     ],
+     [
+      0.5667,
+      0.34,
+      "linear"
+     ],
+     [
+      0.5833,
+      0.46,
+      "linear"
+     ],
+     [
+      0.6,
+      0.6,
+      "linear"
+     ],
+     [
+      0.6167,
+      0.75,
+      "linear"
+     ],
+     [
+      0.6333,
+      0.885,
+      "linear"
+     ],
+     [
+      0.65,
+      1.0,
+      "linear"
+     ],
+     [
+      0.6833,
+      1.0,
+      "linear"
+     ],
+     [
+      0.7,
+      0.93,
+      "linear"
+     ],
+     [
+      0.7167,
+      0.68,
+      "linear"
+     ],
+     [
+      0.7333,
+      0.28,
+      "linear"
+     ],
+     [
+      0.75,
+      0.0
+     ]
+    ],
+    "bolt": [
+     [
+      0,
+      0
+     ],
+     [
+      0.45,
+      0,
+      "linear"
+     ],
+     [
+      0.4667,
+      0.008,
+      "linear"
+     ],
+     [
+      0.4833,
+      0.025,
+      "linear"
+     ],
+     [
+      0.5,
+      0.055,
+      "linear"
+     ],
+     [
+      0.5167,
+      0.1,
+      "linear"
+     ],
+     [
+      0.5333,
+      0.16,
+      "linear"
+     ],
+     [
+      0.55,
+      0.24,
+      "linear"
+     ],
+     [
+      0.5667,
+      0.34,
+      "linear"
+     ],
+     [
+      0.5833,
+      0.46,
+      "linear"
+     ],
+     [
+      0.6,
+      0.6,
+      "linear"
+     ],
+     [
+      0.6167,
+      0.75,
+      "linear"
+     ],
+     [
+      0.6333,
+      0.885,
+      "linear"
+     ],
+     [
+      0.65,
+      1.0,
+      "linear"
+     ],
+     [
+      0.6833,
+      1.0,
+      "linear"
+     ],
+     [
+      0.7,
+      0.93,
+      "linear"
+     ],
+     [
+      0.7167,
+      0.68,
+      "linear"
+     ],
+     [
+      0.7333,
+      0.28,
+      "linear"
+     ],
+     [
+      0.75,
+      0.0
+     ]
+    ]
+   },
+   "fire": {
+    "end": 0.2,
+    "bolt": [
+     [
+      0,
+      0,
+      "linear"
+     ],
+     [
+      0.03,
+      1,
+      "linear"
+     ],
+     [
+      0.066,
+      0
+     ]
+    ],
+    "trigger": [
+     [
+      0,
+      1
+     ],
+     [
+      0.11,
+      1
+     ],
+     [
+      0.17,
+      0
+     ]
+    ]
+   },
+   "mag_check": {
+    "end": 2.5,
+    "weapon": [
+     [
+      0,
+      {}
+     ],
+     [
+      0.14,
+      {
+       "turn": [
+        1.05,
+        0.35,
+        -8.75
+       ],
+       "move": [
+        -0.0082,
+        0.0125,
+        -0.0023
+       ]
+      }
+     ],
+     [
+      0.212,
+      {
+       "turn": [
+        2.415,
+        0.805,
+        -20.125
+       ],
+       "move": [
+        -0.0189,
+        0.0289,
+        -0.0052
+       ]
+      }
+     ],
+     [
+      0.32,
+      {
+       "turn": [
+        3,
+        1,
+        -25
+       ],
+       "move": [
+        -0.0234,
+        0.0358,
+        -0.0065
+       ]
+      }
+     ],
+     [
+      0.6,
+      {
+       "turn": [
+        3.4,
+        1,
+        -27
+       ],
+       "move": [
+        -0.0248,
+        0.0384,
+        -0.0065
+       ]
+      }
+     ],
+     [
+      1.097,
+      {
+       "turn": [
+        1.0,
+        1.5,
+        -20.0
+       ],
+       "move": [
+        -0.0189,
+        0.0248,
+        -0.0013
+       ]
+      }
+     ],
+     [
+      1.538,
+      {
+       "turn": [
+        2.4,
+        0.4,
+        -26.5
+       ],
+       "move": [
+        -0.0287,
+        0.028,
+        -0.0104
+       ]
+      }
+     ],
+     [
+      1.91,
+      {
+       "turn": [
+        4.0,
+        0.7,
+        -28.5
+       ],
+       "move": [
+        -0.0261,
+        0.0417,
+        -0.0091
+       ]
+      }
+     ],
+     [
+      2.02,
+      {
+       "turn": [
+        3.6,
+        0.4,
+        -26.2
+       ],
+       "move": [
+        -0.025,
+        0.037,
+        -0.0073
+       ]
+      }
+     ],
+     [
+      2.1,
+      {
+       "turn": [
+        1.92,
+        0.4,
+        -14.86
+       ],
+       "move": [
+        -0.0141,
+        0.0211,
+        -0.004
+       ]
+      }
+     ],
+     [
+      2.22,
+      {
+       "turn": [
+        1.2,
+        0.4,
+        -10.0
+       ],
+       "move": [
+        -0.0094,
+        0.0143,
+        -0.0026
+       ]
+      }
+     ],
+     [
+      2.36,
+      {
+       "turn": [
+        -0.5,
+        0.1,
+        1.4
+       ],
+       "move": [
+        0.0,
+        -0.0039,
+        0.002
+       ]
+      }
+     ],
+     [
+      2.48,
+      {}
+     ]
+    ],
+    "magazine": [
+     [
+      0,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      0.5,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      0.59,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.05,
+        0
+       ]
+      }
+     ],
+     [
+      0.68,
+      {
+       "turn": [
+        3,
+        1,
+        -3
+       ],
+       "move": [
+        -0.012,
+        -0.135,
+        0.004
+       ]
+      }
+     ],
+     [
+      1.13,
+      {
+       "turn": [
+        32.0,
+        6,
+        -14
+       ],
+       "put": [
+        "mag_top",
+        "look"
+       ]
+      }
+     ],
+     [
+      1.4,
+      {
+       "turn": [
+        35.2,
+        3,
+        -10
+       ],
+       "put": [
+        "mag_top",
+        "look2"
+       ]
+      }
+     ],
+     [
+      1.635,
+      {
+       "turn": [
+        5,
+        0,
+        -1
+       ],
+       "move": [
+        -0.006,
+        -0.128,
+        0.004
+       ]
+      }
+     ],
+     [
+      1.745,
+      {
+       "turn": [
+        1,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.075,
+        0
+       ]
+      }
+     ],
+     [
+      1.85,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.034,
+        0
+       ]
+      }
+     ],
+     [
+      1.98,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    ],
+    "hand_left": [
+     [
+      0,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.01,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.2,
+      {
+       "at": "near_mag",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      0.38,
+      {
+       "at": "mag_hand",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      2.04,
+      {
+       "at": "mag_hand",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      2.19,
+      {
+       "at": "near_low",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      2.42,
+      {
+       "at": "grip_left"
+      }
+     ]
+    ],
+    "impulses": [
+     [
+      0.37,
+      {
+       "turn": [
+        12,
+        -10,
+        -70
+       ],
+       "move": [
+        0,
+        0.06,
+        0
+       ]
+      }
+     ],
+     [
+      0.5,
+      {
+       "turn": [
+        -40,
+        14,
+        110
+       ],
+       "move": [
+        0.02,
+        -0.12,
+        0.02
+       ]
+      }
+     ],
+     [
+      1.7,
+      {
+       "turn": [
+        20,
+        -15,
+        -80
+       ],
+       "move": [
+        0,
+        0.07,
+        0
+       ]
+      }
+     ],
+     [
+      2.0,
+      {
+       "turn": [
+        60,
+        -20,
+        -190
+       ],
+       "move": [
+        -0.02,
+        0.22,
+        0.06
+       ]
+      }
+     ]
+    ]
+   },
+   "inspect": {
+    "magazine": [
+     [
+      0,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      1.7,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      1.79,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.05,
+        0
+       ]
+      }
+     ],
+     [
+      1.88,
+      {
+       "turn": [
+        3,
+        1,
+        -3
+       ],
+       "move": [
+        -0.012,
+        -0.135,
+        0.004
+       ]
+      }
+     ],
+     [
+      2.33,
+      {
+       "turn": [
+        32.0,
+        6,
+        -14
+       ],
+       "put": [
+        "mag_top",
+        "look"
+       ]
+      }
+     ],
+     [
+      2.6,
+      {
+       "turn": [
+        35.2,
+        3,
+        -10
+       ],
+       "put": [
+        "mag_top",
+        "look2"
+       ]
+      }
+     ],
+     [
+      2.835,
+      {
+       "turn": [
+        5,
+        0,
+        -1
+       ],
+       "move": [
+        -0.006,
+        -0.128,
+        0.004
+       ]
+      }
+     ],
+     [
+      2.945,
+      {
+       "turn": [
+        1,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.075,
+        0
+       ]
+      }
+     ],
+     [
+      3.05,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.034,
+        0
+       ]
+      }
+     ],
+     [
+      3.18,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    ],
+    "hand_left": [
+     [
+      0,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      1.16,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      1.38,
+      {
+       "at": "near_mag",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      1.56,
+      {
+       "at": "mag_hand",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      3.24,
+      {
+       "at": "mag_hand",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      3.38,
+      {
+       "at": "near_low",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      3.7063,
+      {
+       "at": "rack_near",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.8167,
+      {
+       "at": "pull_0000",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.8334,
+      {
+       "at": "pull_0008",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.85,
+      {
+       "at": "pull_0023",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.8667,
+      {
+       "at": "pull_0049",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.8834,
+      {
+       "at": "pull_0087",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.9,
+      {
+       "at": "pull_0137",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.9167,
+      {
+       "at": "pull_0194",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.9334,
+      {
+       "at": "pull_0251",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.95,
+      {
+       "at": "pull_0300",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.9667,
+      {
+       "at": "pull_0338",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.9834,
+      {
+       "at": "pull_0365",
+       "orient": "rack"
+      }
+     ],
+     [
+      4.0,
+      {
+       "at": "pull_0380",
+       "orient": "rack"
+      }
+     ],
+     [
+      4.2,
+      {
+       "at": "pull_0380",
+       "orient": "rack"
+      }
+     ],
+     [
+      4.29,
+      {
+       "at": "rack_clear",
+       "orient": "rack"
+      }
+     ],
+     [
+      4.5,
+      {
+       "at": "grip_left"
+      }
+     ]
+    ],
+    "weapon": [
+     [
+      0,
+      {}
+     ],
+     [
+      0.16,
+      {
+       "turn": [
+        1,
+        2,
+        3
+       ],
+       "move": [
+        -0.0021,
+        0.0021,
+        -0.0035
+       ]
+      }
+     ],
+     [
+      0.304,
+      {
+       "turn": [
+        4.5,
+        34.2,
+        7.9
+       ],
+       "move": [
+        -0.0055,
+        0.0178,
+        -0.0501
+       ]
+      }
+     ],
+     [
+      0.52,
+      {
+       "turn": [
+        6,
+        48,
+        10
+       ],
+       "move": [
+        -0.007,
+        0.0245,
+        -0.07
+       ]
+      }
+     ],
+     [
+      0.95,
+      {
+       "turn": [
+        6.3,
+        37.1,
+        12.6
+       ],
+       "move": [
+        -0.0105,
+        0.0298,
+        -0.0735
+       ]
+      }
+     ],
+     [
+      1.178,
+      {
+       "turn": [
+        3.36,
+        11.62,
+        -8.47
+       ],
+       "move": [
+        -0.012,
+        0.0224,
+        -0.0245
+       ]
+      }
+     ],
+     [
+      1.52,
+      {
+       "turn": [
+        2.1,
+        0.7,
+        -17.5
+       ],
+       "move": [
+        -0.0126,
+        0.0193,
+        -0.0035
+       ]
+      }
+     ],
+     [
+      1.8,
+      {
+       "turn": [
+        2.38,
+        0.7,
+        -18.9
+       ],
+       "move": [
+        -0.0133,
+        0.0207,
+        -0.0035
+       ]
+      }
+     ],
+     [
+      2.297,
+      {
+       "turn": [
+        1.0,
+        1.5,
+        -20.0
+       ],
+       "move": [
+        -0.0102,
+        0.0133,
+        -0.0007
+       ]
+      }
+     ],
+     [
+      2.738,
+      {
+       "turn": [
+        2.4,
+        0.4,
+        -26.5
+       ],
+       "move": [
+        -0.0154,
+        0.0151,
+        -0.0056
+       ]
+      }
+     ],
+     [
+      3.11,
+      {
+       "turn": [
+        4.0,
+        0.7,
+        -28.5
+       ],
+       "move": [
+        -0.014,
+        0.0224,
+        -0.0049
+       ]
+      }
+     ],
+     [
+      3.22,
+      {
+       "turn": [
+        3.6,
+        0.4,
+        -26.2
+       ],
+       "move": [
+        -0.0134,
+        0.0199,
+        -0.0039
+       ]
+      }
+     ],
+     [
+      3.5567,
+      {
+       "turn": [
+        2.1,
+        0.7,
+        -7.5
+       ],
+       "move": [
+        0.0036,
+        0.0036,
+        0.0
+       ]
+      }
+     ],
+     [
+      3.7567,
+      {
+       "turn": [
+        1.9,
+        0.6,
+        -15.0
+       ],
+       "move": [
+        0.0042,
+        0.0042,
+        0.0
+       ]
+      }
+     ],
+     [
+      3.9167,
+      {
+       "turn": [
+        2.0,
+        0.4,
+        -14.25
+       ],
+       "move": [
+        0.004,
+        0.004,
+        0.0
+       ]
+      }
+     ],
+     [
+      4.2,
+      {
+       "turn": [
+        1.93,
+        0.54,
+        -14.775
+       ],
+       "move": [
+        0.0042,
+        0.0042,
+        0.0
+       ]
+      }
+     ],
+     [
+      4.34,
+      {
+       "turn": [
+        1.0,
+        0.7,
+        -9.75
+       ],
+       "move": [
+        0.0039,
+        0.0039,
+        0.0
+       ]
+      }
+     ],
+     [
+      4.54,
+      {
+       "turn": [
+        0.4,
+        0.4,
+        -3.0
+       ],
+       "move": [
+        0.0019,
+        0.0019,
+        0.0
+       ]
+      }
+     ],
+     [
+      4.74,
+      {
+       "turn": [
+        -0.7,
+        0.1,
+        -1.6
+       ],
+       "move": [
+        0.0,
+        -0.0025,
+        0.0014
+       ]
+      }
+     ],
+     [
+      4.9,
+      {}
+     ]
+    ],
+    "end": 4.98,
+    "impulses": [
+     [
+      0.4,
+      {
+       "turn": [
+        6,
+        14,
+        -20
+       ]
+      }
+     ],
+     [
+      1.57,
+      {
+       "turn": [
+        12,
+        -10,
+        -70
+       ],
+       "move": [
+        0,
+        0.06,
+        0
+       ]
+      }
+     ],
+     [
+      1.7,
+      {
+       "turn": [
+        -40,
+        14,
+        110
+       ],
+       "move": [
+        0.02,
+        -0.12,
+        0.02
+       ]
+      }
+     ],
+     [
+      2.9,
+      {
+       "turn": [
+        20,
+        -15,
+        -80
+       ],
+       "move": [
+        0,
+        0.07,
+        0
+       ]
+      }
+     ],
+     [
+      3.2,
+      {
+       "turn": [
+        60,
+        -20,
+        -190
+       ],
+       "move": [
+        -0.02,
+        0.22,
+        0.06
+       ]
+      }
+     ],
+     [
+      3.9767,
+      {
+       "turn": [
+        14,
+        7.5,
+        -13.5
+       ],
+       "move": [
+        0,
+        0,
+        0.1
+       ]
+      }
+     ],
+     [
+      4.2467,
+      {
+       "turn": [
+        -50,
+        -13.5,
+        30.0
+       ],
+       "move": [
+        0,
+        -0.05,
+        -0.28
+       ]
+      }
+     ],
+     [
+      4.62,
+      {
+       "turn": [
+        -12,
+        4,
+        33.75
+       ],
+       "move": [
+        0,
+        -0.05,
+        0.08
+       ]
+      }
+     ]
+    ],
+    "charging_handle": [
+     [
+      0,
+      0.0
+     ],
+     [
+      3.8167,
+      0.0,
+      "linear"
+     ],
+     [
+      3.8334,
+      0.0076,
+      "linear"
+     ],
+     [
+      3.85,
+      0.0228,
+      "linear"
+     ],
+     [
+      3.8667,
+      0.0494,
+      "linear"
+     ],
+     [
+      3.8834,
+      0.0874,
+      "linear"
+     ],
+     [
+      3.9,
+      0.1368,
+      "linear"
+     ],
+     [
+      3.9167,
+      0.1938,
+      "linear"
+     ],
+     [
+      3.9334,
+      0.2508,
+      "linear"
+     ],
+     [
+      3.95,
+      0.3002,
+      "linear"
+     ],
+     [
+      3.9667,
+      0.3382,
+      "linear"
+     ],
+     [
+      3.9834,
+      0.3648,
+      "linear"
+     ],
+     [
+      4.0,
+      0.38,
+      "linear"
+     ],
+     [
+      4.2,
+      0.38,
+      "linear"
+     ],
+     [
+      4.2167,
+      0.3534,
+      "linear"
+     ],
+     [
+      4.2334,
+      0.2584,
+      "linear"
+     ],
+     [
+      4.25,
+      0.1064,
+      "linear"
+     ],
+     [
+      4.2667,
+      0.0
+     ]
+    ],
+    "bolt": [
+     [
+      0,
+      0.0
+     ],
+     [
+      3.8167,
+      0.0,
+      "linear"
+     ],
+     [
+      3.8334,
+      0.0076,
+      "linear"
+     ],
+     [
+      3.85,
+      0.0228,
+      "linear"
+     ],
+     [
+      3.8667,
+      0.0494,
+      "linear"
+     ],
+     [
+      3.8834,
+      0.0874,
+      "linear"
+     ],
+     [
+      3.9,
+      0.1368,
+      "linear"
+     ],
+     [
+      3.9167,
+      0.1938,
+      "linear"
+     ],
+     [
+      3.9334,
+      0.2508,
+      "linear"
+     ],
+     [
+      3.95,
+      0.3002,
+      "linear"
+     ],
+     [
+      3.9667,
+      0.3382,
+      "linear"
+     ],
+     [
+      3.9834,
+      0.3648,
+      "linear"
+     ],
+     [
+      4.0,
+      0.38,
+      "linear"
+     ],
+     [
+      4.2,
+      0.38,
+      "linear"
+     ],
+     [
+      4.2167,
+      0.3534,
+      "linear"
+     ],
+     [
+      4.2334,
+      0.2584,
+      "linear"
+     ],
+     [
+      4.25,
+      0.1064,
+      "linear"
+     ],
+     [
+      4.2667,
+      0.0
+     ]
+    ]
+   },
+   "inspect_empty": {
+    "magazine": [
+     [
+      0,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      1.7,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      1.79,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.05,
+        0
+       ]
+      }
+     ],
+     [
+      1.88,
+      {
+       "turn": [
+        3,
+        1,
+        -3
+       ],
+       "move": [
+        -0.012,
+        -0.135,
+        0.004
+       ]
+      }
+     ],
+     [
+      2.33,
+      {
+       "turn": [
+        32.0,
+        6,
+        -14
+       ],
+       "put": [
+        "mag_top",
+        "look"
+       ]
+      }
+     ],
+     [
+      2.6,
+      {
+       "turn": [
+        35.2,
+        3,
+        -10
+       ],
+       "put": [
+        "mag_top",
+        "look2"
+       ]
+      }
+     ],
+     [
+      2.835,
+      {
+       "turn": [
+        5,
+        0,
+        -1
+       ],
+       "move": [
+        -0.006,
+        -0.128,
+        0.004
+       ]
+      }
+     ],
+     [
+      2.945,
+      {
+       "turn": [
+        1,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.075,
+        0
+       ]
+      }
+     ],
+     [
+      3.05,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ],
+       "move": [
+        0,
+        -0.034,
+        0
+       ]
+      }
+     ],
+     [
+      3.18,
+      {
+       "turn": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    ],
+    "hand_left": [
+     [
+      0,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      1.16,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      1.38,
+      {
+       "at": "near_mag",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      1.56,
+      {
+       "at": "mag_hand",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      3.24,
+      {
+       "at": "mag_hand",
+       "orient": "mag_left",
+       "on": "magazine"
+      }
+     ],
+     [
+      3.38,
+      {
+       "at": "near_low",
+       "orient": "mag_left"
+      }
+     ],
+     [
+      3.7063,
+      {
+       "at": "rack_near",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.8167,
+      {
+       "at": "pull_0000",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.8334,
+      {
+       "at": "pull_0020",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.85,
+      {
+       "at": "pull_0060",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.8667,
+      {
+       "at": "pull_0130",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.8834,
+      {
+       "at": "pull_0230",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.9,
+      {
+       "at": "pull_0360",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.9167,
+      {
+       "at": "pull_0510",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.9334,
+      {
+       "at": "pull_0660",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.95,
+      {
+       "at": "pull_0790",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.9667,
+      {
+       "at": "pull_0890",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.9834,
+      {
+       "at": "pull_0960",
+       "orient": "rack"
+      }
+     ],
+     [
+      4.0,
+      {
+       "at": "pull_1000",
+       "orient": "rack"
+      }
+     ],
+     [
+      4.2,
+      {
+       "at": "pull_1000",
+       "orient": "rack"
+      }
+     ],
+     [
+      4.29,
+      {
+       "at": "rack_clear",
+       "orient": "rack"
+      }
+     ],
+     [
+      4.5,
+      {
+       "at": "grip_left"
+      }
+     ]
+    ],
+    "weapon": [
+     [
+      0,
+      {}
+     ],
+     [
+      0.16,
+      {
+       "turn": [
+        1,
+        2,
+        3
+       ],
+       "move": [
+        -0.0021,
+        0.0021,
+        -0.0035
+       ]
+      }
+     ],
+     [
+      0.304,
+      {
+       "turn": [
+        4.5,
+        34.2,
+        7.9
+       ],
+       "move": [
+        -0.0055,
+        0.0178,
+        -0.0501
+       ]
+      }
+     ],
+     [
+      0.52,
+      {
+       "turn": [
+        6,
+        48,
+        10
+       ],
+       "move": [
+        -0.007,
+        0.0245,
+        -0.07
+       ]
+      }
+     ],
+     [
+      0.95,
+      {
+       "turn": [
+        6.3,
+        37.1,
+        12.6
+       ],
+       "move": [
+        -0.0105,
+        0.0298,
+        -0.0735
+       ]
+      }
+     ],
+     [
+      1.178,
+      {
+       "turn": [
+        3.36,
+        11.62,
+        -8.47
+       ],
+       "move": [
+        -0.012,
+        0.0224,
+        -0.0245
+       ]
+      }
+     ],
+     [
+      1.52,
+      {
+       "turn": [
+        2.1,
+        0.7,
+        -17.5
+       ],
+       "move": [
+        -0.0126,
+        0.0193,
+        -0.0035
+       ]
+      }
+     ],
+     [
+      1.8,
+      {
+       "turn": [
+        2.38,
+        0.7,
+        -18.9
+       ],
+       "move": [
+        -0.0133,
+        0.0207,
+        -0.0035
+       ]
+      }
+     ],
+     [
+      2.297,
+      {
+       "turn": [
+        1.0,
+        1.5,
+        -20.0
+       ],
+       "move": [
+        -0.0102,
+        0.0133,
+        -0.0007
+       ]
+      }
+     ],
+     [
+      2.738,
+      {
+       "turn": [
+        2.4,
+        0.4,
+        -26.5
+       ],
+       "move": [
+        -0.0154,
+        0.0151,
+        -0.0056
+       ]
+      }
+     ],
+     [
+      3.11,
+      {
+       "turn": [
+        4.0,
+        0.7,
+        -28.5
+       ],
+       "move": [
+        -0.014,
+        0.0224,
+        -0.0049
+       ]
+      }
+     ],
+     [
+      3.22,
+      {
+       "turn": [
+        3.6,
+        0.4,
+        -26.2
+       ],
+       "move": [
+        -0.0134,
+        0.0199,
+        -0.0039
+       ]
+      }
+     ],
+     [
+      3.5567,
+      {
+       "turn": [
+        2.1,
+        0.7,
+        -7.5
+       ],
+       "move": [
+        0.0036,
+        0.0036,
+        0.0
+       ]
+      }
+     ],
+     [
+      3.7567,
+      {
+       "turn": [
+        1.9,
+        0.6,
+        -15.0
+       ],
+       "move": [
+        0.0042,
+        0.0042,
+        0.0
+       ]
+      }
+     ],
+     [
+      3.9167,
+      {
+       "turn": [
+        2.0,
+        0.4,
+        -14.25
+       ],
+       "move": [
+        0.004,
+        0.004,
+        0.0
+       ]
+      }
+     ],
+     [
+      4.2,
+      {
+       "turn": [
+        1.93,
+        0.54,
+        -14.775
+       ],
+       "move": [
+        0.0042,
+        0.0042,
+        0.0
+       ]
+      }
+     ],
+     [
+      4.34,
+      {
+       "turn": [
+        1.0,
+        0.7,
+        -9.75
+       ],
+       "move": [
+        0.0039,
+        0.0039,
+        0.0
+       ]
+      }
+     ],
+     [
+      4.54,
+      {
+       "turn": [
+        0.4,
+        0.4,
+        -3.0
+       ],
+       "move": [
+        0.0019,
+        0.0019,
+        0.0
+       ]
+      }
+     ],
+     [
+      4.74,
+      {
+       "turn": [
+        -0.7,
+        0.1,
+        -1.6
+       ],
+       "move": [
+        0.0,
+        -0.0025,
+        0.0014
+       ]
+      }
+     ],
+     [
+      4.9,
+      {}
+     ]
+    ],
+    "end": 4.98,
+    "impulses": [
+     [
+      0.4,
+      {
+       "turn": [
+        6,
+        14,
+        -20
+       ]
+      }
+     ],
+     [
+      1.57,
+      {
+       "turn": [
+        12,
+        -10,
+        -70
+       ],
+       "move": [
+        0,
+        0.06,
+        0
+       ]
+      }
+     ],
+     [
+      1.7,
+      {
+       "turn": [
+        -40,
+        14,
+        110
+       ],
+       "move": [
+        0.02,
+        -0.12,
+        0.02
+       ]
+      }
+     ],
+     [
+      2.9,
+      {
+       "turn": [
+        20,
+        -15,
+        -80
+       ],
+       "move": [
+        0,
+        0.07,
+        0
+       ]
+      }
+     ],
+     [
+      3.2,
+      {
+       "turn": [
+        60,
+        -20,
+        -190
+       ],
+       "move": [
+        -0.02,
+        0.22,
+        0.06
+       ]
+      }
+     ],
+     [
+      3.9767,
+      {
+       "turn": [
+        14,
+        7.5,
+        -13.5
+       ],
+       "move": [
+        0,
+        0,
+        0.1
+       ]
+      }
+     ],
+     [
+      4.2467,
+      {
+       "turn": [
+        -50,
+        -13.5,
+        30.0
+       ],
+       "move": [
+        0,
+        -0.05,
+        -0.28
+       ]
+      }
+     ],
+     [
+      4.62,
+      {
+       "turn": [
+        -12,
+        4,
+        33.75
+       ],
+       "move": [
+        0,
+        -0.05,
+        0.08
+       ]
+      }
+     ]
+    ],
+    "charging_handle": [
+     [
+      0,
+      0.0
+     ],
+     [
+      3.8167,
+      0.0,
+      "linear"
+     ],
+     [
+      3.8334,
+      0.02,
+      "linear"
+     ],
+     [
+      3.85,
+      0.06,
+      "linear"
+     ],
+     [
+      3.8667,
+      0.13,
+      "linear"
+     ],
+     [
+      3.8834,
+      0.23,
+      "linear"
+     ],
+     [
+      3.9,
+      0.36,
+      "linear"
+     ],
+     [
+      3.9167,
+      0.51,
+      "linear"
+     ],
+     [
+      3.9334,
+      0.66,
+      "linear"
+     ],
+     [
+      3.95,
+      0.79,
+      "linear"
+     ],
+     [
+      3.9667,
+      0.89,
+      "linear"
+     ],
+     [
+      3.9834,
+      0.96,
+      "linear"
+     ],
+     [
+      4.0,
+      1.0,
+      "linear"
+     ],
+     [
+      4.2,
+      1.0,
+      "linear"
+     ],
+     [
+      4.2167,
+      0.93,
+      "linear"
+     ],
+     [
+      4.2334,
+      0.68,
+      "linear"
+     ],
+     [
+      4.25,
+      0.28,
+      "linear"
+     ],
+     [
+      4.2667,
+      0.0
+     ]
+    ],
+    "bolt": [
+     [
+      0,
+      0.0
+     ],
+     [
+      3.8167,
+      0.0,
+      "linear"
+     ],
+     [
+      3.8334,
+      0.02,
+      "linear"
+     ],
+     [
+      3.85,
+      0.06,
+      "linear"
+     ],
+     [
+      3.8667,
+      0.13,
+      "linear"
+     ],
+     [
+      3.8834,
+      0.23,
+      "linear"
+     ],
+     [
+      3.9,
+      0.36,
+      "linear"
+     ],
+     [
+      3.9167,
+      0.51,
+      "linear"
+     ],
+     [
+      3.9334,
+      0.66,
+      "linear"
+     ],
+     [
+      3.95,
+      0.79,
+      "linear"
+     ],
+     [
+      3.9667,
+      0.89,
+      "linear"
+     ],
+     [
+      3.9834,
+      0.96,
+      "linear"
+     ],
+     [
+      4.0,
+      1.0,
+      "linear"
+     ],
+     [
+      4.2,
+      1.0,
+      "linear"
+     ],
+     [
+      4.2167,
+      0.93,
+      "linear"
+     ],
+     [
+      4.2334,
+      0.68,
+      "linear"
+     ],
+     [
+      4.25,
+      0.28,
+      "linear"
+     ],
+     [
+      4.2667,
+      0.0
+     ]
+    ]
+   },
+   "inspect_unloaded": {
+    "hand_left": [
+     [
+      0,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      2.0,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      2.2896,
+      {
+       "at": "rack_near",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.4,
+      {
+       "at": "pull_0000",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.4167,
+      {
+       "at": "pull_0008",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.4333,
+      {
+       "at": "pull_0023",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.45,
+      {
+       "at": "pull_0049",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.4667,
+      {
+       "at": "pull_0087",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.4833,
+      {
+       "at": "pull_0137",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.5,
+      {
+       "at": "pull_0194",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.5167,
+      {
+       "at": "pull_0251",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.5333,
+      {
+       "at": "pull_0300",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.55,
+      {
+       "at": "pull_0338",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.5667,
+      {
+       "at": "pull_0365",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.5833,
+      {
+       "at": "pull_0380",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.7833,
+      {
+       "at": "pull_0380",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.8733,
+      {
+       "at": "rack_clear",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.0833,
+      {
+       "at": "grip_left"
+      }
+     ]
+    ],
+    "weapon": [
+     [
+      0,
+      {}
+     ],
+     [
+      0.16,
+      {
+       "turn": [
+        1,
+        2,
+        3
+       ],
+       "move": [
+        -0.0021,
+        0.0021,
+        -0.0035
+       ]
+      }
+     ],
+     [
+      0.304,
+      {
+       "turn": [
+        4.5,
+        34.2,
+        7.9
+       ],
+       "move": [
+        -0.0055,
+        0.0178,
+        -0.0501
+       ]
+      }
+     ],
+     [
+      0.52,
+      {
+       "turn": [
+        6,
+        48,
+        10
+       ],
+       "move": [
+        -0.007,
+        0.0245,
+        -0.07
+       ]
+      }
+     ],
+     [
+      0.95,
+      {
+       "turn": [
+        6.3,
+        37.1,
+        12.6
+       ],
+       "move": [
+        -0.0105,
+        0.0298,
+        -0.0735
+       ]
+      }
+     ],
+     [
+      1.178,
+      {
+       "turn": [
+        3.36,
+        11.62,
+        -8.47
+       ],
+       "move": [
+        -0.012,
+        0.0224,
+        -0.0245
+       ]
+      }
+     ],
+     [
+      1.52,
+      {
+       "turn": [
+        2.1,
+        0.7,
+        -14.35
+       ],
+       "move": [
+        -0.0126,
+        0.0193,
+        -0.0035
+       ]
+      }
+     ],
+     [
+      1.8,
+      {
+       "turn": [
+        2.8,
+        0.0,
+        -15.498
+       ],
+       "move": [
+        -0.014,
+        0.0203,
+        -0.0042
+       ]
+      }
+     ],
+     [
+      2.14,
+      {
+       "turn": [
+        2.1,
+        0.7,
+        -7.5
+       ],
+       "move": [
+        0.0036,
+        0.0036,
+        0.0
+       ]
+      }
+     ],
+     [
+      2.34,
+      {
+       "turn": [
+        1.9,
+        0.6,
+        -15.0
+       ],
+       "move": [
+        0.0042,
+        0.0042,
+        0.0
+       ]
+      }
+     ],
+     [
+      2.5,
+      {
+       "turn": [
+        2.0,
+        0.4,
+        -14.25
+       ],
+       "move": [
+        0.004,
+        0.004,
+        0.0
+       ]
+      }
+     ],
+     [
+      2.7833,
+      {
+       "turn": [
+        1.93,
+        0.54,
+        -14.775
+       ],
+       "move": [
+        0.0042,
+        0.0042,
+        0.0
+       ]
+      }
+     ],
+     [
+      2.9233,
+      {
+       "turn": [
+        1.0,
+        0.7,
+        -9.75
+       ],
+       "move": [
+        0.0039,
+        0.0039,
+        0.0
+       ]
+      }
+     ],
+     [
+      3.1233,
+      {
+       "turn": [
+        0.4,
+        0.4,
+        -3.0
+       ],
+       "move": [
+        0.0019,
+        0.0019,
+        0.0
+       ]
+      }
+     ],
+     [
+      3.3233,
+      {
+       "turn": [
+        -0.7,
+        0.1,
+        -1.6
+       ],
+       "move": [
+        0.0,
+        -0.0025,
+        0.0014
+       ]
+      }
+     ],
+     [
+      3.4833,
+      {}
+     ]
+    ],
+    "end": 3.5633,
+    "impulses": [
+     [
+      0.4,
+      {
+       "turn": [
+        6,
+        14,
+        -20
+       ]
+      }
+     ],
+     [
+      2.56,
+      {
+       "turn": [
+        14,
+        7.5,
+        -13.5
+       ],
+       "move": [
+        0,
+        0,
+        0.1
+       ]
+      }
+     ],
+     [
+      2.83,
+      {
+       "turn": [
+        -50,
+        -13.5,
+        30.0
+       ],
+       "move": [
+        0,
+        -0.05,
+        -0.28
+       ]
+      }
+     ],
+     [
+      3.2033,
+      {
+       "turn": [
+        -12,
+        4,
+        33.75
+       ],
+       "move": [
+        0,
+        -0.05,
+        0.08
+       ]
+      }
+     ]
+    ],
+    "charging_handle": [
+     [
+      0,
+      0.0
+     ],
+     [
+      2.4,
+      0.0,
+      "linear"
+     ],
+     [
+      2.4167,
+      0.0076,
+      "linear"
+     ],
+     [
+      2.4333,
+      0.0228,
+      "linear"
+     ],
+     [
+      2.45,
+      0.0494,
+      "linear"
+     ],
+     [
+      2.4667,
+      0.0874,
+      "linear"
+     ],
+     [
+      2.4833,
+      0.1368,
+      "linear"
+     ],
+     [
+      2.5,
+      0.1938,
+      "linear"
+     ],
+     [
+      2.5167,
+      0.2508,
+      "linear"
+     ],
+     [
+      2.5333,
+      0.3002,
+      "linear"
+     ],
+     [
+      2.55,
+      0.3382,
+      "linear"
+     ],
+     [
+      2.5667,
+      0.3648,
+      "linear"
+     ],
+     [
+      2.5833,
+      0.38,
+      "linear"
+     ],
+     [
+      2.7833,
+      0.38,
+      "linear"
+     ],
+     [
+      2.8,
+      0.3534,
+      "linear"
+     ],
+     [
+      2.8167,
+      0.2584,
+      "linear"
+     ],
+     [
+      2.8333,
+      0.1064,
+      "linear"
+     ],
+     [
+      2.85,
+      0.0
+     ]
+    ],
+    "bolt": [
+     [
+      0,
+      0.0
+     ],
+     [
+      2.4,
+      0.0,
+      "linear"
+     ],
+     [
+      2.4167,
+      0.0076,
+      "linear"
+     ],
+     [
+      2.4333,
+      0.0228,
+      "linear"
+     ],
+     [
+      2.45,
+      0.0494,
+      "linear"
+     ],
+     [
+      2.4667,
+      0.0874,
+      "linear"
+     ],
+     [
+      2.4833,
+      0.1368,
+      "linear"
+     ],
+     [
+      2.5,
+      0.1938,
+      "linear"
+     ],
+     [
+      2.5167,
+      0.2508,
+      "linear"
+     ],
+     [
+      2.5333,
+      0.3002,
+      "linear"
+     ],
+     [
+      2.55,
+      0.3382,
+      "linear"
+     ],
+     [
+      2.5667,
+      0.3648,
+      "linear"
+     ],
+     [
+      2.5833,
+      0.38,
+      "linear"
+     ],
+     [
+      2.7833,
+      0.38,
+      "linear"
+     ],
+     [
+      2.8,
+      0.3534,
+      "linear"
+     ],
+     [
+      2.8167,
+      0.2584,
+      "linear"
+     ],
+     [
+      2.8333,
+      0.1064,
+      "linear"
+     ],
+     [
+      2.85,
+      0.0
+     ]
+    ]
+   },
+   "inspect_unloaded_empty": {
+    "hand_left": [
+     [
+      0,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      2.0,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      2.2896,
+      {
+       "at": "rack_near",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.4,
+      {
+       "at": "pull_0000",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.4167,
+      {
+       "at": "pull_0020",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.4333,
+      {
+       "at": "pull_0060",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.45,
+      {
+       "at": "pull_0130",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.4667,
+      {
+       "at": "pull_0230",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.4833,
+      {
+       "at": "pull_0360",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.5,
+      {
+       "at": "pull_0510",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.5167,
+      {
+       "at": "pull_0660",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.5333,
+      {
+       "at": "pull_0790",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.55,
+      {
+       "at": "pull_0890",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.5667,
+      {
+       "at": "pull_0960",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.5833,
+      {
+       "at": "pull_1000",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.7833,
+      {
+       "at": "pull_1000",
+       "orient": "rack"
+      }
+     ],
+     [
+      2.8733,
+      {
+       "at": "rack_clear",
+       "orient": "rack"
+      }
+     ],
+     [
+      3.0833,
+      {
+       "at": "grip_left"
+      }
+     ]
+    ],
+    "weapon": [
+     [
+      0,
+      {}
+     ],
+     [
+      0.16,
+      {
+       "turn": [
+        1,
+        2,
+        3
+       ],
+       "move": [
+        -0.0021,
+        0.0021,
+        -0.0035
+       ]
+      }
+     ],
+     [
+      0.304,
+      {
+       "turn": [
+        4.5,
+        34.2,
+        7.9
+       ],
+       "move": [
+        -0.0055,
+        0.0178,
+        -0.0501
+       ]
+      }
+     ],
+     [
+      0.52,
+      {
+       "turn": [
+        6,
+        48,
+        10
+       ],
+       "move": [
+        -0.007,
+        0.0245,
+        -0.07
+       ]
+      }
+     ],
+     [
+      0.95,
+      {
+       "turn": [
+        6.3,
+        37.1,
+        12.6
+       ],
+       "move": [
+        -0.0105,
+        0.0298,
+        -0.0735
+       ]
+      }
+     ],
+     [
+      1.178,
+      {
+       "turn": [
+        3.36,
+        11.62,
+        -8.47
+       ],
+       "move": [
+        -0.012,
+        0.0224,
+        -0.0245
+       ]
+      }
+     ],
+     [
+      1.52,
+      {
+       "turn": [
+        2.1,
+        0.7,
+        -14.35
+       ],
+       "move": [
+        -0.0126,
+        0.0193,
+        -0.0035
+       ]
+      }
+     ],
+     [
+      1.8,
+      {
+       "turn": [
+        2.8,
+        0.0,
+        -15.498
+       ],
+       "move": [
+        -0.014,
+        0.0203,
+        -0.0042
+       ]
+      }
+     ],
+     [
+      2.14,
+      {
+       "turn": [
+        2.1,
+        0.7,
+        -7.5
+       ],
+       "move": [
+        0.0036,
+        0.0036,
+        0.0
+       ]
+      }
+     ],
+     [
+      2.34,
+      {
+       "turn": [
+        1.9,
+        0.6,
+        -15.0
+       ],
+       "move": [
+        0.0042,
+        0.0042,
+        0.0
+       ]
+      }
+     ],
+     [
+      2.5,
+      {
+       "turn": [
+        2.0,
+        0.4,
+        -14.25
+       ],
+       "move": [
+        0.004,
+        0.004,
+        0.0
+       ]
+      }
+     ],
+     [
+      2.7833,
+      {
+       "turn": [
+        1.93,
+        0.54,
+        -14.775
+       ],
+       "move": [
+        0.0042,
+        0.0042,
+        0.0
+       ]
+      }
+     ],
+     [
+      2.9233,
+      {
+       "turn": [
+        1.0,
+        0.7,
+        -9.75
+       ],
+       "move": [
+        0.0039,
+        0.0039,
+        0.0
+       ]
+      }
+     ],
+     [
+      3.1233,
+      {
+       "turn": [
+        0.4,
+        0.4,
+        -3.0
+       ],
+       "move": [
+        0.0019,
+        0.0019,
+        0.0
+       ]
+      }
+     ],
+     [
+      3.3233,
+      {
+       "turn": [
+        -0.7,
+        0.1,
+        -1.6
+       ],
+       "move": [
+        0.0,
+        -0.0025,
+        0.0014
+       ]
+      }
+     ],
+     [
+      3.4833,
+      {}
+     ]
+    ],
+    "end": 3.5633,
+    "impulses": [
+     [
+      0.4,
+      {
+       "turn": [
+        6,
+        14,
+        -20
+       ]
+      }
+     ],
+     [
+      2.56,
+      {
+       "turn": [
+        14,
+        7.5,
+        -13.5
+       ],
+       "move": [
+        0,
+        0,
+        0.1
+       ]
+      }
+     ],
+     [
+      2.83,
+      {
+       "turn": [
+        -50,
+        -13.5,
+        30.0
+       ],
+       "move": [
+        0,
+        -0.05,
+        -0.28
+       ]
+      }
+     ],
+     [
+      3.2033,
+      {
+       "turn": [
+        -12,
+        4,
+        33.75
+       ],
+       "move": [
+        0,
+        -0.05,
+        0.08
+       ]
+      }
+     ]
+    ],
+    "charging_handle": [
+     [
+      0,
+      0.0
+     ],
+     [
+      2.4,
+      0.0,
+      "linear"
+     ],
+     [
+      2.4167,
+      0.02,
+      "linear"
+     ],
+     [
+      2.4333,
+      0.06,
+      "linear"
+     ],
+     [
+      2.45,
+      0.13,
+      "linear"
+     ],
+     [
+      2.4667,
+      0.23,
+      "linear"
+     ],
+     [
+      2.4833,
+      0.36,
+      "linear"
+     ],
+     [
+      2.5,
+      0.51,
+      "linear"
+     ],
+     [
+      2.5167,
+      0.66,
+      "linear"
+     ],
+     [
+      2.5333,
+      0.79,
+      "linear"
+     ],
+     [
+      2.55,
+      0.89,
+      "linear"
+     ],
+     [
+      2.5667,
+      0.96,
+      "linear"
+     ],
+     [
+      2.5833,
+      1.0,
+      "linear"
+     ],
+     [
+      2.7833,
+      1.0,
+      "linear"
+     ],
+     [
+      2.8,
+      0.93,
+      "linear"
+     ],
+     [
+      2.8167,
+      0.68,
+      "linear"
+     ],
+     [
+      2.8333,
+      0.28,
+      "linear"
+     ],
+     [
+      2.85,
+      0.0
+     ]
+    ],
+    "bolt": [
+     [
+      0,
+      0.0
+     ],
+     [
+      2.4,
+      0.0,
+      "linear"
+     ],
+     [
+      2.4167,
+      0.02,
+      "linear"
+     ],
+     [
+      2.4333,
+      0.06,
+      "linear"
+     ],
+     [
+      2.45,
+      0.13,
+      "linear"
+     ],
+     [
+      2.4667,
+      0.23,
+      "linear"
+     ],
+     [
+      2.4833,
+      0.36,
+      "linear"
+     ],
+     [
+      2.5,
+      0.51,
+      "linear"
+     ],
+     [
+      2.5167,
+      0.66,
+      "linear"
+     ],
+     [
+      2.5333,
+      0.79,
+      "linear"
+     ],
+     [
+      2.55,
+      0.89,
+      "linear"
+     ],
+     [
+      2.5667,
+      0.96,
+      "linear"
+     ],
+     [
+      2.5833,
+      1.0,
+      "linear"
+     ],
+     [
+      2.7833,
+      1.0,
+      "linear"
+     ],
+     [
+      2.8,
+      0.93,
+      "linear"
+     ],
+     [
+      2.8167,
+      0.68,
+      "linear"
+     ],
+     [
+      2.8333,
+      0.28,
+      "linear"
+     ],
+     [
+      2.85,
+      0.0
+     ]
+    ]
+   },
+   "unjam": {
+    "end": 1.9667,
+    "weapon": [
+     [
+      0,
+      {}
+     ],
+     [
+      0.16,
+      {
+       "turn": [
+        1.2,
+        0.6,
+        -12
+       ],
+       "move": [
+        -0.0194,
+        0.0291,
+        -0.0058
+       ]
+      }
+     ],
+     [
+      0.3,
+      {
+       "turn": [
+        1.6,
+        0.9,
+        -18
+       ],
+       "move": [
+        -0.0252,
+        0.0349,
+        -0.0097
+       ]
+      }
+     ],
+     [
+      0.44,
+      {
+       "turn": [
+        2.8,
+        0.7,
+        -15
+       ],
+       "move": [
+        -0.0213,
+        0.0446,
+        -0.0077
+       ]
+      }
+     ],
+     [
+      0.6,
+      {
+       "turn": [
+        1.6,
+        0.6,
+        -10.5
+       ],
+       "move": [
+        0.0093,
+        0.0093,
+        0.0
+       ]
+      }
+     ],
+     [
+      0.77,
+      {
+       "turn": [
+        1.8,
+        -1.0,
+        -15
+       ],
+       "move": [
+        0.0116,
+        0.0116,
+        0.0
+       ]
+      }
+     ],
+     [
+      0.89,
+      {
+       "turn": [
+        1.2,
+        -0.7,
+        -16.95
+       ],
+       "move": [
+        0.0113,
+        0.012,
+        -0.0107
+       ]
+      }
+     ],
+     [
+      1.15,
+      {
+       "turn": [
+        2.7,
+        -1.5,
+        -12.0
+       ],
+       "move": [
+        0.0101,
+        0.0105,
+        0.0329
+       ]
+      }
+     ],
+     [
+      1.2587,
+      {
+       "turn": [
+        0.6,
+        -0.8,
+        -15.9
+       ],
+       "move": [
+        0.011,
+        0.0106,
+        -0.0145
+       ]
+      }
+     ],
+     [
+      1.4167,
+      {
+       "turn": [
+        0.4,
+        0.4,
+        -6.0
+       ],
+       "move": [
+        0.0046,
+        0.0046,
+        0.0
+       ]
+      }
+     ],
+     [
+      1.6467,
+      {
+       "turn": [
+        -0.7,
+        0.1,
+        -1.6
+       ],
+       "move": [
+        0.0,
+        -0.0068,
+        0.0039
+       ]
+      }
+     ],
+     [
+      1.8067,
+      {}
+     ]
+    ],
+    "hand_left": [
+     [
+      0,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.05,
+      {
+       "at": "grip_left"
+      }
+     ],
+     [
+      0.2,
+      {
+       "at": "tap_near",
+       "orient": "tap"
+      }
+     ],
+     [
+      0.32,
+      {
+       "at": "tap",
+       "orient": "tap"
+      }
+     ],
+     [
+      0.38,
+      {
+       "at": "tap",
+       "orient": "tap"
+      }
+     ],
+     [
+      0.5,
+      {
+       "at": "tap_near",
+       "orient": "tap"
+      }
+     ],
+     [
+      0.7496,
+      {
+       "at": "rack_near",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.86,
+      {
+       "at": "pull_0000",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.8767,
+      {
+       "at": "pull_0008",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.8933,
+      {
+       "at": "pull_0025",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.91,
+      {
+       "at": "pull_0055",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.9267,
+      {
+       "at": "pull_0100",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.9433,
+      {
+       "at": "pull_0160",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.96,
+      {
+       "at": "pull_0240",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.9767,
+      {
+       "at": "pull_0340",
+       "orient": "rack"
+      }
+     ],
+     [
+      0.9933,
+      {
+       "at": "pull_0460",
+       "orient": "rack"
+      }
+     ],
+     [
+      1.01,
+      {
+       "at": "pull_0600",
+       "orient": "rack"
+      }
+     ],
+     [
+      1.0267,
+      {
+       "at": "pull_0750",
+       "orient": "rack"
+      }
+     ],
+     [
+      1.0433,
+      {
+       "at": "pull_0885",
+       "orient": "rack"
+      }
+     ],
+     [
+      1.06,
+      {
+       "at": "pull_1000",
+       "orient": "rack"
+      }
+     ],
+     [
+      1.18,
+      {
+       "at": "pull_1000",
+       "orient": "rack"
+      }
+     ],
+     [
+      1.27,
+      {
+       "at": "rack_clear",
+       "orient": "rack"
+      }
+     ],
+     [
+      1.48,
+      {
+       "at": "grip_left"
+      }
+     ]
+    ],
+    "impulses": [
+     [
+      0.32,
+      {
+       "turn": [
+        120,
+        -20,
+        -60
+       ],
+       "move": [
+        0,
+        0.5,
+        0
+       ]
+      }
+     ],
+     [
+      1.1633,
+      {
+       "turn": [
+        104.50000000000001,
+        55.00000000000001,
+        132.0
+       ],
+       "move": [
+        0,
+        0,
+        0.6050000000000001
+       ]
+      }
+     ],
+     [
+      1.2467,
+      {
+       "turn": [
+        -209.00000000000003,
+        -66.0,
+        -143.0
+       ],
+       "move": [
+        0,
+        -0.11000000000000001,
+        -0.8250000000000001
+       ]
+      }
+     ],
+     [
+      1.6667,
+      {
+       "turn": [
+        -35,
+        0,
+        80
+       ]
+      }
+     ]
+    ],
+    "charging_handle": [
+     [
+      0,
+      0
+     ],
+     [
+      0.86,
+      0,
+      "linear"
+     ],
+     [
+      0.8767,
+      0.008,
+      "linear"
+     ],
+     [
+      0.8933,
+      0.025,
+      "linear"
+     ],
+     [
+      0.91,
+      0.055,
+      "linear"
+     ],
+     [
+      0.9267,
+      0.1,
+      "linear"
+     ],
+     [
+      0.9433,
+      0.16,
+      "linear"
+     ],
+     [
+      0.96,
+      0.24,
+      "linear"
+     ],
+     [
+      0.9767,
+      0.34,
+      "linear"
+     ],
+     [
+      0.9933,
+      0.46,
+      "linear"
+     ],
+     [
+      1.01,
+      0.6,
+      "linear"
+     ],
+     [
+      1.0267,
+      0.75,
+      "linear"
+     ],
+     [
+      1.0433,
+      0.885,
+      "linear"
+     ],
+     [
+      1.06,
+      1.0,
+      "linear"
+     ],
+     [
+      1.18,
+      1.0,
+      "linear"
+     ],
+     [
+      1.1967,
+      0.93,
+      "linear"
+     ],
+     [
+      1.2133,
+      0.68,
+      "linear"
+     ],
+     [
+      1.23,
+      0.28,
+      "linear"
+     ],
+     [
+      1.2467,
+      0.0
+     ]
+    ],
+    "bolt": [
+     [
+      0,
+      0.25
+     ],
+     [
+      0.86,
+      0.25,
+      "linear"
+     ],
+     [
+      0.8767,
+      0.25,
+      "linear"
+     ],
+     [
+      0.8933,
+      0.25,
+      "linear"
+     ],
+     [
+      0.91,
+      0.25,
+      "linear"
+     ],
+     [
+      0.9267,
+      0.25,
+      "linear"
+     ],
+     [
+      0.9433,
+      0.25,
+      "linear"
+     ],
+     [
+      0.96,
+      0.25,
+      "linear"
+     ],
+     [
+      0.9767,
+      0.34,
+      "linear"
+     ],
+     [
+      0.9933,
+      0.46,
+      "linear"
+     ],
+     [
+      1.01,
+      0.6,
+      "linear"
+     ],
+     [
+      1.0267,
+      0.75,
+      "linear"
+     ],
+     [
+      1.0433,
+      0.885,
+      "linear"
+     ],
+     [
+      1.06,
+      1.0,
+      "linear"
+     ],
+     [
+      1.18,
+      1.0,
+      "linear"
+     ],
+     [
+      1.1967,
+      0.93,
+      "linear"
+     ],
+     [
+      1.2133,
+      0.68,
+      "linear"
+     ],
+     [
+      1.23,
+      0.28,
+      "linear"
+     ],
+     [
+      1.2467,
+      0.0
+     ]
+    ]
+   }
+  },
+  "swap": {
+   "reload_tactical": [
+    1.08,
+    1.26
+   ],
+   "reload_empty": [
+    1.08,
+    1.26
+   ],
+   "unload": [
+    1.0,
+    1.1
+   ],
+   "load_start": [
+    0,
+    0.572
+   ]
+  },
+  "flow": {
+   "spring": {
+    "turn": [
+     6.5,
+     0.8,
+     0.6
+    ],
+    "move": [
+     6.2,
+     0.9,
+     0.5
+    ]
+   },
+   "noise": {
+    "turn": 0.1,
+    "move": 0.0003
+   }
+  }
+ }
+}

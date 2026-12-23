@@ -1,0 +1,22 @@
+{
+  "family": "ma_motions_ak:ak_tactical",
+  "action": "inspect",
+  "model": "ma_motions_ak:models/motions/ak_tactical/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 5.0,
+  "speed": 1.0,
+  "framed": true,
+  "commit": 2.24,
+  "cuts": [
+    0.95,
+    1.7,
+    2.08,
+    2.88,
+    3.06,
+    3.42,
+    3.82,
+    4.2,
+    4.46
+  ]
+}

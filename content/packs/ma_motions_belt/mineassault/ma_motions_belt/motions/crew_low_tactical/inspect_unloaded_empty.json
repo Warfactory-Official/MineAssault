@@ -1,0 +1,19 @@
+{
+  "family": "ma_motions_belt:crew_low_tactical",
+  "action": "inspectUnloadedEmpty",
+  "model": "ma_motions_belt:models/motions/crew_low_tactical/inspect_unloaded_empty.glb",
+  "clip": "inspectUnloadedEmpty",
+  "start": 0.0,
+  "end": 5.7536,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.348,
+    1.392,
+    2.1576,
+    2.8072,
+    3.886,
+    4.06,
+    4.988
+  ]
+}

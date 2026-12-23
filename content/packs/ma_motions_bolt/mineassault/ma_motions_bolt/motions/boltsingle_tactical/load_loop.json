@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_bolt:boltsingle_tactical",
+  "action": "loadLoop",
+  "model": "ma_motions_bolt:models/motions/boltsingle_tactical/load_loop.glb",
+  "clip": "loadLoop",
+  "start": 0.0,
+  "end": 0.8,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.36,
+    0.5
+  ]
+}

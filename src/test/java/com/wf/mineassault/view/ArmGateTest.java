@@ -11,6 +11,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -221,7 +222,13 @@ class ArmGateTest {
         for (var entry : motions.entrySet()) {
             JsonObject motion = entry.getValue();
             try {
-                track(request(gun, glb, metres, hipOffset, pistol, motion, 0), rows);
+                String action = entry.getKey();
+                JsonObject holster = action.equals("draw") ? motions.get("takedown")
+                        : action.startsWith("magIn") ? motions.get("reload" + action.substring(5)) : null;
+                track(request(gun, glb, metres, hipOffset, pistol, motion, 0),
+                        action.equals("takedown") || action.equals("unload")
+                                || action.startsWith("reload") && motions.containsKey("magIn" + action.substring(6)),
+                        holster == null ? null : request(gun, glb, metres, hipOffset, pistol, holster, 0), rows);
                 if (entry.getKey().equals("inspect")) {
                     for (int a = 0; a < 2; a++) hold(request(gun, glb, metres, hipOffset, pistol, motion, a), a, rows);
                 }
@@ -278,16 +285,36 @@ class ArmGateTest {
         row.merge(key, value, Math::max);
     }
 
-    /** One motion from the settled last pose (game: Bend + twist persist). */
-    private static void track(JsonObject request, List<Map<String, Float>> rows) throws IOException {
-        JsonArray times = request.getAsJsonArray("clipTimes");
-        JsonArray dt = new JsonArray();
+    /** {@code request} after {@link #SETTLE} frames on its first / last pose. */
+    private static MotionTraceTest.Run settled(JsonObject request, boolean first) throws IOException {
+        JsonArray times = request.getAsJsonArray("clipTimes"), dt = new JsonArray();
         for (int i = 0; i < SETTLE; i++) dt.add(SETTLE_DT);
         dt.add(1 / FPS);
         request.getAsJsonObject("view").add("dt", dt);
         MotionTraceTest.Run run = new MotionTraceTest.Run(request);
-        float last = times.get(times.size() - 1).getAsFloat();
-        for (int i = 0; i < SETTLE; i++) run.frame(last, false);
+        float t = times.get(first ? 0 : times.size() - 1).getAsFloat();
+        for (int i = 0; i < SETTLE; i++) run.frame(t, false);
+        return run;
+    }
+
+    /**
+     * One motion in play order (game: Bend + twist persist): out of the hold ({@code fromHold}: ends elsewhere), out of
+     * {@code holster} played whole, else settled on its own last pose.
+     */
+    private static void track(JsonObject request, boolean fromHold, @Nullable JsonObject holster,
+                              List<Map<String, Float>> rows) throws IOException {
+        JsonArray times = request.getAsJsonArray("clipTimes");
+        MotionTraceTest.Run run;
+        if (holster == null) {
+            run = settled(request, fromHold);
+        } else {
+            MotionTraceTest.Run away = settled(holster, true);
+            for (var time : holster.getAsJsonArray("clipTimes")) away.frame(time.getAsFloat(), false);
+            JsonArray dt = new JsonArray();
+            dt.add(1 / FPS);
+            request.getAsJsonObject("view").add("dt", dt);
+            run = new MotionTraceTest.Run(request).after(away);
+        }
         Vector3f[] elbow = {null, null}, wrist = {null, null};
         int[] tucked = new int[2];
         for (var time : times) {
@@ -302,6 +329,7 @@ class ArmGateTest {
                 }
                 elbow[side] = e;
                 wrist[side] = w;
+                if (e.z > 0 && w.z > 0) continue;  // behind the eye at any FOV
                 float base = diag.get("base").getAsFloat();
                 max(row, "roll", (float) Math.abs(Math.IEEEremainder(base, 360)));
                 max(row, "cork", Math.abs(diag.get("roll").getAsFloat() - base));

@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_thompson:thompson_tactical",
+  "action": "fireLast",
+  "model": "ma_motions_thompson:models/motions/thompson_tactical/fire_last.glb",
+  "clip": "fireLast",
+  "start": 0.0,
+  "end": 0.2,
+  "speed": 1.0,
+  "framed": true
+}

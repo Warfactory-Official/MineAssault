@@ -62,10 +62,12 @@ ROLE_HINTS = {
     'charging_grab': 'hand on the charging handle',
     'bolt': 'moving bolt (operation bolt)',
     'bolt_grab': 'hand on the bolt (operation bolt_manipulation)',
+    'cover_grab': 'hand on the feed cover',
     'chamber_grab': 'hand hold on the chamber part (MGL front frame): rides its swing',
     'slide': 'moving slide (operation slide)',
     'trigger': 'trigger (operation trigger)',
     'selector': 'fire selector (operation selector)',
+    'safety': 'safety apart from the selector moving node, rest = fire; extras.mineassaultPress = on safe',
     'mount': 'attachment / magazine seating frame; -Z forward',
     'mount_end': 'rail attachment: front of its footprint',
     'mount_socket': 'gun / attachment slot; interface = slot key',
@@ -98,6 +100,7 @@ ROLE_HINTS = {
     'hammer': 'hammer; origin = pin; driven by motion channel hammer',
     'chamber_seat': 'chambered cartridge: origin = rim centre on the bore (muzzle -> breech) line, axes = root (-Z toward the muzzle); static, never under bolt / slide',
     'extractor': 'revolver ejector rod + star moving node, child of cylinder (slides rearward, +Z)',
+    'rotor': 'barrel cluster, origin on its axis (local Z); extras mineassaultBarrels',
     'sight_fold': 'underbarrel folding sight; origin = hinge, rest = raised; driven by motion channel sight',
     'sight_stowed': 'folded pose of sight_fold, same parent (underbarrel unarmed, unkeyed)',
     'elbow_right': 'right elbow points here (hold pose, not clip-animated); hand axis may lean ~30 deg off it',
@@ -511,7 +514,7 @@ TRIGGER_WARN, TRIGGER_ERROR = 50.0, 100.0
 PULL_SIDE = 10.0  # mm: grab beyond this off the bore plane = that side (MotionBinding WORK_SIDE)
 YAW_ERROR = 3.0
 OFFSET_SIGHTS = 5.0  # mm eye beside the bore
-MOVING_PARTS = ('bolt', 'charging_handle', 'selector', 'mag_release', 'slide', 'hammer', 'extractor')
+MOVING_PARTS = ('bolt', 'charging_handle', 'selector', 'safety', 'mag_release', 'slide', 'hammer', 'extractor')
 # chamber_seat, mm: off the bore line; (muzzle -> seat) - def barrelLength; eject behind the seat; share of the case ever
 # seen (`case_view`) below which nothing shows
 SEAT_OFF = 1.5
@@ -519,7 +522,7 @@ SEAT_BARREL = (-40.0, 100.0)
 SEAT_EJECT = (-15.0, 150.0)
 SEAT_HIDDEN, SEAT_PARTIAL = 0.12, 0.35
 # parents a static seat never rides
-SEAT_NEVER_UNDER = ('bolt', 'slide', 'charging_handle', 'pump', 'chamber', 'cylinder', 'hammer', 'trigger', 'selector',
+SEAT_NEVER_UNDER = ('bolt', 'slide', 'charging_handle', 'pump', 'chamber', 'cylinder', 'hammer', 'trigger', 'selector', 'safety',
                     'mag_release', 'mag_drop', 'held_round', 'extractor', 'feed_cover')
 # carried back with the extracting case
 CASE_CARRIERS = ('bolt', 'slide', 'charging_handle')

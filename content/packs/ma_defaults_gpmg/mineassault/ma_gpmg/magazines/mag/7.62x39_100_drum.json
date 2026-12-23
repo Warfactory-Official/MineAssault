@@ -37,7 +37,7 @@
   },
   "belt": {
     "link": "ma_gpmg:models/mag_7.62x39_100_drum_link.glb",
-    "pitch": 0.00913
+    "pitch": 0.01309
   },
   "hudShape": [
     [

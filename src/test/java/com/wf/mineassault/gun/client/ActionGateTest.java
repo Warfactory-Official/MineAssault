@@ -17,6 +17,13 @@ class ActionGateTest {
     }
 
     @Test
+    void magCheckGatesAsInspect() {
+        assertTrue(ActionGate.keysFree(GunAction.MAG_CHECK));
+        assertTrue(ActionGate.triggerFree(GunAction.MAG_CHECK));
+        assertFalse(ActionGate.adsFree(GunAction.MAG_CHECK));
+    }
+
+    @Test
     void triggerAddsBeltLinkOnly() {
         assertTrue(ActionGate.triggerFree(GunAction.BELT_LINK));
         assertTrue(ActionGate.triggerFree(GunAction.INSPECT));

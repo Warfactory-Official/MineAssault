@@ -1,0 +1,24 @@
+{
+  "family": "ma_motions_belt:crew_short_tactical",
+  "action": "beltFeed",
+  "model": "ma_motions_belt:models/motions/crew_short_tactical/belt_feed.glb",
+  "clip": "beltFeed",
+  "start": 0.0,
+  "end": 2.5056,
+  "speed": 1.0,
+  "tail": 0.1624,
+  "framed": true,
+  "cuts": [
+    0.4176,
+    1.0324,
+    1.4152,
+    2.0996,
+    2.2736
+  ],
+  "belt": {
+    "held": [
+      1.0556,
+      1.508
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_bolt:top_bolt_tactical",
+  "action": "draw",
+  "model": "ma_motions_bolt:models/motions/top_bolt_tactical/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 1.13,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.55
+  ],
+  "lever": [
+    0.58,
+    0.655
+  ]
+}

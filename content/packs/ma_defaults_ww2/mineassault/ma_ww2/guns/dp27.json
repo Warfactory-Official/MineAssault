@@ -81,7 +81,7 @@
     }
   },
   "flash": "mg",
-  "animationFamily": "ma_motions_pan:pan",
+  "animationFamily": "ma_motions_pan:pan_tactical",
   "sounds": {
     "fire": {
       "event": "ma_stalker:fire/pkm",
@@ -97,203 +97,212 @@
     },
     "draw.0.0": {
       "event": "ma_motions_pan:dp28/dp28_draw.a0",
-      "range": 16,
-      "delay": 0.1
+      "range": 16
     },
     "draw.0.1": {
-      "event": "ma_motions_pan:dp28/dp28_draw.a1",
+      "event": "ma_motions_ak:fire_select",
       "range": 16,
-      "delay": 1.47
+      "delay": 0.336
     },
-    "inspect.0.0": {
+    "takedown.0": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16,
+      "delay": 0.12
+    },
+    "modeSwitch.0": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16,
+      "delay": 0.152
+    },
+    "reloadTactical.0": {
       "event": "ma_motions_pan:dp28/dp28_inspect.a0",
-      "range": 16,
-      "delay": 0.04
+      "range": 16
     },
-    "inspect.0.1": {
+    "reloadTactical.2": {
+      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a1",
+      "range": 16,
+      "delay": 0.027
+    },
+    "reloadTactical.3": {
+      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a5",
+      "range": 16,
+      "delay": 0.156
+    },
+    "unload.0": {
+      "event": "ma_motions_pan:dp28/dp28_inspect.a0",
+      "range": 16
+    },
+    "unload.2": {
+      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a1",
+      "range": 16,
+      "delay": 0.027
+    },
+    "loadStart.0": {
+      "event": "ma_motions_pan:dp28/dp28_inspect.a0",
+      "range": 16
+    },
+    "loadStart.3": {
+      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a5",
+      "range": 16,
+      "delay": 0.016
+    },
+    "magCheck.0": {
+      "event": "ma_motions_pan:dp28/dp28_inspect.a0",
+      "range": 16
+    },
+    "magCheck.1": {
+      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a1",
+      "range": 16,
+      "delay": 0.017
+    },
+    "magCheck.4": {
+      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a5",
+      "range": 16,
+      "delay": 0.261
+    },
+    "reloadEmpty.0": {
+      "event": "ma_motions_pan:dp28/dp28_inspect.a0",
+      "range": 16
+    },
+    "reloadEmpty.2": {
+      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a1",
+      "range": 16,
+      "delay": 0.027
+    },
+    "reloadEmpty.3": {
+      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a5",
+      "range": 16,
+      "delay": 0.156
+    },
+    "reloadEmpty.5.0": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_pull",
+      "range": 16,
+      "delay": 0.07
+    },
+    "reloadEmpty.5.1": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_home",
+      "range": 16,
+      "delay": 0.37
+    },
+    "charge.1.0": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_pull",
+      "range": 16,
+      "delay": 0.07
+    },
+    "charge.1.1": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_home",
+      "range": 16,
+      "delay": 0.37
+    },
+    "inspect.0": {
+      "event": "ma_motions_pan:dp28/dp28_inspect.a0",
+      "range": 16
+    },
+    "inspect.2": {
+      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a1",
+      "range": 16,
+      "delay": 0.017
+    },
+    "inspect.3": {
       "event": "ma_motions_pan:dp28/dp28_inspect.a1",
       "range": 16,
-      "delay": 1.52
+      "delay": 0.22
     },
-    "inspect.0.2": {
-      "event": "ma_motions_pan:dp28/dp28_inspect.a2",
+    "inspect.5": {
+      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a5",
       "range": 16,
-      "delay": 2.41
+      "delay": 0.261
     },
-    "inspect.0.3": {
-      "event": "ma_motions_pan:dp28/dp28_inspect.a3",
+    "inspect.6": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_pull",
       "range": 16,
-      "delay": 3.71
+      "delay": 0.461
     },
-    "inspect.0.4": {
-      "event": "ma_motions_pan:dp28/dp28_inspect.a4",
+    "inspect.8": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_home",
       "range": 16,
-      "delay": 4.31
+      "delay": 0.027
     },
-    "inspect.0.5": {
-      "event": "ma_motions_pan:dp28/dp28_inspect.a5",
-      "range": 16,
-      "delay": 5.51
-    },
-    "inspectEmpty.0.0": {
+    "inspectEmpty.0": {
       "event": "ma_motions_pan:dp28/dp28_inspect.a0",
-      "range": 16,
-      "delay": 0.04
+      "range": 16
     },
-    "inspectEmpty.0.1": {
+    "inspectEmpty.2": {
+      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a1",
+      "range": 16,
+      "delay": 0.017
+    },
+    "inspectEmpty.3": {
       "event": "ma_motions_pan:dp28/dp28_inspect.a1",
       "range": 16,
-      "delay": 1.52
+      "delay": 0.22
     },
-    "inspectEmpty.0.2": {
-      "event": "ma_motions_pan:dp28/dp28_inspect.a2",
+    "inspectEmpty.5": {
+      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a5",
       "range": 16,
-      "delay": 2.41
+      "delay": 0.261
     },
-    "inspectEmpty.0.3": {
-      "event": "ma_motions_pan:dp28/dp28_inspect.a3",
+    "inspectEmpty.6": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_pull",
       "range": 16,
-      "delay": 3.71
+      "delay": 0.377
     },
-    "inspectEmpty.0.4": {
-      "event": "ma_motions_pan:dp28/dp28_inspect.a4",
+    "inspectEmpty.8": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_home",
       "range": 16,
-      "delay": 4.31
-    },
-    "inspectEmpty.0.5": {
-      "event": "ma_motions_pan:dp28/dp28_inspect.a5",
-      "range": 16,
-      "delay": 5.51
+      "delay": 0.027
     },
     "inspectUnloaded.0.0": {
       "event": "ma_motions_pan:dp28/dp28_inspect.a0",
-      "range": 16,
-      "delay": 0.04
+      "range": 16
     },
     "inspectUnloaded.0.1": {
       "event": "ma_motions_pan:dp28/dp28_inspect.a1",
       "range": 16,
-      "delay": 1.52
+      "delay": 0.9
     },
-    "inspectUnloaded.0.2": {
-      "event": "ma_motions_pan:dp28/dp28_inspect.a2",
+    "inspectUnloaded.2": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_pull",
       "range": 16,
-      "delay": 2.41
+      "delay": 0.38
     },
-    "inspectUnloaded.0.3": {
-      "event": "ma_motions_pan:dp28/dp28_inspect.a3",
+    "inspectUnloaded.4": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_home",
       "range": 16,
-      "delay": 3.71
+      "delay": 0.027
     },
-    "inspectUnloaded.0.4": {
-      "event": "ma_motions_pan:dp28/dp28_inspect.a4",
-      "range": 16,
-      "delay": 4.31
+    "inspectUnloadedEmpty.0.0": {
+      "event": "ma_motions_pan:dp28/dp28_inspect.a0",
+      "range": 16
     },
-    "inspectUnloaded.0.5": {
-      "event": "ma_motions_pan:dp28/dp28_inspect.a5",
+    "inspectUnloadedEmpty.0.1": {
+      "event": "ma_motions_pan:dp28/dp28_inspect.a1",
       "range": 16,
-      "delay": 5.51
+      "delay": 0.9
     },
-    "reloadEmpty.0.0": {
-      "event": "ma_motions_pan:dp28/dp28_reload_empty.a0",
+    "inspectUnloadedEmpty.2": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_pull",
       "range": 16,
-      "delay": 0.2
+      "delay": 0.38
     },
-    "reloadEmpty.0.1": {
-      "event": "ma_motions_pan:dp28/dp28_reload_empty.a1",
+    "inspectUnloadedEmpty.4": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_home",
       "range": 16,
-      "delay": 3.34
+      "delay": 0.027
     },
-    "reloadEmpty.0.2": {
-      "event": "ma_motions_pan:dp28/dp28_reload_empty.a2",
-      "range": 16,
-      "delay": 5.15
+    "unjam.0.0": {
+      "event": "ma_motions_pan:dp28/dp28_inspect.a0",
+      "range": 16
     },
-    "reloadTactical.0.0": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a0",
+    "unjam.0.1": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_pull",
       "range": 16,
-      "delay": 0.34
+      "delay": 0.53
     },
-    "reloadTactical.0.1": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a1",
+    "unjam.3": {
+      "event": "ma_synth:foley/dp28_dp28_reload_empty_a2_home",
       "range": 16,
-      "delay": 0.75
-    },
-    "reloadTactical.0.2": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a2",
-      "range": 16,
-      "delay": 0.99
-    },
-    "reloadTactical.0.3": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a3",
-      "range": 16,
-      "delay": 1.43
-    },
-    "reloadTactical.0.4": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a4",
-      "range": 16,
-      "delay": 2.59
-    },
-    "reloadTactical.0.5": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a5",
-      "range": 16,
-      "delay": 3.48
-    },
-    "reloadTactical.0.6": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a6",
-      "range": 16,
-      "delay": 3.97
-    },
-    "reloadTactical.0.7": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.a7",
-      "range": 16,
-      "delay": 4.27
-    },
-    "unload.0.0": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.unload.a0",
-      "range": 16,
-      "delay": 0.34
-    },
-    "unload.0.1": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.unload.a1",
-      "range": 16,
-      "delay": 0.75
-    },
-    "unload.0.2": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.unload.a2",
-      "range": 16,
-      "delay": 0.99
-    },
-    "unload.0.3": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.unload.a3",
-      "range": 16,
-      "delay": 1.43
-    },
-    "loadStart.0.0": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.load_start.a0",
-      "range": 16,
-      "delay": 0.0
-    },
-    "loadStart.0.1": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.load_start.a1",
-      "range": 16,
-      "delay": 0.46
-    },
-    "loadStart.0.2": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.load_start.a2",
-      "range": 16,
-      "delay": 1.37
-    },
-    "loadStart.0.3": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.load_start.a3",
-      "range": 16,
-      "delay": 1.86
-    },
-    "loadStart.0.4": {
-      "event": "ma_motions_pan:dp28/dp28_reload_tactical.load_start.a4",
-      "range": 16,
-      "delay": 2.17
+      "delay": 0.047
     }
   },
   "barrel": {

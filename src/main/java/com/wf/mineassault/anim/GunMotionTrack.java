@@ -1,10 +1,12 @@
 package com.wf.mineassault.anim;
 
+import com.wf.mineassault.gun.Bolt;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Mechanics;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -24,6 +26,7 @@ public final class GunMotionTrack {
     private final List<Pending> pending = new ArrayList<>();
     @Nullable
     private GunDef armed;
+    private float shotAt = Float.NEGATIVE_INFINITY;
 
     /** Drawn at {@code now}; {@code s}: the held gun's state then. */
     public GunMotionTrack(GunDef def, GunState s, float now) {
@@ -52,7 +55,13 @@ public final class GunMotionTrack {
 
     /** A shot: the fire overlay (bolt, trigger). */
     public void shot(boolean last, float at) {
+        shotAt = at;
         play(GunAnimator.shotAction(last, false), at);
+    }
+
+    /** Trigger not replicated => full from the first shot, coasting {@code since} s after the last. */
+    static float spin(float since, Mechanics.Trigger.Windup w) {
+        return Math.clamp(1 - since / w.spinDown(), 0, 1);
     }
 
     /** Server {@code GunEvent} {@code a} at {@code at}: shots as {@link #shot}, else {@link #play}. */
@@ -81,7 +90,9 @@ public final class GunMotionTrack {
             anim.play(q.action, q.at);
         }
         anim.base(anim.baseFor(0, !GunLogic.tactical(def, s)), now);
+        anim.jammed(s.bolt() == Bolt.JAMMED, now);
         anim.sample(now, 0, out);
+        anim.spin(def.mechanics().trigger(s.mode()) instanceof Mechanics.Trigger.Windup w ? spin(now - shotAt, w) : 0);
         anim.layers(0, Math.max(0, def.fireModes().indexOf(s.mode())), 0, false, now, out);
         return out;
     }

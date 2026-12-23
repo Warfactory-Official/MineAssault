@@ -1,0 +1,22 @@
+{
+  "family": "ma_motions_smg:smg_tactical",
+  "action": "inspect",
+  "model": "ma_motions_smg:models/motions/smg_tactical/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 4.98,
+  "speed": 1.0,
+  "framed": true,
+  "commit": 2.24,
+  "cuts": [
+    0.95,
+    1.66,
+    2.08,
+    2.7,
+    2.86,
+    3.42,
+    3.8167,
+    4.22,
+    4.46
+  ]
+}

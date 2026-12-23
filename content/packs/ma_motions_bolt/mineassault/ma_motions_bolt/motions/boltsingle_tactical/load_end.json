@@ -1,0 +1,15 @@
+{
+  "family": "ma_motions_bolt:boltsingle_tactical",
+  "action": "loadEnd",
+  "model": "ma_motions_bolt:models/motions/boltsingle_tactical/load_end.glb",
+  "clip": "loadEnd",
+  "start": 0.0,
+  "end": 0.8967,
+  "speed": 1.0,
+  "tail": 0.16,
+  "framed": true,
+  "cuts": [
+    0.34,
+    0.5067
+  ]
+}

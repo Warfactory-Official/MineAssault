@@ -79,6 +79,8 @@ final class GunDrawState {
     @Nullable
     private ResourceLocation carried;
     private final GunRig.Drawn drawn = new GunRig.Drawn();
+    private static final long EPOCH = System.nanoTime();
+    private final FeedLead lead = new FeedLead();
     private final ChamberView chamber = new ChamberView();
     @Nullable
     private ChamberView.Shown chambered;
@@ -215,7 +217,12 @@ final class GunDrawState {
     }
 
     /** Decides magazine / round state of {@code sample}; poses {@code rig} (grip, underbarrel arming, nodes). */
-    void assemble(GunDef def, GunState s, GunRig rig, GunAnimator.Sample sample, PlacementNodes placed, Feed feed) {
+    void assemble(GunDef def, GunState synced, GunRig rig, GunAnimator.Sample sample, PlacementNodes placed, Feed feed) {
+        boolean byHand = rig.hasMotionChannel(sample.clip, MotionChannel.ROUND);
+        boolean emptied = unloaded(def, sample.action, sample.actionElapsed, byHand);
+        boolean gone = emptied || sample.action == GunAction.UNLOAD && drawn.unloadTaken;
+        GunState s = lead.step(def, synced, sample.action, sample.actionElapsed, gone,
+                (System.nanoTime() - EPOCH) * 1e-9F, feed.rounds());
         dropSlot = rig.roleSlot(RigRole.MAG_DROP);
         Plan plan = plan(def, s, sample.action, feed, dropSlot >= 0,
                 rig.hasMotionChannel(sample.clip, MotionChannel.MAGAZINE_DROP), rig.roleSlot(RigRole.HELD_ROUND) >= 0);
@@ -241,8 +248,7 @@ final class GunDrawState {
             chamber.reset();
         }
         drawn.carries = carried != null && rig.heldInMetres() && HeldRounds.built(carried);
-        boolean byHand = rig.hasMotionChannel(sample.clip, MotionChannel.ROUND);
-        drawn.emptied = unloaded(def, action, sample.actionElapsed, byHand);
+        drawn.emptied = emptied;
         drawn.extract(action, ejects(def, s, action, byHand));
         rig.grip(GunPoser.grip(def, s));
         rig.under(GunPoser.armed(def, s, GunModels::skeleton));

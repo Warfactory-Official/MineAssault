@@ -81,6 +81,8 @@ public final class MuzzleFx {
     /** Cylinder dump: s between cases, spawn scatter (blocks, sigma) about EJECT, launch speed sigma (blocks/s). */
     static final float DUMP_STAGGER = 0.03F;
     static final double DUMP_SPREAD = 0.008, DUMP_DRIFT = 0.25;
+    /** Single-chamber break-open: speed (blocks/s) along `eject` +X, the opened bore's rear. */
+    static final float EXTRACT = 1.4F;
     /** Case start behind `eject` along -X (m): bore side of the port, hidden by the receiver. */
     static final double CHAMBER_INSET = 0.02;
     /** Case spin (rad/s): mouth-out about bore x out; tumble about out (uniform +-); dumped, per axis sigma. */
@@ -199,6 +201,11 @@ public final class MuzzleFx {
     static boolean kept(GunDef def) {
         return def.action() == GunDef.Action.MANUAL
                 || def.action() == GunDef.Action.OPEN && GunLogic.internalFeed(def);
+    }
+
+    /** Case drawn out rearward along the opened barrel, `eject` on it at the case's centre. */
+    private static boolean breakOpen(GunDef def) {
+        return def.feed() instanceof GunDef.Feed.Internal in && in.cylinder() && in.capacity() == 1;
     }
 
     private static void queue(Entity shooter, Pending p, Case c) {
@@ -453,9 +460,16 @@ public final class MuzzleFx {
         Vector3f o = new Vector3f((float) out.x, (float) out.y, (float) out.z);
         Vector3f b = muzzle == null ? new Vector3f((float) d.x, (float) d.y, (float) d.z)
                 : new Vector3f((float) (muzzle.x - at.x), (float) (muzzle.y - at.y), (float) (muzzle.z - at.z));
-        b.fma(-b.dot(o), o).normalize();
+        boolean drawn = dump && breakOpen(def);
+        if (drawn) {
+            b.set(o).negate();
+        } else {
+            b.fma(-b.dot(o), o).normalize();
+        }
         Vec3 port = at;
-        if (dump) {
+        if (drawn) {
+            at = port;
+        } else if (dump) {
             at = at.add(RANDOM.nextGaussian() * DUMP_SPREAD, RANDOM.nextGaussian() * DUMP_SPREAD,
                     RANDOM.nextGaussian() * DUMP_SPREAD);
         } else {
@@ -469,7 +483,14 @@ public final class MuzzleFx {
         lastEject = at;
         double vx, vy, vz;
         Vector3f w;
-        if (dump) {
+        if (drawn) {
+            float r = EXTRACT * (0.85F + 0.3F * RANDOM.nextFloat());
+            vx = u.x + out.x * r;
+            vy = u.y + out.y * r;
+            vz = u.z + out.z * r;
+            w = new Vector3f((float) RANDOM.nextGaussian(), (float) RANDOM.nextGaussian(),
+                    (float) RANDOM.nextGaussian()).mul(SPIN_DUMP);
+        } else if (dump) {
             vx = u.x + RANDOM.nextGaussian() * DUMP_DRIFT;
             vy = u.y + RANDOM.nextGaussian() * DUMP_DRIFT;
             vz = u.z + RANDOM.nextGaussian() * DUMP_DRIFT;

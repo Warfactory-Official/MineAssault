@@ -5,6 +5,7 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Mechanics;
 import com.wf.wflib.audio.api.SoundSpec;
 import org.jetbrains.annotations.Nullable;
 
@@ -126,6 +127,12 @@ public final class GunSoundKeys {
     /** Segment playback seconds (static pose held {@code 1 / speed}). */
     public static float duration(GunDef.Segment s) {
         return s.start() == s.end() ? 1 / s.speed() : Math.abs(s.end() - s.start()) / s.speed();
+    }
+
+    /** Trigger edge of a {@code windup}: {@code spinUp} / {@code spinDown}; other triggers null. */
+    @Nullable
+    public static SoundSpec spin(GunDef def, Mechanics.Trigger trigger, boolean down) {
+        return trigger instanceof Mechanics.Trigger.Windup ? def.sounds().get(down ? "spinUp" : "spinDown") : null;
     }
 
     /**

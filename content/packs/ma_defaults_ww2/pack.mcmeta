@@ -24,7 +24,11 @@
       "ma_attachments",
       "ma_motions_bolt",
       "ma_recoil",
-      "ma_motions_ar"
+      "ma_motions_ar",
+      "ma_motions_ak",
+      "ma_motions_scar",
+      "ma_motions_sks",
+      "ma_motions_awp"
     ]
   }
 }

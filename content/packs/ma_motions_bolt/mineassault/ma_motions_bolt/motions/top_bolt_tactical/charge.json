@@ -1,0 +1,15 @@
+{
+  "family": "ma_motions_bolt:top_bolt_tactical",
+  "action": "charge",
+  "model": "ma_motions_bolt:models/motions/top_bolt_tactical/charge.glb",
+  "clip": "charge",
+  "start": 0.0,
+  "end": 1.22,
+  "speed": 1.0,
+  "tail": 0.35,
+  "framed": true,
+  "cuts": [
+    0.56,
+    1.0
+  ]
+}

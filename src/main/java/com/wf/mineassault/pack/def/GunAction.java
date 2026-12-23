@@ -21,6 +21,8 @@ public enum GunAction implements Named {
     UNLOAD("unload"),
     /** Belt laid on the feed tray after a box goes in; only when the box holds rounds. */
     BELT_FEED("beltFeed"),
+    /** {@link #BELT_FEED} after {@link #RELOAD_TACTICAL}: cover already open; absent => BELT_FEED. */
+    BELT_FEED_OPEN("beltFeedOpen"),
     /** {@link #BELT_FEED} played backward: belt lifted back out, no magazine swap. */
     BELT_REMOVE("beltRemove"),
     /** Box seated after {@link #RELOAD_TACTICAL}'s own box-out; absent => RELOAD_TACTICAL covers both. */
@@ -35,6 +37,8 @@ public enum GunAction implements Named {
     INSPECT_UNLOADED("inspectUnloaded"),
     /** {@link #INSPECT_UNLOADED}, chamber empty. */
     INSPECT_UNLOADED_EMPTY("inspectUnloadedEmpty"),
+    /** Magazine out of the well and back; ammo state unchanged. */
+    MAG_CHECK("magCheck"),
     AIM("aim"),
     SPRINT("sprint"),
     BELT_LINK("beltLink"),

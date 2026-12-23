@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_mp40:ppsh_tactical",
+  "action": "loadStart",
+  "model": "ma_motions_mp40:models/motions/ppsh_tactical/load_start.glb",
+  "clip": "loadStart",
+  "start": 0.0,
+  "end": 1.402,
+  "speed": 1.0,
+  "tail": 0.39,
+  "framed": true,
+  "cuts": [
+    0.488,
+    1.002,
+    1.222,
+    1.352
+  ]
+}

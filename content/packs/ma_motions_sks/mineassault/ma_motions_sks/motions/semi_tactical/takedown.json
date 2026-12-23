@@ -1,0 +1,18 @@
+{
+  "family": "ma_motions_sks:semi_tactical",
+  "action": "takedown",
+  "model": "ma_motions_sks:models/motions/semi_tactical/takedown.glb",
+  "clip": "takedown",
+  "start": 0.0,
+  "end": 0.829,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.15,
+    0.3
+  ],
+  "lever": [
+    0.18,
+    0.26
+  ]
+}

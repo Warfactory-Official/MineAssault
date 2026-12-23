@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_belt:crew_low_tactical",
+  "action": "magInTactical",
+  "model": "ma_motions_belt:models/motions/crew_low_tactical/reload_tactical.glb",
+  "clip": "reloadTactical",
+  "start": 2.3896,
+  "end": 3.6192,
+  "speed": 1.0,
+  "tail": 1.0208,
+  "framed": true,
+  "commit": 1.0788,
+  "cuts": [
+    2.9232,
+    3.422
+  ]
+}

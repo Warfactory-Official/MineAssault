@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_belt:belt_tactical",
+  "action": "magInEmpty",
+  "model": "ma_motions_belt:models/motions/belt_tactical/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 1.74,
+  "end": 2.8,
+  "speed": 1.0,
+  "tail": 0.32,
+  "framed": true,
+  "commit": 0.93,
+  "cuts": [
+    2.2,
+    2.63
+  ]
+}

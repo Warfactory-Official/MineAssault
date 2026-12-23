@@ -22,7 +22,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Every default belt gun x boxed magazine, reference pose, level, settled, routed by guides before the mouth plane
- * ({@link BeltView}): belt reaches the mouth, never climbs over the feed, never folds back. {@link #KNOWN} must still fail.
+ * ({@link BeltView}): belt reaches the mouth, never climbs over the feed, never folds back.
  */
 class BeltGateTest {
     private static final Path PACKS = Path.of(System.getProperty("mineassault.contentPacks", "content/packs"));
@@ -39,11 +38,6 @@ class BeltGateTest {
     /** Summed |turn| feed -> mouth, deg: tray -> mouth face <= ~180 (S); more => loop / fold. */
     private static final float TURN = 200;
     private static final int FRAMES = 240;
-    /** FIXME content: box off the feed's hinge plane / beside the tray; no belt path reaches the mouth. */
-    private static final Map<String, String> KNOWN = Map.of(
-            "ma_crew:m134 + ma_lmgs:mag/7.62x51_100_belt", "box ~145 mm behind the feed: needs a chute",
-            "ma_crew:m134 + ma_gpmg:mag/7.62x51_100_belt", "box ~145 mm behind the feed: needs a chute");
-
     @Test
     void seatedBeltsReachTheirBoxes() throws IOException {
         List<String> failed = new ArrayList<>(), rows = new ArrayList<>();
@@ -56,8 +50,7 @@ class BeltGateTest {
                 String row = id(file) + " + " + accepted.getAsString();
                 String result = measure(gun, mag);
                 rows.add(row + ": " + result);
-                if (result.startsWith("FAIL") != KNOWN.containsKey(row)) failed.add(row + ": " + result
-                        + (KNOWN.containsKey(row) ? " (KNOWN: drop the entry)" : ""));
+                if (result.startsWith("FAIL")) failed.add(row + ": " + result);
             }
         }
         rows.forEach(System.out::println);

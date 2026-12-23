@@ -128,7 +128,7 @@ final class ChamberView {
                 }
                 yield thrown ? new Shown(Content.NONE, null, 0, 0, eject) : show(ride);
             }
-            case RELOAD_EMPTY, MAG_IN_EMPTY, BELT_FEED, BELT_REMOVE, BELT_LINK -> {
+            case RELOAD_EMPTY, MAG_IN_EMPTY, BELT_FEED, BELT_FEED_OPEN, BELT_REMOVE, BELT_LINK -> {
                 if (content == Content.NONE && forward && in.chambered != null) {
                     if (in.open <= MIN_OPEN) {
                         content = Content.LIVE;
@@ -138,7 +138,7 @@ final class ChamberView {
                 }
                 yield show(0);
             }
-            case INSPECT, INSPECT_UNLOADED -> show(Math.min(in.open, PRESS_CHECK * in.ejectAt));
+            case INSPECT, INSPECT_UNLOADED, MAG_CHECK -> show(Math.min(in.open, PRESS_CHECK * in.ejectAt));
             case INSPECT_EMPTY, INSPECT_UNLOADED_EMPTY -> NOTHING;
             case LOAD_START_EMPTY -> {
                 // the held round carries it in; the seat takes over once that hides near shut

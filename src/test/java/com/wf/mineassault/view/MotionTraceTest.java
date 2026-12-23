@@ -147,6 +147,11 @@ class MotionTraceTest {
             return new MotionDef.Held(h.get(0).getAsFloat(), h.get(1).getAsFloat());
         }
 
+        private static MotionDef.Held lever(JsonObject motion) {
+            var w = motion.getAsJsonArray("lever");
+            return w == null ? null : new MotionDef.Held(w.get(0).getAsFloat(), w.get(1).getAsFloat());
+        }
+
         Run(JsonObject request) throws IOException {
             JsonObject motionJson = request.getAsJsonObject("motion");
             JsonObject targetJson = request.getAsJsonObject("target");
@@ -160,7 +165,8 @@ class MotionTraceTest {
                     Ids.parse(motionJson.get("family").getAsString()), action(motionJson.get("action").getAsString()),
                     Ids.parse(motionJson.get("model").getAsString()), motionJson.get("clip").getAsString(),
                     motionJson.get("start").getAsFloat(), motionJson.get("end").getAsFloat(),
-                    motionJson.get("speed").getAsFloat(), List.of(), null, 0, false, held(motionJson));
+                    motionJson.get("speed").getAsFloat(), List.of(), null, 0, false, held(motionJson), lever(motionJson),
+                    motionJson.has("framed") && motionJson.get("framed").getAsBoolean());
             float metres = targetJson.get("metresPerUnit").getAsFloat();
             table = targetModel.table();
             layout = targetModel.layout();
@@ -192,6 +198,13 @@ class MotionTraceTest {
             }
             posed = palette(layout.size());
             clipTimes = request.getAsJsonArray("clipTimes");
+        }
+
+        /** Arm state of {@code before} kept, as {@link ViewmodelRenderer} keeps it across guns. */
+        Run after(Run before) {
+            System.arraycopy(before.view.twistState, 0, view.twistState, 0, 2);
+            System.arraycopy(before.view.bend, 0, view.bend, 0, 2);
+            return this;
         }
 
         JsonObject frame(float t, boolean nodes) {
@@ -340,7 +353,7 @@ class MotionTraceTest {
             java.util.function.ToIntFunction<RigRole> slot = role -> semantic.get(role) == null ? -1
                     : table.slotOfName(semantic.get(role).gltfNodeName());
             seat = slot.applyAsInt(RigRole.CHAMBER_SEAT);
-            if (seat < 0 || !PortPresentation.presents(definition.action())) return;
+            if (seat < 0 || definition.framed() || !PortPresentation.presents(definition.action())) return;
             ChamberRig chamber = new ChamberRig(base, seat, weapon, slot.applyAsInt(RigRole.MUZZLE),
                     slot.applyAsInt(RigRole.BREECH), slot.applyAsInt(RigRole.EJECT), slot.applyAsInt(RigRole.MAG_SOCKET),
                     metres, slot.applyAsInt(RigRole.BOLT), slot.applyAsInt(RigRole.SLIDE),

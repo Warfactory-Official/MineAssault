@@ -1,0 +1,15 @@
+{
+  "family": "ma_motions_revolver:revolver_tactical",
+  "action": "inspectEmpty",
+  "model": "ma_motions_revolver:models/motions/revolver_tactical/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 3.4,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.95,
+    1.87,
+    2.7
+  ]
+}

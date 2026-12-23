@@ -92,7 +92,7 @@
     }
   },
   "flash": "shotgun",
-  "animationFamily": "ma_motions_pump:pump",
+  "animationFamily": "ma_motions_pump:pump_tactical",
   "sounds": {
     "dryFire": {
       "event": "ma_stalker:h/ks23/dry",
@@ -118,10 +118,6 @@
       "event": "ma_stalker:sd_3p/shotgun",
       "range": 16.0
     },
-    "takedown": {
-      "event": "ma_motions_pump:m870/m870_put_away",
-      "range": 16
-    },
     "casing": {
       "event": "ma_synth:casing_shotgun",
       "range": 8.0,
@@ -131,126 +127,179 @@
       "event": "ma_stalker:h/ks23/holster",
       "range": 16
     },
-    "inspect.1": {
-      "event": "ma_motions_pump:spas_12/spas12_move_1",
-      "range": 16
-    },
-    "inspect.10": {
-      "event": "ma_motions_pump:spas_12/spas12_move_2",
-      "range": 16
-    },
-    "inspect.2": {
-      "event": "ma_motions_pump:spas_12/spas12_move_3",
-      "range": 16
-    },
-    "inspect.3": {
-      "event": "ma_motions_pump:spas_12/spas12_move_1",
-      "range": 16
-    },
-    "inspect.4": {
-      "event": "ma_motions_pump:spas_12/spas12_pumpoff",
-      "range": 16
-    },
-    "inspect.5": {
-      "event": "ma_motions_pump:spas_12/spas12_bulletgrab",
-      "range": 16
-    },
-    "inspect.6": {
-      "event": "ma_motions_pump:spas_12/cloth_move_4",
-      "range": 16
-    },
-    "inspect.7": {
-      "event": "ma_motions_pump:spas_12/cloth_move_3",
-      "range": 16
-    },
-    "inspect.8": {
-      "event": "ma_motions_pump:spas_12/spas12_bolthandleon",
-      "range": 16
-    },
-    "inspect.9": {
-      "event": "ma_motions_pump:spas_12/spas12_bulletin",
-      "range": 16
-    },
-    "inspectEmpty.1": {
-      "event": "ma_motions_pump:spas_12/spas12_move_1",
-      "range": 16
-    },
-    "inspectEmpty.2": {
-      "event": "ma_motions_pump:spas_12/spas12_move_3",
-      "range": 16
-    },
-    "inspectEmpty.3": {
-      "event": "ma_motions_pump:spas_12/spas12_move_1",
-      "range": 16
-    },
-    "inspectEmpty.4": {
-      "event": "ma_motions_pump:spas_12/spas12_pumpoff",
-      "range": 16
-    },
-    "inspectEmpty.5": {
-      "event": "ma_motions_pump:spas_12/cloth_move_4",
-      "range": 16
-    },
-    "inspectEmpty.6": {
-      "event": "ma_motions_pump:spas_12/spas12_bolthandleon",
-      "range": 16
-    },
-    "inspectEmpty.7": {
-      "event": "ma_motions_pump:spas_12/spas12_move_2",
-      "range": 16
-    },
-    "loadEnd.1": {
-      "event": "ma_motions_pump:spas_12/spas12_move_4",
-      "range": 16
-    },
-    "loadStart.1": {
-      "event": "ma_motions_pump:spas_12/spas12_move_1",
-      "range": 16
-    },
     "drawEmpty": {
       "event": "ma_stalker:h/ks23/draw",
       "range": 16
     },
-    "cycle.0.0": {
-      "event": "ma_motions_pump:spas_12/spas12_bolt.a0",
-      "range": 16,
-      "delay": 0.0
-    },
-    "cycle.2.0": {
-      "event": "ma_motions_pump:spas_12/spas12_bolt.a1",
-      "range": 16,
-      "delay": 0.0
-    },
-    "loadStartEmpty.0": {
-      "event": "ma_motions_pump:spas_12/spas12_bolt.a0",
+    "draw.0.0": {
+      "event": "ma_stalker:h/ks23/draw.a0",
       "range": 16
     },
-    "loadStartEmpty.1": {
+    "draw.0.1": {
+      "event": "ma_motions_semi:fire_select",
+      "range": 16,
+      "volume": 0.5,
+      "delay": 0.336
+    },
+    "takedown.0": {
+      "event": "ma_motions_semi:fire_select",
+      "range": 16,
+      "volume": 0.5,
+      "delay": 0.12
+    },
+    "takedown.2": {
+      "event": "ma_motions_pump:m870/m870_put_away",
+      "range": 16,
+      "delay": 0.08
+    },
+    "loadStart.0": {
       "event": "ma_motions_pump:spas_12/spas12_move_1",
       "range": 16
     },
-    "loadStartEmpty.2.0": {
-      "event": "ma_motions_pump:spas_12/spas12_bulletin",
-      "range": 16,
-      "delay": 0.3333
-    },
-    "loadStartEmpty.2.1": {
-      "event": "ma_motions_pump:spas_12/spas12_bolt.a1",
-      "range": 16,
-      "delay": 0.6133
-    },
-    "loadLoop.2": {
-      "event": "ma_motions_pump:spas_12/cloth_move_3",
+    "loadLoop.1.0": {
+      "event": "ma_motions_pump:spas_12/cloth_move_4",
       "range": 16
     },
-    "loadLoop.3": {
+    "loadLoop.1.1": {
       "event": "ma_motions_pump:spas_12/spas12_bulletin",
+      "range": 16,
+      "delay": 0.148
+    },
+    "loadEnd.0": {
+      "event": "ma_motions_pump:spas_12/spas12_move_4",
       "range": 16
     },
-    "draw.0.0": {
-      "event": "ma_stalker:h/ks23/draw.a0",
+    "magCheck.0": {
+      "event": "ma_motions_pump:spas_12/spas12_move_1",
+      "range": 16
+    },
+    "magCheck.2": {
+      "event": "ma_motions_pump:spas_12/cloth_move_4",
       "range": 16,
-      "delay": 0.0
+      "delay": 0.06
+    },
+    "magCheck.3": {
+      "event": "ma_motions_pump:spas_12/spas12_move_4",
+      "range": 16,
+      "delay": 0.18
+    },
+    "cycle.0": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+      "range": 16
+    },
+    "cycle.1": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+      "range": 16,
+      "delay": 0.07
+    },
+    "loadStartEmpty.0": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+      "range": 16,
+      "delay": 0.03
+    },
+    "loadStartEmpty.1": {
+      "event": "ma_motions_pump:spas_12/spas12_move_1",
+      "range": 16,
+      "delay": 0.03
+    },
+    "loadStartEmpty.2": {
+      "event": "ma_motions_pump:spas_12/spas12_bulletin",
+      "range": 16,
+      "delay": 0.218
+    },
+    "loadStartEmpty.4": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+      "range": 16,
+      "delay": 0.055
+    },
+    "loadStartEmpty.5": {
+      "event": "ma_motions_pump:spas_12/cloth_move_4",
+      "range": 16,
+      "delay": 0.03
+    },
+    "inspect.0": {
+      "event": "ma_motions_pump:spas_12/spas12_move_1",
+      "range": 16
+    },
+    "inspect.1.0": {
+      "event": "ma_motions_pump:spas_12/spas12_move_3",
+      "range": 16
+    },
+    "inspect.1.1": {
+      "event": "ma_motions_pump:spas_12/cloth_move_4",
+      "range": 16,
+      "delay": 0.8
+    },
+    "inspect.2": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+      "range": 16,
+      "delay": 0.33
+    },
+    "inspect.4": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+      "range": 16,
+      "delay": 0.05
+    },
+    "inspectEmpty.0": {
+      "event": "ma_motions_pump:spas_12/spas12_move_1",
+      "range": 16
+    },
+    "inspectEmpty.1.0": {
+      "event": "ma_motions_pump:spas_12/spas12_move_3",
+      "range": 16
+    },
+    "inspectEmpty.1.1": {
+      "event": "ma_motions_pump:spas_12/cloth_move_4",
+      "range": 16,
+      "delay": 0.8
+    },
+    "inspectEmpty.2": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+      "range": 16,
+      "delay": 0.33
+    },
+    "inspectEmpty.4": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+      "range": 16,
+      "delay": 0.05
+    },
+    "unjam.0": {
+      "event": "ma_motions_pump:spas_12/spas12_move_3",
+      "range": 16,
+      "delay": 0.02
+    },
+    "unjam.1": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+      "range": 16
+    },
+    "unjam.2": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+      "range": 16,
+      "delay": 0.07
+    },
+    "unload.0.0": {
+      "event": "ma_motions_pump:spas_12/spas12_move_1",
+      "range": 16
+    },
+    "unload.0.1": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+      "range": 16,
+      "delay": 0.26
+    },
+    "unload.2.0": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+      "range": 16,
+      "delay": 0.07
+    },
+    "unload.2.1": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_pull",
+      "range": 16,
+      "delay": 0.25
+    },
+    "unload.4": {
+      "event": "ma_synth:foley/spas_12_spas12_bolt_a0_home",
+      "range": 16,
+      "delay": 0.07
     }
   },
   "ejectDelay": 0.09,

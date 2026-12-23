@@ -163,7 +163,7 @@ public final class GunActions {
         }
         r.under = armed.under();
         r.manualCharge = manualCharge;
-        ServerGunFx.action(p, headline(r));
+        ServerGunFx.action(p, headline(r), r.kind == Kind.CHARGE ? armed.state().chamber() : Optional.empty());
         if (advance(p, r)) {
             return Result.DONE;
         }
@@ -240,7 +240,10 @@ public final class GunActions {
             if (incomingBoxed && ActionTimes.has(def, GunAction.MAG_IN_EMPTY)) steps.add(GunAction.MAG_IN_EMPTY);
             charge = false;
         }
-        if (feed) steps.add(GunAction.BELT_FEED);
+        if (feed) {
+            steps.add(steps.contains(GunAction.RELOAD_TACTICAL) && ActionTimes.has(def, GunAction.BELT_FEED_OPEN)
+                    ? GunAction.BELT_FEED_OPEN : GunAction.BELT_FEED);
+        }
         if (charge && !manual) steps.add(GunAction.CHARGE);
         return steps;
     }

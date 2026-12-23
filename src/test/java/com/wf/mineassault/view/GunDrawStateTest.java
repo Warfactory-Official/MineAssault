@@ -398,4 +398,20 @@ class GunDrawStateTest {
         assertEquals(ChamberView.Content.LIVE, shown.content());
         assertEquals(BALL, shown.round());
     }
+
+    @Test
+    void magCheckAndInspectShowTheSeatedCount() {
+        for (GunAction a : new GunAction[]{GunAction.MAG_CHECK, GunAction.INSPECT}) {
+            for (int n : new int[]{0, 1, 2, 30}) {
+                MagRef m = box(n);
+                GunDrawState.Plan p = plan(MAGGUN, seated(MAGGUN, m), a, feed(false, false, false, DRUM_IN, NONE));
+                assertEquals(m, p.mag());
+                assertEquals(BOX, p.md().def());
+                assertFalse(p.md().incoming());
+                assertFalse(p.drop());
+                assertEquals(n, p.md().rounds());
+                assertEquals(n, p.shown());
+            }
+        }
+    }
 }

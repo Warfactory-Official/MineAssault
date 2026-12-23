@@ -25,7 +25,7 @@
   },
   "belt": {
     "link": "ma_lmgs:models/mag_7.62x51_100_belt_link.glb",
-    "pitch": 0.0151
+    "pitch": 0.01516
   },
   "hudShape": [
     [

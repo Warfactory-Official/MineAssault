@@ -96,6 +96,12 @@ class GunLogicTest {
         assertEquals(List.of(GunAction.LOAD_START), GunActions.magazineSteps(d, unloaded, 0, false, true), "empty box: no belt");
         GunState chambered = GunLogic.chamberIfEmpty(d, withMag(d, mag(1, BALL, 5)));
         assertEquals(List.of(GunAction.RELOAD_TACTICAL), GunActions.magazineSteps(d, chambered, 0, true, true));
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL, GunAction.BELT_FEED), GunActions.magazineSteps(d, chambered, 50, true, true));
+        a.put(GunAction.BELT_FEED_OPEN, List.of(new GunDef.Segment("feedOpen", 0, 1, 1)));
+        GunDef o = gun("matestg:rifle").withAnimations(a);
+        assertEquals(List.of(GunAction.RELOAD_TACTICAL, GunAction.BELT_FEED_OPEN), GunActions.magazineSteps(o, chambered, 50, true, true));
+        assertEquals(List.of(GunAction.LOAD_START, GunAction.BELT_FEED), GunActions.magazineSteps(o, unloaded, 50, false, true),
+                "cover still closed");
     }
 
     /**

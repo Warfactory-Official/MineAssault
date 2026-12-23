@@ -5,12 +5,20 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
-/** One reusable authored action clip, attached to an animation family and stored in a separate glTF asset. */
+/**
+ * One reusable authored action clip, attached to an animation family and stored in a separate glTF asset.
+ * {@code framed}: gun placed for the viewer by the clip => no {@code PortPresentation}.
+ */
 public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
                         String clip, float start, float end, float speed, List<Float> cuts, @Nullable Float commit,
-                        float tail, boolean reverse, @Nullable Held beltHeld) {
-    /** Clip s the belt lead rides the off hand: grabbed at {@code from}, in the tray at {@code to}. */
+                        float tail, boolean reverse, @Nullable Held beltHeld, @Nullable Held lever,
+                        boolean framed) {
+    /** Actions with a {@code lever} window: {@code draw} safe -> mode, {@code takedown} mode -> safe. */
+    public static final Set<GunAction> LEVER = Set.of(GunAction.DRAW, GunAction.TAKEDOWN, GunAction.MODE_SWITCH);
+
+    /** Clip s. {@code beltHeld}: belt lead rides the off hand, grabbed -> in the tray; {@code lever}: selector turns. */
     public record Held(float from, float to) {
     }
 
@@ -39,12 +47,22 @@ public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction 
         if (beltHeld != null && !(start <= beltHeld.from() && beltHeld.from() < beltHeld.to() && beltHeld.to() <= end)) {
             throw new IllegalArgumentException("motion belt.held needs start <= from < to <= end");
         }
+        if (lever != null && !(LEVER.contains(action) && !reverse && start <= lever.from() && lever.from() < lever.to()
+                && lever.to() <= end)) {
+            throw new IllegalArgumentException("motion lever needs a " + LEVER.stream().map(GunAction::key).sorted()
+                    .toList() + " action, no reverse and start <= from < to <= end");
+        }
+        // mode index runs both ways through one window
+        if (lever != null && action == GunAction.MODE_SWITCH
+                && Math.abs(lever.from() - start - (end - lever.to())) > 1e-3F) {
+            throw new IllegalArgumentException("motion lever of modeSwitch needs a window centred in the clip");
+        }
     }
 
     public MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
                      String clip, float start, float end, float speed, List<Float> cuts, @Nullable Float commit,
                      float tail, boolean reverse) {
-        this(id, family, action, model, clip, start, end, speed, cuts, commit, tail, reverse, null);
+        this(id, family, action, model, clip, start, end, speed, cuts, commit, tail, reverse, null, null, false);
     }
 
     public MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,

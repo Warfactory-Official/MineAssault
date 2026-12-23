@@ -1,0 +1,18 @@
+{
+  "family": "ma_motions_bolt:boltsingle_tactical",
+  "action": "unjam",
+  "model": "ma_motions_bolt:models/motions/boltsingle_tactical/unjam.glb",
+  "clip": "unjam",
+  "start": 0.0,
+  "end": 1.4767,
+  "speed": 1.0,
+  "tail": 0.24,
+  "framed": true,
+  "cuts": [
+    0.3,
+    0.4,
+    0.63,
+    0.9,
+    1.0667
+  ]
+}

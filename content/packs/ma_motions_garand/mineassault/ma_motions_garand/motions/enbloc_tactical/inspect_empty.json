@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_garand:enbloc_tactical",
+  "action": "inspectEmpty",
+  "model": "ma_motions_garand:models/motions/enbloc_tactical/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 3.4,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.95,
+    2.0,
+    2.4,
+    2.78,
+    3.0
+  ]
+}

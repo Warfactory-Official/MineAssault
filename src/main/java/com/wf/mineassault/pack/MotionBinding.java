@@ -35,8 +35,12 @@ public final class MotionBinding {
     static final float PIN_REACH = 0.12F;
     /** m/s: hand-rider offset change past which the hand has let go (spring-return handle flies on). */
     static final float PIN_SLIP = 0.6F;
+    /** m: hand this little nearer later in the run => already on it. */
+    static final float PIN_TIE = 0.002F;
     /** rad: rider turned this far within its run => turn bolt, no {@link #PIN_SLIP} release. */
     static final float PIN_TURN = 0.2F;
+    /** Turning rider let go mid-run: least time in reach, s. */
+    static final float PIN_THROW = 0.06F;
     /** m: magazine past {@link SemanticRig#wellDepth} over which the source rotation / offset returns. */
     static final float WELL_EASE = 0.02F;
     /** m: magazine this near its seat counts as seated (well constraint run anchor). */
@@ -224,7 +228,7 @@ public final class MotionBinding {
         }
         List<Contact> contacts = new ArrayList<>();
         motionRig.contacts().forEach((role, node) -> {
-            if (MotionChannel.optionalContact(role) && !semantic.has(role)) return;
+            if (role == RigRole.SELECTOR || MotionChannel.optionalContact(role) && !semantic.has(role)) return;
             contacts.add(new Contact(role, false, node.localTransform(), base[contactSlot(semantic, targetTable, role)]));
         });
         motionRig.underContacts().forEach((role, node) -> contacts.add(new Contact(role, true, node.localTransform(),
@@ -288,6 +292,9 @@ public final class MotionBinding {
                 // requires the roles of the gun's own family
                 if (channel.part() == null || !rig.has(channel.part()) || !rig.has(channel.origin())) continue;
                 if (channel == MotionChannel.MAG_RELEASE && rig.press() != null) continue;  // generated: release()
+                int source = sourceTable.slotOfName(channels.get(channel).gltfNodeName());
+                // unkeyed round: at rest in the port, not carried => no hand on it
+                if (channel == MotionChannel.ROUND && !drives(sourceClip, sourceTable, source)) continue;
                 String what = (onUnder ? MotionRig.UNDER : "") + channel.part().key();
                 int slot = contactSlot(rig, table, channel.part());
                 if (!table.isPosable(slot)) throw new IllegalArgumentException("target part " + what + " is not TRS-posable");
@@ -296,7 +303,7 @@ public final class MotionBinding {
                     throw new IllegalArgumentException("target part " + what + " and its rest " + channel.origin().key()
                             + " need one parent");
                 }
-                parts.add(new Part(channel, onUnder, sourceTable.slotOfName(channels.get(channel).gltfNodeName()), slot,
+                parts.add(new Part(channel, onUnder, source, slot,
                         onUnder ? under.node(channel.origin()) : new Matrix4f(base[rest]),
                         (onUnder ? motionRig.underOrigins() : motionRig.origins()).get(channel),
                         rig.travel(channel.part()), rig.stop(channel.part()), rig.turn(channel.part())));
@@ -651,10 +658,12 @@ public final class MotionBinding {
                             }
                             pinned = true;
                         }
+                        Vector3f fist = new Vector3f(handPositions[worker][k0]).sub(riderSource[r][k0]).mul(-1, 1, 1);
                         for (int i = ks; i <= ke; i++) {
                             float f = i < k0 ? smoothstep(times[ks], times[k0], times[i])
                                     : i <= k1 ? 1 : 1 - smoothstep(times[k1], times[ke], times[i]);
-                            handShift[support][i].lerp(new Vector3f(riderTarget[r][i]).sub(handPositions[support][i]), f);
+                            handShift[support][i].lerp(new Vector3f(riderTarget[r][i]).add(fist)
+                                    .sub(handPositions[support][i]), f);
                             held[support][i] = true;
                         }
                         worker = support;
@@ -671,45 +680,48 @@ public final class MotionBinding {
             works.add(new Work(-1, false, false, false, times[0], times[samples - 1]));
         }
         for (int c = 0; c < hands.size(); c++) easeFree(times, held[c], handShift[c], handOffset[c]);
+        RigNode sourceLever = motionRig.contacts().get(RigRole.SELECTOR);
+        if (sourceLever != null && definition.lever() != null && semantic.selector() != null) {
+            work(definition.lever(), sourceLever.localTransform().getTranslation(new Vector3f()), semantic.selector(),
+                    base[contactSlot(semantic, targetTable, RigRole.SELECTOR)], pivotPosition, targetMetresPerUnit,
+                    times, held, handPositions, handShift);
+        }
         // TODO: base from the loaded magazine def; another magazine in the same gun keeps the seated one's
         if (semantic.magBase() != null) {
             Vector3f targetBase = local.set(weaponBaseInverse).mul(base[contactSlot(semantic, targetTable, RigRole.MAG_SOCKET)])
                     .normalize3x3().transformDirection(new Vector3f(semantic.magBase()));
             float[][] ride = new float[hands.size()][samples];
+            Vector3f[][] lean = new Vector3f[hands.size()][samples];
             for (int c = 0; c < parts.size(); c++) {
                 Part part = parts.get(c);
                 Vector3f sourceBase = part.under ? null : motionRig.magBases().get(part.channel);
                 if (sourceBase == null || part.origin == null) continue;
                 Vector3f grow = new Vector3f(targetBase).sub(sourceBase);
                 for (int side = 0; side < hands.size(); side++) {
-                    boolean carrying = false;
-                    float last = 0;
+                    Vector3f[] rel = new Vector3f[samples];
+                    float[] hold = new float[samples];
                     for (int i = 0; i < samples; i++) {
-                        if (partS[c][i].x <= WEIGHT_EPSILON) {
-                            carrying = false;
-                            last = 0;
-                            continue;
-                        }
+                        if (partS[c][i].x <= WEIGHT_EPSILON) continue;
                         Vector3f lips = new Vector3f(part.origin).add(partT[c][i]);
-                        Vector3f rel = new Vector3f(handPositions[side][i]).sub(lips)
+                        rel[i] = new Vector3f(handPositions[side][i]).sub(lips)
                                 .rotate(new Quaternionf(partR[c][i]).conjugate());
-                        float hold = magHold(rel, sourceBase);
-                        float f = carrying && hold >= 0.5F ? hold
-                                : hold * smoothstep(MAG_SEATED, MAG_OUT, partT[c][i].length());
-                        if (i > 0) f = Math.min(f, last + (times[i] - times[i - 1]) / MAG_RIDE_IN);
-                        last = f;
-                        carrying = f >= 0.5F;
+                        hold[i] = magHold(rel[i], sourceBase);
+                    }
+                    float[] ridden = magRide(times, hold, partT[c], rel);
+                    for (int i = 0; i < samples; i++) {
+                        float f = ridden[i];
                         if (f <= ride[side][i]) continue;
                         ride[side][i] = f;
-                        float along = Math.clamp(2 * rel.dot(sourceBase) / sourceBase.lengthSquared(), 0F, 1F);
-                        Vector3f grip = new Vector3f(grow).mul(along).add(rel).rotate(targetR[c][i]).mul(unitsPerMetre)
+                        float along = Math.clamp(2 * rel[i].dot(sourceBase) / sourceBase.lengthSquared(), 0F, 1F);
+                        Vector3f grip = new Vector3f(grow).mul(along).add(rel[i]).rotate(targetR[c][i]).mul(unitsPerMetre)
                                 .add(partOrigins[c]).fma(unitsPerMetre, targetT[c][i]);
                         Vector3f goal = base[weaponSlot].transformPosition(grip).sub(pivotPosition)
                                 .mul(targetMetresPerUnit).sub(handPositions[side][i]);
-                        handShift[side][i].lerp(goal, f);
+                        lean[side][i] = goal.sub(handShift[side][i]);
                     }
                 }
             }
+            for (int side = 0; side < hands.size(); side++) lean(times, held[side], ride[side], lean[side], handShift[side]);
         }
         // carried part, visible keys of a run before its pin: origin at the pinned hand's goal - its pin offset
         for (int r = 0; r < riders.size(); r++) {
@@ -818,7 +830,7 @@ public final class MotionBinding {
         List<PoseDriver> drivers = new ArrayList<>(1 + hands.size());
         List<PoseDriver> underDrivers = new ArrayList<>(1);
         // unkeyed source weapon (parts-only motion, e.g. fire) => gun left to the base: fire overlays driven nodes
-        if (sourceClip.drivers().stream().anyMatch(d -> sourceTable.slotOfOffset(d.offset()) == sourceWeapon)) {
+        if (drives(sourceClip, sourceTable, sourceWeapon)) {
             drivers.add(new Track(times, weaponValues, weaponSlot * NodeTable.TRS_STRIDE));
         }
         for (int c = 0; c < hands.size(); c++) {
@@ -843,11 +855,25 @@ public final class MotionBinding {
                 List.copyOf(works));
     }
 
+    /** Some key of bound {@code clip} shows target node {@code slot}. */
+    public static boolean shows(GltfAnimation clip, int slot) {
+        for (PoseDriver d : clip.drivers()) {
+            if (!(d instanceof Track t) || t.offset != slot * NodeTable.TRS_STRIDE) continue;
+            for (float[] key : t.values) if (!Track.hidden(key)) return true;
+        }
+        return false;
+    }
+
+    private static boolean drives(GltfAnimation clip, NodeTable table, int slot) {
+        return clip.drivers().stream().anyMatch(d -> table.slotOfOffset(d.offset()) == slot);
+    }
+
     /** Per key mirror weight ({@link #CROSS_S}); null => not a belt motion on a right-fed gun. */
     @Nullable
     static float[] cross(MotionDef definition, SemanticRig semantic, NodeTable table, Matrix4f[] base, float[] times) {
         MotionDef.Held held = definition.beltHeld();
-        if (held == null || definition.action() != GunAction.BELT_FEED && definition.action() != GunAction.BELT_REMOVE
+        if (held == null || definition.action() != GunAction.BELT_FEED
+                && definition.action() != GunAction.BELT_FEED_OPEN && definition.action() != GunAction.BELT_REMOVE
                 || !semantic.has(RigRole.BELT_FEED)
                 || base[contactSlot(semantic, table, RigRole.BELT_FEED)].m00() <= 0) return null;
         float[] w = new float[times.length];
@@ -902,7 +928,7 @@ public final class MotionBinding {
     static boolean beltWork(@Nullable GunAction a) {
         return a != null && switch (a) {
             case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, MAG_IN_TACTICAL, MAG_IN_EMPTY, LOAD_START, LOAD_START_EMPTY,
-                 LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK, BELT_FEED, BELT_REMOVE -> true;
+                 LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK, BELT_FEED, BELT_FEED_OPEN, BELT_REMOVE -> true;
             default -> false;
         };
     }
@@ -993,6 +1019,95 @@ public final class MotionBinding {
             shift[j].set(shift[a]).lerp(shift[at], f);
             offset[a].slerp(offset[at], f, offset[j]);
         }
+    }
+
+    /**
+     * Ride weight per key: {@code hold} x off-the-seat, kept while the hand stays on it, both ways in time: hand on a
+     * seated magazine it is about to pull = already on the target's. Clip ends and steps eased over {@link #MAG_RIDE_IN};
+     * {@code rel[i]} null = magazine hidden.
+     */
+    static float[] magRide(float[] times, float[] hold, Vector3f[] off, Vector3f[] rel) {
+        int n = times.length;
+        float[] ride = new float[n];
+        for (int step = 1; step >= -1; step -= 2) {
+            boolean carrying = false;
+            float last = 0;
+            for (int k = 0, i = step > 0 ? 0 : n - 1; k < n; k++, i += step) {
+                if (rel[i] == null) {
+                    carrying = false;
+                    last = 0;
+                    continue;
+                }
+                float f = carrying && hold[i] >= 0.5F ? hold[i]
+                        : hold[i] * smoothstep(MAG_SEATED, MAG_OUT, off[i].length());
+                if (k > 0) f = Math.min(f, last + Math.abs(times[i] - times[i - step]) / MAG_RIDE_IN);
+                last = f;
+                carrying = f >= 0.5F;
+                ride[i] = Math.max(ride[i], step > 0 ? f : Math.min(f, (times[i] - times[0]) / MAG_RIDE_IN));
+            }
+        }
+        return ride;
+    }
+
+    /**
+     * Hand nearest the source paddle (motion contact {@code selector}) over the {@link MotionDef#lever} window: moved
+     * with the target paddle nearest the source's.
+     */
+    private static void work(MotionDef.Held window, Vector3f source, SemanticRig.Selector selector, Matrix4f lever,
+                             Vector3f pivot, float metresPerUnit, float[] times, boolean[][] held,
+                             Vector3f[][] handPositions, Vector3f[][] handShift) {
+        Vector3f paddle = null;
+        for (Vector3fc p : selector.paddles()) {
+            Vector3f at = lever.transformPosition(p, new Vector3f()).sub(pivot).mul(metresPerUnit);
+            if (paddle == null || at.distance(source) < paddle.distance(source)) paddle = at;
+        }
+        if (paddle == null) return;
+        int n = times.length, side = -1;
+        float best = Float.MAX_VALUE;
+        for (int h = 0; h < handPositions.length; h++) {
+            for (int i = 0; i < n; i++) {
+                if (times[i] < window.from() || times[i] > window.to()) continue;
+                float d = handPositions[h][i].distance(source);
+                if (d >= best) continue;
+                best = d;
+                side = h;
+            }
+        }
+        if (side < 0) return;
+        float[] ride = new float[n];
+        Vector3f[] lean = new Vector3f[n];
+        for (int i = 0; i < n; i++) {
+            if (times[i] < window.from() || times[i] > window.to()) continue;
+            ride[i] = 1;
+            lean[i] = new Vector3f(paddle).sub(source).sub(handShift[side][i]);
+        }
+        lean(times, held[side], ride, lean, handShift[side]);
+    }
+
+    /**
+     * {@code shift += lean * ride}; ride let go / taken up over at least {@code 1.5 |lean| / }{@link #EASE_SPEED}, cut
+     * short by the hand's next {@code held} key off the magazine. {@code lean[i]} null = off the magazine.
+     */
+    static void lean(float[] times, boolean[] held, float[] ride, Vector3f[] lean, Vector3f[] shift) {
+        int n = times.length;
+        float[] weight = ride.clone();
+        Vector3f[] by = lean.clone();
+        for (int step = 1; step >= -1; step -= 2) {
+            for (int a = step > 0 ? 0 : n - 1; a + step >= 0 && a + step < n; a += step) {
+                if (ride[a] < 0.5F || ride[a + step] >= ride[a]) continue;
+                int stop = a + step;
+                while (stop >= 0 && stop < n && !(held[stop] && ride[stop] <= 0)) stop += step;
+                float span = 1.5F * lean[a].length() * ride[a] / EASE_SPEED;
+                if (stop >= 0 && stop < n) span = Math.min(span, Math.abs(times[stop] - times[a]));
+                for (int i = a + step; i != stop && Math.abs(times[i] - times[a]) < span; i += step) {
+                    float w = ride[a] * (1 - smoothstep(0, span, Math.abs(times[i] - times[a])));
+                    if (w <= weight[i]) continue;
+                    weight[i] = w;
+                    if (lean[i] == null) by[i] = lean[a];
+                }
+            }
+        }
+        for (int i = 0; i < n; i++) if (by[i] != null) shift[i].fma(weight[i], by[i]);
     }
 
     /**
@@ -1663,7 +1778,7 @@ public final class MotionBinding {
 
     /**
      * Rider runs (visible keys of a part move +-1 key, gaps {@code <= }{@link #PIN_GAP} merged): the hand nearest the source
-     * rider (mean, {@code < }{@link #PIN_REACH}) keeps its offset at its nearest key to the target rider from that key
+     * rider (mean, {@code < }{@link #PIN_REACH}; turning rider: over the keys in reach, {@link #PIN_THROW}) keeps its offset at its nearest key to the target rider from that key
      * until the run end or the source hand's release (rider farther than {@link #PIN_REACH}, or their offset changing
      * faster than {@link #PIN_SLIP}), held. Source hands trail their bolt by up to 86 mm (TACZ kar98 cycle). -> {hand,
      * run start, pin start} per pinned run.
@@ -1728,27 +1843,38 @@ public final class MotionBinding {
 
     private static int @Nullable [] pinRun(float[] times, int a, int b, Quaternionf[] partR, Vector3f[] riderSource,
                                           Vector3f[] riderTarget, Vector3f[][] hands, Vector3f[][] shift, boolean[][] held) {
+        boolean turned = false;
+        Quaternionf turn = new Quaternionf();
+        for (int i = a; i <= b; i++) turned |= partR[a].conjugate(turn).mul(partR[i]).angle() > PIN_TURN;
         int best = -1;
         float nearest = PIN_REACH;
         for (int c = 0; c < hands.length; c++) {
-            float sum = 0;
-            for (int i = a; i <= b; i++) sum += hands[c][i].distance(riderSource[i]);
-            if (sum / (b - a + 1) < nearest) {
-                nearest = sum / (b - a + 1);
+            float sum = 0, near = 0, span = 0;
+            int count = 0;
+            for (int i = a; i <= b; i++) {
+                float d = hands[c][i].distance(riderSource[i]);
+                sum += d;
+                if (d >= PIN_REACH) continue;
+                near += d;
+                count++;
+                if (i > a) span += times[i] - times[i - 1];
+            }
+            float mean = sum / (b - a + 1);
+            // thrown lid falls on after the hand let go: mean over the held keys only
+            if (turned && mean >= PIN_REACH && span >= PIN_THROW) mean = near / count;
+            if (mean < nearest) {
+                nearest = mean;
                 best = c;
             }
         }
         if (best < 0) return null;
         int start = a;
         for (int i = a; i <= b; i++) {
-            if (hands[best][i].distance(riderSource[i]) < hands[best][start].distance(riderSource[start])) start = i;
+            if (hands[best][i].distance(riderSource[i]) < hands[best][start].distance(riderSource[start]) - PIN_TIE) start = i;
         }
         // spring-return handle runs on after the hand leaves: held past the release => hand dragged at handle speed.
         // Turning rider (turn bolt) never springs back: TACZ kar98 hand lags the lift 0.65 m/s => slip released it
         // after one key, hand 30 / 50 mm off a Mosin knob through the stroke
-        boolean turned = false;
-        Quaternionf turn = new Quaternionf();
-        for (int i = a; i <= b; i++) turned |= partR[a].conjugate(turn).mul(partR[i]).angle() > PIN_TURN;
         int end = start;
         Vector3f was = new Vector3f(), now = new Vector3f();
         while (end < b && hands[best][end + 1].distance(riderSource[end + 1]) < PIN_REACH
@@ -1756,7 +1882,9 @@ public final class MotionBinding {
                 .distance(was.set(hands[best][end]).sub(riderSource[end]))
                 <= PIN_SLIP * (times[end + 1] - times[end]))) end++;
         Vector3f offset = new Vector3f(hands[best][start]).sub(riderSource[start]);
-        for (int i = start; i <= end; i++) {
+        int on = start;  // resting on the rider before it moves; another contact as near => blended shift is not the rider's
+        while (start == a && on > 0 && now.set(hands[best][on - 1]).sub(riderSource[on - 1]).distance(offset) < PIN_TIE) on--;
+        for (int i = on; i <= end; i++) {
             shift[best][i].set(riderTarget[i]).add(offset).sub(hands[best][i]);
             held[best][i] = true;
         }

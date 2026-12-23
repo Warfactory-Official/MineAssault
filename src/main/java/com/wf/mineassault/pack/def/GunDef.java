@@ -76,9 +76,13 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
                 operations, animationFamily, commits, tails, barrel, cycle, m);
     }
 
-    /** Reload actions with an authored {@code commit}: state applies this far into their clip, s. */
+    /**
+     * Actions with an authored {@code commit}, s into their clip. Reloads: state applies there. Mag check / inspect:
+     * ammo readout shown there, client only.
+     */
     public static final Set<GunAction> COMMITS = EnumSet.of(GunAction.RELOAD_TACTICAL,
-            GunAction.RELOAD_EMPTY, GunAction.RELOAD_QUICK, GunAction.MAG_IN_TACTICAL, GunAction.MAG_IN_EMPTY);
+            GunAction.RELOAD_EMPTY, GunAction.RELOAD_QUICK, GunAction.MAG_IN_TACTICAL, GunAction.MAG_IN_EMPTY,
+            GunAction.MAG_CHECK, GunAction.INSPECT, GunAction.INSPECT_EMPTY);
 
     public static final int MAX_ANIMATION_LAYERS = 8;
     /** Round keys one shot ack carries. */

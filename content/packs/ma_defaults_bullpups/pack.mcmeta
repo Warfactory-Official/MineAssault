@@ -14,7 +14,8 @@
       "ma_sounds_stalker",
       "ma_defaults_rifles",
       "ma_defaults_assault",
-      "ma_recoil"
+      "ma_recoil",
+      "ma_motions_scar"
     ]
   }
 }

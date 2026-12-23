@@ -38,6 +38,41 @@ class SemanticRigTest {
     }
 
     @Test
+    void rotorNeedsItsBarrelCount() {
+        String gltf = """
+                {"nodes":[{"name":"r","children":[1],"extras":{"mineassaultRole":"root"}},
+                  {"name":"b","extras":{"mineassaultRole":"%s"%s}}]}
+                """;
+        assertEquals(6, read(gltf.formatted("rotor", ",\"mineassaultBarrels\":6")).barrels());
+        assertThrows(IllegalArgumentException.class, () -> read(gltf.formatted("rotor", "")));
+        assertThrows(IllegalArgumentException.class, () -> read(gltf.formatted("rotor", ",\"mineassaultBarrels\":2.5")));
+        assertThrows(IllegalArgumentException.class, () -> read(gltf.formatted("breech", ",\"mineassaultBarrels\":6")));
+    }
+
+    @Test
+    void singleModeSelectorNeedsASafe() {
+        String gltf = """
+                {"nodes":[{"name":"r","children":[1],"extras":{"mineassaultRole":"root"}},
+                  {"name":"lever","extras":{"mineassaultRole":"selector","mineassaultSelectorAxis":[1,0,0],
+                   "mineassaultDetents":[0]%s}}]}
+                """;
+        assertEquals(-90, read(gltf.formatted(",\"mineassaultSafe\":-90")).selector().safe(), 1e-6F);
+        assertThrows(IllegalArgumentException.class, () -> read(gltf.formatted("")));
+    }
+
+    @Test
+    void safetyKeepsItsOwnPress() {
+        SemanticRig rig = read("""
+                {"nodes":[{"name":"r","children":[1,2],"extras":{"mineassaultRole":"root"}},
+                  {"name":"m","extras":{"mineassaultRole":"mag_release","mineassaultPress":{"move":[1,0,0]}}},
+                  {"name":"s","extras":{"mineassaultRole":"safety","mineassaultPress":{"turn":30,"axis":[0,0,2]}}}]}
+                """);
+        assertEquals(30, rig.safety().turn(), 1e-6F);
+        assertEquals(1, rig.safety().axis().z(), 1e-6F);
+        assertEquals(1, rig.press().move().x(), 1e-6F);
+    }
+
+    @Test
     void gateAndHeldRoundExtrasParseOnTheirRolesOnly() {
         SemanticRig rig = read("""
                 {"nodes":[{"name":"r","children":[1,2],"extras":{"mineassaultRole":"root"}},

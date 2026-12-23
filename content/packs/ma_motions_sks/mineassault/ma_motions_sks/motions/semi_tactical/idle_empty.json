@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_sks:semi_tactical",
+  "action": "idleEmpty",
+  "model": "ma_motions_sks:models/motions/semi_tactical/idle_empty.glb",
+  "clip": "idleEmpty",
+  "start": 0.0,
+  "end": 0.033333,
+  "speed": 1.0,
+  "framed": true
+}

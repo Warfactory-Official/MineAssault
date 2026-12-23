@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_belt:crew_short_tactical",
+  "action": "magInEmpty",
+  "model": "ma_motions_belt:models/motions/crew_short_tactical/reload_empty.glb",
+  "clip": "reloadEmpty",
+  "start": 2.0184,
+  "end": 3.248,
+  "speed": 1.0,
+  "tail": 0.3712,
+  "framed": true,
+  "commit": 1.0788,
+  "cuts": [
+    2.552,
+    3.0508
+  ]
+}

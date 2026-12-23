@@ -11,7 +11,8 @@
       "ma_motions_bolt",
       "ma_sounds_stalker",
       "ma_recoil",
-      "ma_sniper_optics"
+      "ma_sniper_optics",
+      "ma_motions_ak"
     ]
   }
 }

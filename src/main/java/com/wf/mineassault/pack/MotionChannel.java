@@ -23,7 +23,7 @@ public enum MotionChannel {
     CHAMBER("chamber", RigRole.CHAMBER, RigRole.CHAMBER, RigRole.CHAMBER_GRAB),
     CYLINDER("cylinder", RigRole.CYLINDER, RigRole.CYLINDER, null),
     HAMMER("hammer", RigRole.HAMMER, RigRole.HAMMER, null),
-    COVER("cover", RigRole.FEED_COVER, RigRole.FEED_COVER, null),
+    COVER("cover", RigRole.FEED_COVER, RigRole.FEED_COVER, RigRole.COVER_GRAB),
     SLIDE("slide", RigRole.SLIDE, RigRole.SLIDE, null),
     /** Telescoping stock; motion rest = extended; {@link #optional}. */
     STOCK("stock", RigRole.STOCK, RigRole.STOCK, null),
@@ -65,6 +65,7 @@ public enum MotionChannel {
 
     /** Grab contact of a part it does not carry (bolt / handle / pump): target without the role => no pin. */
     public static boolean optionalContact(RigRole role) {
+        if (role == RigRole.SELECTOR) return true;
         for (MotionChannel channel : values()) {
             if (channel.grab == role && channel.grab != channel.origin) return true;
         }

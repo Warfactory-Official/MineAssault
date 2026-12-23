@@ -6,6 +6,6 @@
   "massKg": 0.2,
   "belt": {
     "link": "ma_lmgs:models/mag_7.62x54r_50_loose_link.glb",
-    "pitch": 0.01632
+    "pitch": 0.01524
   }
 }

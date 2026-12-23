@@ -7,12 +7,15 @@
     "id": "ma_defaults_lmgs",
     "tab": "[MA] Machine Guns",
     "requires": [
-      "ma_synth",
+      "ma_attachments",
+      "ma_motions_ak",
+      "ma_motions_ar",
       "ma_motions_belt",
       "ma_motions_lmg",
+      "ma_motions_scar",
+      "ma_recoil",
       "ma_sounds_stalker",
-      "ma_attachments",
-      "ma_recoil"
+      "ma_synth"
     ]
   }
 }

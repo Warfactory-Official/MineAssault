@@ -21,7 +21,7 @@ spec = importlib.util.spec_from_file_location('mineassault_upstream_validator', 
 up = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(up)
 up.TYPES = (*up.TYPES, 'motions')
-up.ACTIONS = (*up.ACTIONS, 'charge', 'unjam', 'barrelChange', 'barrelAssist', 'cookOff', 'beltFeed')
+up.ACTIONS = (*up.ACTIONS, 'charge', 'unjam', 'barrelChange', 'barrelAssist', 'cookOff', 'beltFeed', 'beltFeedOpen', 'magCheck')
 up.SOUND_KEYS = (*up.SOUND_KEYS, 'jam')
 up.ITEMLESS = (*up.ITEMLESS, 'motions')
 

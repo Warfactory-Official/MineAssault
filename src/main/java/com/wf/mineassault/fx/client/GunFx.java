@@ -175,13 +175,18 @@ public final class GunFx {
 
     /** Action step started {@code delay} s from now: its sounds, what it throws out of the gun, the third-person body clip. */
     public static void action(Entity e, GunDef def, GunAction a, float delay) {
+        action(e, def, a, delay, null);
+    }
+
+    /** {@code racked}: live round a {@code CHARGE} throws out; null => empty chamber. */
+    public static void action(Entity e, GunDef def, GunAction a, float delay, @Nullable ResourceLocation racked) {
         float t = now(0) + delay;
         int id = e.getId();
         GunSoundKeys.step(def, a, t, (at, s) -> CUES.add(new Cue(id, at, s)));
         GunState held = e instanceof Player p && p.getMainHandItem().getItem() instanceof GunItem g
                 ? Underbarrel.armed(g.def(), Guns.state(p.getMainHandItem())).state() : null;
         GunSoundEvents.action(def, a, held != null && held.chamber().isEmpty(), t, (at, s) -> CUES.add(new Cue(id, at, s)));
-        eject(e, def, a, t);
+        eject(e, def, a, t, racked);
         if (e instanceof Player p && delay == 0) {
             ThirdPersonAnim.once(p, a);
         }
@@ -192,7 +197,13 @@ public final class GunFx {
      * Cases / rounds step {@code a} throws out: a manual cycle or an unjam of a chambered round => that live cartridge;
      * else the kept spent cases (cycle, load, cylinder unload); an extractor's unload => the live ones too.
      */
-    private static void eject(Entity e, GunDef def, GunAction a, float t) {
+    private static void eject(Entity e, GunDef def, GunAction a, float t, @Nullable ResourceLocation racked) {
+        if (a == GunAction.CHARGE) {
+            if (racked != null && def.action() != GunDef.Action.OPEN) {
+                MuzzleFx.live(e, def, List.of(racked), late(def, t, a), seated(def));
+            }
+            return;
+        }
         boolean cycle = a == GunAction.CYCLE, unload = a == GunAction.UNLOAD && GunLogic.cylinder(def);
         boolean unjam = a == GunAction.UNJAM && def.action() != GunDef.Action.OPEN;
         if (!cycle && !unload && !unjam && a != GunAction.LOAD_START && a != GunAction.LOAD_START_EMPTY) {
@@ -206,13 +217,18 @@ public final class GunFx {
                 && def.action() == GunDef.Action.MANUAL && s.bolt() == Bolt.READY
                 && !MuzzleFx.holding(e.getId(), def.id()));
         if (chambered) {
-            MuzzleFx.live(e, def, List.of(s.chamber().get()), t, ride);
+            MuzzleFx.live(e, def, List.of(s.chamber().get()), unjam ? late(def, t, GunActions.UNJAM) : t, ride);
         } else if (!unjam) {
             MuzzleFx.release(e, def, s, t, ride);
         }
         if (unload && s != null && rig != null && rig.has(RigRole.EXTRACTOR)) {
             MuzzleFx.live(e, def, IntStream.range(0, s.internal().total()).mapToObj(s.internal()::at).toList(), t, false);
         }
+    }
+
+    /** Hand-paced strokes let go of the round anywhere in the clip: port fallback only after it. */
+    private static float late(GunDef def, float t, GunAction... chain) {
+        return seated(def) ? t + Math.max(0, ActionTimes.ticks(def, chain) / 20F - MuzzleFx.RIDE_GRACE) : t;
     }
 
     /** Armed state when {@code def} is the fitted underbarrel, else the host's. */
@@ -300,7 +316,7 @@ public final class GunFx {
                 GunDef w = Underbarrel.weapon(Guns.state(p.getMainHandItem()));
                 if (w != null) action(p, w, ev.action(), 0);
             }
-            default -> action(p, a.def(), ev.action(), 0);
+            default -> action(p, a.def(), ev.action(), 0, ev.round().orElse(null));
         }
     }
 

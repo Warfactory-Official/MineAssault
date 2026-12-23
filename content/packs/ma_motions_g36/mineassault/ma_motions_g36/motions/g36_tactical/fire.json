@@ -1,0 +1,10 @@
+{
+  "family": "ma_motions_g36:g36_tactical",
+  "action": "fire",
+  "model": "ma_motions_g36:models/motions/g36_tactical/fire.glb",
+  "clip": "fire",
+  "start": 0.0,
+  "end": 0.2,
+  "speed": 1.0,
+  "framed": true
+}

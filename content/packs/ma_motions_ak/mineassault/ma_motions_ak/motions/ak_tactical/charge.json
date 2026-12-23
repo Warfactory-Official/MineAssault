@@ -1,0 +1,15 @@
+{
+  "family": "ma_motions_ak:ak_tactical",
+  "action": "charge",
+  "model": "ma_motions_ak:models/motions/ak_tactical/charge.glb",
+  "clip": "charge",
+  "start": 0.0,
+  "end": 1.0,
+  "speed": 1.0,
+  "tail": 0.35,
+  "framed": true,
+  "cuts": [
+    0.5,
+    0.8
+  ]
+}

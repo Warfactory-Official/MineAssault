@@ -85,7 +85,7 @@
     }
   },
   "flash": "pistol",
-  "animationFamily": "ma_motions_pistol:pistol",
+  "animationFamily": "ma_motions_pistol:pistol_plain_tactical",
   "sounds": {
     "dryFire": {
       "event": "ma_stalker:h/sig220/dry",
@@ -111,238 +111,206 @@
       "event": "ma_stalker:sd_3p/9mm",
       "range": 16.0
     },
-    "modeSwitch": {
-      "event": "ma_motions_pistol:fire_select",
-      "range": 16
-    },
-    "unload.0": {
-      "event": "ma_motions_pistol:glock_17/glock17_reload_empty_magout",
-      "range": 16
-    },
     "casing": {
       "event": "ma_synth:casing",
       "range": 8.0,
       "delay": 0.5
     },
-    "inspect.0": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_raise",
-      "range": 16
-    },
-    "inspect.1": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_turn",
-      "range": 16
-    },
-    "inspect.10": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_end",
-      "range": 16
-    },
-    "inspect.2": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_tilt",
-      "range": 16
-    },
-    "inspect.3": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_rattle",
-      "range": 16
-    },
-    "inspect.4": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_magout",
-      "range": 16
-    },
-    "inspect.5": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_magcheck",
-      "range": 16
-    },
-    "inspect.6": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_magin",
-      "range": 16
-    },
-    "inspect.7": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_rackcheck",
-      "range": 16
-    },
-    "inspect.8": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_rackon",
-      "range": 16
-    },
-    "inspect.9": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_rackhit",
-      "range": 16
-    },
-    "inspectEmpty.0": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_start",
-      "range": 16
-    },
-    "inspectEmpty.1": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_turn",
-      "range": 16
-    },
-    "inspectEmpty.10": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_rackcheck",
-      "range": 16
-    },
-    "inspectEmpty.11": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_end",
-      "range": 16
-    },
-    "inspectEmpty.2": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_move",
-      "range": 16
-    },
-    "inspectEmpty.3": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_rattle",
-      "range": 16
-    },
-    "inspectEmpty.4": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_magout",
-      "range": 16
-    },
-    "inspectEmpty.5": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_magcheck",
-      "range": 16
-    },
-    "inspectEmpty.6": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_magtoss",
-      "range": 16
-    },
-    "inspectEmpty.7": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_rackcheck",
-      "range": 16
-    },
-    "inspectEmpty.8": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_magback",
-      "range": 16
-    },
-    "inspectEmpty.9": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_magin",
-      "range": 16
-    },
-    "inspectUnloaded.0": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_raise",
-      "range": 16
-    },
-    "inspectUnloaded.1": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_turn",
-      "range": 16
-    },
-    "inspectUnloaded.2": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_tilt",
-      "range": 16
-    },
-    "inspectUnloaded.3": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_rackcheck",
-      "range": 16
-    },
-    "inspectUnloaded.4": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_rackon",
-      "range": 16
-    },
-    "inspectUnloaded.5": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_rackhit",
-      "range": 16
-    },
-    "inspectUnloaded.6": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_end",
-      "range": 16
-    },
-    "inspectUnloadedEmpty.0": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_start",
-      "range": 16
-    },
-    "inspectUnloadedEmpty.1": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_turn",
-      "range": 16
-    },
-    "inspectUnloadedEmpty.2": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_empty_move",
-      "range": 16
-    },
-    "inspectUnloadedEmpty.3": {
-      "event": "ma_motions_pistol:glock_17/glock17_inspect_end",
-      "range": 16
-    },
-    "drawEmpty": {
-      "event": "ma_stalker:h/sig220/draw",
-      "range": 16
-    },
-    "reloadEmpty.0.0": {
-      "event": "ma_stalker:h/sig220/reload_empty/magout.a0",
-      "range": 16,
-      "delay": 0.0
-    },
-    "reloadEmpty.0.1": {
-      "event": "ma_stalker:h/sig220/reload_empty/magout.a1",
-      "range": 16,
-      "delay": 0.36
-    },
-    "reloadEmpty.1.0": {
-      "event": "ma_stalker:h/sig220/reload_empty/magin.a0",
-      "range": 16,
-      "delay": 0.0
-    },
-    "reloadEmpty.1.1": {
-      "event": "ma_stalker:h/sig220/reload_empty/magin.a1",
-      "range": 16,
-      "delay": 0.17
-    },
-    "reloadEmpty.2.0": {
-      "event": "ma_stalker:h/sig220/reload_empty/charge.a0",
-      "range": 16,
-      "delay": 0.0
-    },
-    "reloadEmpty.2.1": {
-      "event": "ma_stalker:h/sig220/reload_empty/charge.a1",
-      "range": 16,
-      "delay": 0.1033
-    },
-    "reloadTactical.1.0": {
-      "event": "ma_stalker:h/sig220/reload/magout.a0",
-      "range": 16,
-      "delay": 0.0
-    },
-    "reloadTactical.1.1": {
-      "event": "ma_stalker:h/sig220/reload/magout.a1",
-      "range": 16,
-      "delay": 0.1
-    },
-    "reloadTactical.2.0": {
-      "event": "ma_stalker:h/sig220/reload/magin.a0",
-      "range": 16,
-      "delay": 0.0
-    },
-    "reloadTactical.2.1": {
-      "event": "ma_stalker:h/sig220/reload/magin.a1",
-      "range": 16,
-      "delay": 0.17
-    },
-    "loadStart.1.0": {
-      "event": "ma_stalker:h/sig220/reload_empty/magin.a0",
-      "range": 16,
-      "delay": 0.0
-    },
-    "loadStart.1.1": {
-      "event": "ma_stalker:h/sig220/reload_empty/magin.a1",
-      "range": 16,
-      "delay": 0.17
-    },
-    "charge.0.0": {
-      "event": "ma_stalker:h/sig220/reload_empty/charge.a0",
-      "range": 16,
-      "delay": 0.0
-    },
-    "charge.0.1": {
-      "event": "ma_stalker:h/sig220/reload_empty/charge.a1",
-      "range": 16,
-      "delay": 0.1033
-    },
     "draw.0.0": {
       "event": "ma_stalker:h/sig220/draw.a0",
-      "range": 16,
-      "delay": 0.0
+      "range": 16
     },
     "draw.0.1": {
       "event": "ma_stalker:h/sig220/draw.a1",
       "range": 16,
       "delay": 0.1
+    },
+    "reloadTactical.2.0": {
+      "event": "ma_stalker:h/sig220/reload/magout.a0",
+      "range": 16,
+      "delay": 0.026
+    },
+    "reloadTactical.2.1": {
+      "event": "ma_stalker:h/sig220/reload/magout.a1",
+      "range": 16,
+      "delay": 0.126
+    },
+    "reloadTactical.2.2": {
+      "event": "ma_stalker:h/sig220/reload/magin.a0",
+      "range": 16,
+      "delay": 1.316
+    },
+    "reloadTactical.3": {
+      "event": "ma_stalker:h/sig220/reload/magin.a1",
+      "range": 16,
+      "delay": 0.136
+    },
+    "unload.2.0": {
+      "event": "ma_stalker:h/sig220/reload/magout.a0",
+      "range": 16,
+      "delay": 0.026
+    },
+    "unload.2.1": {
+      "event": "ma_stalker:h/sig220/reload/magout.a1",
+      "range": 16,
+      "delay": 0.126
+    },
+    "loadStart.2.0": {
+      "event": "ma_stalker:h/sig220/reload/magin.a0",
+      "range": 16,
+      "delay": 0.046
+    },
+    "loadStart.2.1": {
+      "event": "ma_stalker:h/sig220/reload/magin.a1",
+      "range": 16,
+      "delay": 0.216
+    },
+    "magCheck.1.0": {
+      "event": "ma_stalker:h/sig220/reload/magout.a0",
+      "range": 16,
+      "delay": 0.016
+    },
+    "magCheck.1.1": {
+      "event": "ma_stalker:h/sig220/reload/magout.a1",
+      "range": 16,
+      "delay": 0.116
+    },
+    "magCheck.4.0": {
+      "event": "ma_stalker:h/sig220/reload/magin.a0",
+      "range": 16,
+      "delay": 0.071
+    },
+    "magCheck.4.1": {
+      "event": "ma_stalker:h/sig220/reload/magin.a1",
+      "range": 16,
+      "delay": 0.241
+    },
+    "inspectEmpty.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_raise",
+      "range": 16
+    },
+    "inspectEmpty.2.0": {
+      "event": "ma_stalker:h/sig220/reload/magout.a0",
+      "range": 16,
+      "delay": 0.016
+    },
+    "inspectEmpty.2.1": {
+      "event": "ma_stalker:h/sig220/reload/magout.a1",
+      "range": 16,
+      "delay": 0.117
+    },
+    "inspectEmpty.5.0": {
+      "event": "ma_stalker:h/sig220/reload/magin.a0",
+      "range": 16,
+      "delay": 0.071
+    },
+    "inspectEmpty.5.1": {
+      "event": "ma_stalker:h/sig220/reload/magin.a1",
+      "range": 16,
+      "delay": 0.241
+    },
+    "inspectUnloadedEmpty.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_raise",
+      "range": 16
+    },
+    "reloadEmpty.2.0": {
+      "event": "ma_stalker:h/sig220/reload/magout.a0",
+      "range": 16,
+      "delay": 0.026
+    },
+    "reloadEmpty.2.1": {
+      "event": "ma_stalker:h/sig220/reload/magout.a1",
+      "range": 16,
+      "delay": 0.126
+    },
+    "reloadEmpty.2.2": {
+      "event": "ma_stalker:h/sig220/reload/magin.a0",
+      "range": 16,
+      "delay": 1.316
+    },
+    "reloadEmpty.3": {
+      "event": "ma_stalker:h/sig220/reload/magin.a1",
+      "range": 16,
+      "delay": 0.136
+    },
+    "reloadEmpty.4": {
+      "event": "ma_synth:foley/sig220_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.29
+    },
+    "charge.1.0": {
+      "event": "ma_synth:foley/sig220_reload_empty_charge_pull",
+      "range": 16,
+      "delay": 0.07
+    },
+    "charge.1.1": {
+      "event": "ma_synth:foley/sig220_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.33
+    },
+    "inspect.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_raise",
+      "range": 16
+    },
+    "inspect.2.0": {
+      "event": "ma_stalker:h/sig220/reload/magout.a0",
+      "range": 16,
+      "delay": 0.016
+    },
+    "inspect.2.1": {
+      "event": "ma_stalker:h/sig220/reload/magout.a1",
+      "range": 16,
+      "delay": 0.117
+    },
+    "inspect.5.0": {
+      "event": "ma_stalker:h/sig220/reload/magin.a0",
+      "range": 16,
+      "delay": 0.071
+    },
+    "inspect.5.1": {
+      "event": "ma_stalker:h/sig220/reload/magin.a1",
+      "range": 16,
+      "delay": 0.241
+    },
+    "inspect.6": {
+      "event": "ma_synth:foley/sig220_reload_empty_charge_pull",
+      "range": 16,
+      "delay": 0.377
+    },
+    "inspect.7": {
+      "event": "ma_synth:foley/sig220_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.39
+    },
+    "inspectUnloaded.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_inspect_raise",
+      "range": 16
+    },
+    "inspectUnloaded.2": {
+      "event": "ma_synth:foley/sig220_reload_empty_charge_pull",
+      "range": 16,
+      "delay": 0.38
+    },
+    "inspectUnloaded.3": {
+      "event": "ma_synth:foley/sig220_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.39
+    },
+    "unjam.0": {
+      "event": "ma_stalker:h/sig220/reload/magin.a1",
+      "range": 16,
+      "volume": 0.5,
+      "delay": 0.241
+    },
+    "unjam.3": {
+      "event": "ma_synth:foley/sig220_reload_empty_charge_pull",
+      "range": 16,
+      "delay": 0.08
+    },
+    "unjam.4": {
+      "event": "ma_synth:foley/sig220_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.007
     }
   },
   "slots": {

@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_pump:pump_tactical",
+  "action": "inspectEmpty",
+  "model": "ma_motions_pump:models/motions/pump_tactical/inspect_empty.glb",
+  "clip": "inspectEmpty",
+  "start": 0.0,
+  "end": 3.57,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.95,
+    1.8,
+    2.15,
+    2.93,
+    3.15
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_pump:pump_tactical",
+  "action": "unload",
+  "model": "ma_motions_pump:models/motions/pump_tactical/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 1.62,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.28,
+    0.45,
+    0.72,
+    0.89,
+    1.1
+  ]
+}

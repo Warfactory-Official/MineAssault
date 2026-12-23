@@ -13,7 +13,8 @@
       "ma_sounds_stalker",
       "ma_motions_belt",
       "ma_motions_rpg",
-      "ma_recoil"
+      "ma_recoil",
+      "ma_motions_ak"
     ]
   }
 }

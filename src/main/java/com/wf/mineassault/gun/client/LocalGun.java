@@ -24,6 +24,7 @@ import com.wf.mineassault.anim.GunAnimator;
 import com.wf.mineassault.attach.*;
 import com.wf.mineassault.attach.client.AttachScreen;
 import com.wf.mineassault.fire.*;
+import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.fx.client.GunFx;
 import com.wf.mineassault.fx.client.GunSoundEvents;
 import com.wf.mineassault.gun.*;
@@ -338,7 +339,7 @@ public final class LocalGun {
         return held == null || rmb.sprintAllowed(ads.v());
     }
 
-    /** HUD opacity [0, 1]: timed actions and mag check show it, then it fades. */
+    /** HUD opacity [0, 1]: timed actions, mag check and inspect commits show it, then it fades. */
     public static float hudAlpha(float now) {
         return hudUntil + HUD_FADE_S <= now ? 0 : now < hudUntil ? 1 : 1 - (now - hudUntil) / HUD_FADE_S;
     }
@@ -564,8 +565,13 @@ public final class LocalGun {
     /** Sounds ({@code def}'s) + third-person clip of the action {@link #anim} just queued. */
     /** Running action's cues => replaced: an interruptible inspect's pending sounds die with it. */
     private static void cues(LocalPlayer p, GunDef def) {
+        cues(p, def, null);
+    }
+
+    /** {@code racked}: {@link GunFx#action(Entity, GunDef, GunAction, float, ResourceLocation)}. */
+    private static void cues(LocalPlayer p, GunDef def, @Nullable ResourceLocation racked) {
         GunFx.cancel(p);
-        anim.steps((a, off) -> GunFx.action(p, def, a, off));
+        anim.steps((a, off) -> GunFx.action(p, def, a, off, racked));
     }
 
     /** Trigger + alt-fire key this tick: edges, held emission, shots. */
@@ -588,6 +594,7 @@ public final class LocalGun {
         }
         Mechanics.Trigger main = m.effective(armed.state().mode(), false).trigger();
         triggerProgress = progress(main, mainTrigger);
+        anim.spin(main instanceof Mechanics.Trigger.Windup ? triggerProgress : 0);
         // Pull fired => trigger stays back (hammer down) until released.
         anim.trigger(triggerProgress, !(main instanceof Mechanics.Trigger.Pull) ? Float.NaN
                 : !mainTrigger.down() ? 0 : Double.isNaN(mainTrigger.pressT()) ? 1 : triggerProgress);
@@ -624,6 +631,10 @@ public final class LocalGun {
             Vec3 o = held ? heldMuzzle(p, def, host, tmp2) : Vec3.ZERO;
             PacketDistributor.sendToServer(new TriggerInput(alt, trigger, clock, tmp2[0], tmp2[1], (float) o.x,
                     (float) o.y, (float) o.z));
+            SoundSpec spin = edge ? GunSoundKeys.spin(w, eff.trigger(), trigger) : null;
+            if (spin != null) {
+                GunFx.play(p, spin);
+            }
             if (held && trigger && tc.allows(eff.trigger(), clock) && GunLogic.roundsLeft(w, armed.state()) > 0
                     && eff.delivery() instanceof Mechanics.Delivery.Beam b) {
                 ownBeam(p, o, tmp2, b);
@@ -924,6 +935,9 @@ public final class LocalGun {
             }
         }
         keyLogic.tickUnder(s, now);
+        if (anim.claimReveal(now)) {
+            hudUntil = now + HUD_SHOW_S;
+        }
         boolean blocked = Gates.blocked(p);
         keys(p, def, s, blocked, now);
         GunAction act = anim.action(now);
@@ -973,6 +987,7 @@ public final class LocalGun {
         bipod.step(aim.rest == Rest.BIPOD ? 1 : 0, Bipods.step(def, s));
         selector.step(def.fireModes().indexOf(keyLogic.selectorMode(s, now)), GunAnimator.selectorStep(def));
         anim.base(anim.baseFor(ads.v(), empty), now);
+        anim.jammed(s.bolt() == Bolt.JAMMED, now);
         anim.hints(ads.v());
         anim.stride(stride.v());
     }
@@ -1085,11 +1100,6 @@ public final class LocalGun {
     }
 
     private static void keys(LocalPlayer p, GunDef def, GunState s, boolean blocked, float now) {
-        while (GunKeys.MAG_CHECK.consumeClick()) {
-            if (!KeyClaims.taken(GunKeys.MAG_CHECK)) {
-                hudUntil = now + HUD_SHOW_S;
-            }
-        }
         while (GunKeys.ZOOM.consumeClick()) {
             ViewPort.get().cycleScope(1);
         }
@@ -1150,7 +1160,7 @@ public final class LocalGun {
             } else {
                 anim.play(action, now);
             }
-            cues(p, w);
+            cues(p, w, armed.state().chamber().orElse(null));
             send(keyLogic.cycleKind());
         }
         while (GunKeys.UNDERBARREL.consumeClick()) {
@@ -1212,6 +1222,21 @@ public final class LocalGun {
                     anim.play(inspect.clip(), now);
                 }
                 cues(p, inspect.under() ? w : def);
+            }
+        }
+        boolean check = false;
+        while (GunKeys.MAG_CHECK.consumeClick()) {
+            check |= !KeyClaims.taken(GunKeys.MAG_CHECK);
+        }
+        if (check) {
+            switch (keyLogic.magCheck()) {
+                case CLIP -> {
+                    anim.play(GunAction.MAG_CHECK, now);
+                    cues(p, def);
+                }
+                case READOUT -> hudUntil = now + HUD_SHOW_S;
+                case NONE -> {
+                }
             }
         }
     }

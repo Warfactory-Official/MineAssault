@@ -4,6 +4,7 @@
 GemRender's NativeImage.read hook decodes them (>= 0.1.25). Writes only files that pass the gates to <out>/<rel>; the rest ship unchanged.
 Palette gate: 256-colour quantization kept iff alpha-premultiplied PSNR >= MIN_PSNR (and the PNG was not already a smaller palette).
 WebP gate: size < MAX_RATIO of the original PNG, original >= MIN_BYTES.
+LOSSY paths, opaque only: lossy WebP at LOSSY_QUALITY, 63 kB vs 317 kB lossless per 1024 px gun.
 """
 import io
 import os
@@ -18,6 +19,8 @@ MIN_PSNR = 40.0
 MAX_RATIO = 0.9
 MIN_BYTES = 4096
 SKIP = {'pack.png'}
+LOSSY = '/textures/gun/'
+LOSSY_QUALITY = 90
 
 
 def premultiplied(rgba):
@@ -31,11 +34,20 @@ def webp(image):
     return buf.getvalue()
 
 
+def lossy_webp(image):
+    buf = io.BytesIO()
+    image.convert('RGB').save(buf, 'WEBP', quality=LOSSY_QUALITY, method=6, use_sharp_yuv=True)
+    return buf.getvalue()
+
+
 def convert(path):
     raw = open(path, 'rb').read()
     if len(raw) < MIN_BYTES:
         return None
     image = Image.open(io.BytesIO(raw)).convert('RGBA')
+    if LOSSY in path.replace(os.sep, '/') and image.getextrema()[3][0] == 255:
+        out = lossy_webp(image)
+        return out if len(out) < len(raw) * MAX_RATIO else None
     quant = image.quantize(256, method=Image.Quantize.LIBIMAGEQUANT, dither=Image.Dither.NONE)
     mse = ((premultiplied(np.asarray(image)) - premultiplied(np.asarray(quant.convert('RGBA')))) ** 2).mean()
     psnr = 99.0 if mse == 0 else 10 * np.log10(255.0 ** 2 / mse)

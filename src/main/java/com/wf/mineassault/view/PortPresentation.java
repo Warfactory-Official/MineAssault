@@ -87,7 +87,7 @@ final class PortPresentation {
     static boolean presents(@Nullable GunAction a) {
         return a != null && switch (a) {
             case CYCLE, CHARGE, UNJAM, RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, MAG_IN_TACTICAL, MAG_IN_EMPTY, UNLOAD,
-                 INSPECT, INSPECT_EMPTY, INSPECT_UNLOADED, INSPECT_UNLOADED_EMPTY, LOAD_START, LOAD_START_EMPTY,
+                 INSPECT, INSPECT_EMPTY, INSPECT_UNLOADED, INSPECT_UNLOADED_EMPTY, MAG_CHECK, LOAD_START, LOAD_START_EMPTY,
                  LOAD_LOOP, LOAD_END -> true;
             default -> false;
         };

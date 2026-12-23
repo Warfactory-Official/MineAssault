@@ -84,12 +84,8 @@
     }
   },
   "flash": "launcher",
-  "animationFamily": "ma_motions_rpg7:rpg7",
+  "animationFamily": "ma_motions_rpg7:rpg7_tactical",
   "sounds": {
-    "draw": {
-      "event": "ma_motions_rpg:rpg7/rpg7_draw",
-      "range": 16
-    },
     "dryFire": {
       "event": "ma_motions_rpg:dry_fire",
       "range": 16
@@ -106,49 +102,65 @@
       "event": "ma_motions_rpg:rpg7/rpg7_shoot.gen_distant",
       "range": 96.0
     },
-    "takedown": {
-      "event": "ma_motions_rpg:rpg7/rpg7_put_away",
+    "draw.0": {
+      "event": "ma_motions_rpg:rpg7/rpg7_draw",
       "range": 16
     },
-    "inspect.0.0": {
-      "event": "ma_motions_rpg:rpg7/rpg7_inspect.a0",
+    "takedown.1": {
+      "event": "ma_motions_rpg:rpg7/rpg7_put_away",
       "range": 16,
-      "delay": 0.12
+      "delay": 0.05
     },
-    "inspect.0.1": {
-      "event": "ma_motions_rpg:rpg7/rpg7_inspect.a1",
-      "range": 16,
-      "delay": 1.9
-    },
-    "inspectEmpty.0.0": {
-      "event": "ma_motions_rpg:rpg7/rpg7_inspect_empty.a0",
-      "range": 16,
-      "delay": 0.12
-    },
-    "inspectEmpty.0.1": {
-      "event": "ma_motions_rpg:rpg7/rpg7_inspect_empty.a1",
-      "range": 16,
-      "delay": 1.9
-    },
-    "loadStart.0.0": {
+    "loadStart.0": {
       "event": "ma_motions_rpg:rpg7/rpg7_reload.a0",
-      "range": 16,
-      "delay": 0.12
+      "range": 16
     },
-    "loadStart.0.1": {
+    "loadStart.2": {
       "event": "ma_motions_rpg:rpg7/rpg7_reload.a1",
       "range": 16,
-      "delay": 1.18
+      "delay": 0.292
     },
-    "loadStart.0.2": {
+    "loadStart.4": {
       "event": "ma_motions_rpg:rpg7/rpg7_reload.a2",
       "range": 16,
-      "delay": 1.62
+      "delay": 0.016
     },
-    "loadStart.0.3": {
+    "loadStart.5": {
       "event": "ma_motions_rpg:rpg7/rpg7_reload.a3",
       "range": 16,
-      "delay": 1.92
+      "delay": 0.06
+    },
+    "unload.0": {
+      "event": "ma_motions_rpg:rpg7/rpg7_reload.a0",
+      "range": 16
+    },
+    "unload.1": {
+      "event": "ma_motions_rpg:rpg7/rpg7_reload.a2",
+      "range": 16,
+      "delay": 0.126
+    },
+    "unload.3": {
+      "event": "ma_motions_rpg:rpg7/rpg7_reload.a1",
+      "range": 16,
+      "delay": 0.12
+    },
+    "inspect.0": {
+      "event": "ma_motions_rpg:rpg7/rpg7_inspect.a0",
+      "range": 16
+    },
+    "inspect.1": {
+      "event": "ma_motions_rpg:rpg7/rpg7_inspect.a1",
+      "range": 16,
+      "delay": 0.55
+    },
+    "inspectEmpty.0": {
+      "event": "ma_motions_rpg:rpg7/rpg7_inspect.a0",
+      "range": 16
+    },
+    "inspectEmpty.1": {
+      "event": "ma_motions_rpg:rpg7/rpg7_inspect.a1",
+      "range": 16,
+      "delay": 0.55
     }
   },
   "roundNodes": {

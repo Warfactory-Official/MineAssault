@@ -37,7 +37,7 @@
   },
   "belt": {
     "link": "ma_crew:models/mag_40x53_48_can_link.glb",
-    "pitch": 0.02164
+    "pitch": 0.03520
   },
   "hudShape": [
     [

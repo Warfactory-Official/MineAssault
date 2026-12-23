@@ -33,7 +33,7 @@ public record MagDraw(MagazineDef def, int rounds, int half, @Nullable GunDef.Ma
      */
     public static boolean inStep(@Nullable GunAction a) {
         return a == GunAction.MAG_IN_TACTICAL || a == GunAction.MAG_IN_EMPTY || a == GunAction.LOAD_START
-                || a == GunAction.LOAD_END || a == GunAction.BELT_FEED;
+                || a == GunAction.LOAD_END || a == GunAction.BELT_FEED || a == GunAction.BELT_FEED_OPEN;
     }
 
     /** Own model seated at MAG_SOCKET; else the gun's mesh stands for it. */

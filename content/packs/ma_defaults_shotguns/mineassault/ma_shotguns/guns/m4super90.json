@@ -92,12 +92,8 @@
     }
   },
   "flash": "shotgun",
-  "animationFamily": "ma_motions_semi:semi",
+  "animationFamily": "ma_motions_semi:tube_semi_tactical",
   "sounds": {
-    "draw": {
-      "event": "ma_motions_semi:m1014/m1014_draw",
-      "range": 16
-    },
     "dryFire": {
       "event": "ma_stalker:h/benelli_m4/dry",
       "range": 16
@@ -122,118 +118,143 @@
       "event": "ma_stalker:sd_3p/shotgun",
       "range": 16.0
     },
-    "loadLoop.1": {
-      "event": "ma_motions_semi:m1014/m1014_reload_once",
-      "range": 16
-    },
-    "modeSwitch": {
-      "event": "ma_motions_semi:fire_select",
-      "range": 16
-    },
-    "takedown": {
-      "event": "ma_motions_semi:m1014/m1014_put_away",
-      "range": 16
-    },
     "casing": {
       "event": "ma_synth:casing_shotgun",
       "range": 8.0,
       "delay": 0.5
     },
-    "inspect.1": {
-      "event": "ma_motions_semi:m1014/m1014_move2",
+    "draw.0.0": {
+      "event": "ma_motions_semi:m1014/m1014_draw",
       "range": 16
     },
-    "inspect.2": {
-      "event": "ma_motions_semi:m1014/m1014_move3",
-      "range": 16
+    "draw.0.1": {
+      "event": "ma_motions_semi:fire_select",
+      "range": 16,
+      "volume": 0.5,
+      "delay": 0.336
     },
-    "inspect.3": {
-      "event": "ma_motions_semi:m1014/cloth_move_4",
-      "range": 16
+    "takedown.0": {
+      "event": "ma_motions_semi:fire_select",
+      "range": 16,
+      "volume": 0.5,
+      "delay": 0.12
     },
-    "inspect.4": {
-      "event": "ma_motions_semi:m1014/m1014_rackon",
-      "range": 16
+    "takedown.2": {
+      "event": "ma_motions_semi:m1014/m1014_put_away",
+      "range": 16,
+      "delay": 0.08
     },
-    "inspect.5": {
-      "event": "ma_motions_semi:m1014/m1014_rackin",
-      "range": 16
-    },
-    "inspect.6": {
-      "event": "ma_motions_semi:m1014/m1014_move4",
-      "range": 16
-    },
-    "inspect.7": {
-      "event": "ma_motions_semi:m1014/m1014_reset",
-      "range": 16
-    },
-    "inspect.8": {
-      "event": "ma_motions_semi:m1014/m1014_inspect_end",
-      "range": 16
-    },
-    "inspectEmpty.1": {
-      "event": "ma_motions_semi:m1014/m1014_move2",
-      "range": 16
-    },
-    "inspectEmpty.2": {
-      "event": "ma_motions_semi:m1014/m1014_move3",
-      "range": 16
-    },
-    "inspectEmpty.3": {
-      "event": "ma_motions_semi:m1014/cloth_move_4",
-      "range": 16
-    },
-    "inspectEmpty.5": {
-      "event": "ma_motions_semi:m1014/m1014_rackon",
-      "range": 16
-    },
-    "inspectEmpty.6": {
-      "event": "ma_motions_semi:m1014/m1014_rackin",
-      "range": 16
-    },
-    "inspectEmpty.7": {
-      "event": "ma_motions_semi:m1014/m1014_move4",
-      "range": 16
-    },
-    "inspectEmpty.8": {
-      "event": "ma_motions_semi:m1014/m1014_reset",
-      "range": 16
-    },
-    "inspectEmpty.9": {
-      "event": "ma_motions_semi:m1014/m1014_inspect_end",
-      "range": 16
-    },
-    "loadEnd.1": {
-      "event": "ma_motions_semi:m1014/m1014_reset",
-      "range": 16
-    },
-    "loadStart.1": {
+    "loadStart.0": {
       "event": "ma_motions_semi:m1014/m1014_move1",
       "range": 16
     },
-    "loadStartEmpty.0": {
-      "event": "ma_motions_semi:m1014/m1014_move1",
+    "loadLoop.1": {
+      "event": "ma_motions_semi:m1014/cloth_move_4",
+      "range": 16
+    },
+    "loadLoop.2": {
+      "event": "ma_motions_semi:m1014/m1014_bulletinbore",
+      "range": 16,
+      "delay": 0.115
+    },
+    "loadEnd.0": {
+      "event": "ma_motions_semi:m1014/m1014_move4",
       "range": 16
     },
     "loadStartEmpty.1": {
-      "event": "ma_motions_semi:m1014/m1014_rackon",
-      "range": 16
+      "event": "ma_motions_semi:m1014/m1014_move1",
+      "range": 16,
+      "delay": 0.1
     },
-    "loadStartEmpty.2": {
-      "event": "ma_motions_semi:m1014/cloth_move_4",
-      "range": 16
-    },
-    "loadStartEmpty.3": {
+    "loadStartEmpty.3.0": {
       "event": "ma_motions_semi:m1014/m1014_bulletinbore",
-      "range": 16
+      "range": 16,
+      "delay": 0.045
+    },
+    "loadStartEmpty.3.1": {
+      "event": "ma_motions_semi:m1014/m1014_rackin",
+      "range": 16,
+      "delay": 0.277
     },
     "loadStartEmpty.4": {
-      "event": "ma_motions_semi:m1014/m1014_rackin",
+      "event": "ma_motions_semi:m1014/cloth_move_4",
+      "range": 16,
+      "delay": 0.05
+    },
+    "magCheck.0": {
+      "event": "ma_motions_semi:m1014/m1014_move1",
       "range": 16
     },
-    "loadStartEmpty.5": {
-      "event": "ma_motions_semi:m1014/m1014_move2",
+    "magCheck.2": {
+      "event": "ma_motions_semi:m1014/cloth_move_4",
+      "range": 16,
+      "delay": 0.06
+    },
+    "magCheck.3": {
+      "event": "ma_motions_semi:m1014/m1014_move4",
+      "range": 16,
+      "delay": 0.18
+    },
+    "unjam.0.0": {
+      "event": "ma_motions_semi:m1014/m1014_move3",
+      "range": 16,
+      "delay": 0.02
+    },
+    "unjam.0.1": {
+      "event": "ma_motions_semi:m1014/m1014_rackon",
+      "range": 16,
+      "delay": 0.324
+    },
+    "unjam.2": {
+      "event": "ma_motions_semi:m1014/m1014_rackin",
+      "range": 16,
+      "delay": 0.254
+    },
+    "charge.0": {
+      "event": "ma_motions_semi:m1014/m1014_rackon",
+      "range": 16,
+      "delay": 0.224
+    },
+    "charge.1": {
+      "event": "ma_motions_semi:m1014/m1014_rackin",
+      "range": 16,
+      "delay": 0.277
+    },
+    "inspect.0": {
+      "event": "ma_motions_semi:m1014/m1014_move1",
       "range": 16
+    },
+    "inspect.1.0": {
+      "event": "ma_motions_semi:m1014/m1014_move3",
+      "range": 16
+    },
+    "inspect.1.1": {
+      "event": "ma_motions_semi:m1014/cloth_move_4",
+      "range": 16,
+      "delay": 0.8
+    },
+    "inspect.2": {
+      "event": "ma_motions_semi:m1014/m1014_rackon",
+      "range": 16,
+      "delay": 0.124
+    },
+    "inspect.3": {
+      "event": "ma_motions_semi:m1014/m1014_rackin",
+      "range": 16,
+      "delay": 0.337
+    },
+    "inspectEmpty.0": {
+      "event": "ma_motions_semi:m1014/m1014_move1",
+      "range": 16
+    },
+    "inspectEmpty.1.0": {
+      "event": "ma_motions_semi:m1014/m1014_move3",
+      "range": 16
+    },
+    "inspectEmpty.1.1": {
+      "event": "ma_motions_semi:m1014/cloth_move_4",
+      "range": 16,
+      "delay": 0.8
     }
   },
   "rails": {

@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_belt:crew_tactical",
+  "action": "draw",
+  "model": "ma_motions_belt:models/motions/crew_tactical/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 1.1832,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.4872
+  ],
+  "lever": [
+    0.464,
+    0.551
+  ]
+}

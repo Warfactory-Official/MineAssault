@@ -33,6 +33,14 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Render-side crossfade wiring. */
 class GunRigTest {
+    @Test
+    void rotorFollowsTheSpinAndNeverStrobesBackwards() {
+        float barrel = (float) Math.PI / 3, rate = 50 * barrel;
+        assertEquals(0.5F * rate / 240, GunRig.rotorTurn(0, 0.5F, 1 / 240F, rate, 0.4F * barrel), 1e-5F);
+        assertEquals(1 + 0.4F * barrel, GunRig.rotorTurn(1, 1, 1 / 30F, rate, 0.4F * barrel), 1e-5F);
+        assertEquals(2, GunRig.rotorTurn(2, 0, 1, rate, 0.4F * barrel), 1e-6F);
+    }
+
     private static final String BENCH = System.getProperty("mineassault.bench.blend", "");
 
     /** Two nodes at rest origin; clip {@code name} holds node 0 at {@code t}. */

@@ -20,13 +20,13 @@ from malib.axes import AXIS_VECTORS, source_to_canonical_basis
 ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front '
                       'mag_socket mag_drop load_socket held_round load_gate pump chamber cylinder hammer pump_grab charging_handle charging_grab '
                       'bolt slide trigger '
-                      'selector mount grab sight_eye sight_lens belt_feed belt_box_socket belt_spawn belt_mouth rail_start rail_end '
-                      'mount_socket mount_end bolt_grab chamber_grab stock bipod bipod_left_contact bipod_right_contact bipod_leg_left bipod_leg_right laser flashlight '
+                      'selector safety mount grab sight_eye sight_lens belt_feed belt_box_socket belt_spawn belt_mouth rail_start rail_end '
+                      'mount_socket mount_end bolt_grab cover_grab chamber_grab stock bipod bipod_left_contact bipod_right_contact bipod_leg_left bipod_leg_right laser flashlight '
                       'magnifier magnifier_up pin spoon spoon_released cheek_end feed_cover sight_leaf belt_guide sight_fold '
-                      'sight_stowed elbow_right elbow_left mag_release mag_release_grab chamber_seat extractor'.split())
+                      'sight_stowed elbow_right elbow_left mag_release mag_release_grab chamber_seat extractor rotor'.split())
 FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket mag_drop '
                         'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket belt_spawn belt_mouth '
-                        'rail_start rail_end mount_socket mount_end bolt_grab chamber_grab bipod_left_contact '
+                        'rail_start rail_end mount_socket mount_end bolt_grab cover_grab chamber_grab bipod_left_contact '
                         'bipod_right_contact magnifier magnifier_up spoon_released cheek_end feed_cover sight_leaf belt_guide '
                         'sight_fold sight_stowed elbow_right elbow_left mag_release_grab chamber_seat'.split())
 REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser',

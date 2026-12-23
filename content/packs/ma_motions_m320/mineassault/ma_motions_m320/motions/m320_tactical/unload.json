@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_m320:m320_tactical",
+  "action": "unload",
+  "model": "ma_motions_m320:models/motions/m320_tactical/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 2.1,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.3,
+    0.56,
+    0.86,
+    1.62,
+    1.79
+  ]
+}

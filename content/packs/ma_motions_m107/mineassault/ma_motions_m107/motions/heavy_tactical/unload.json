@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_m107:heavy_tactical",
+  "action": "unload",
+  "model": "ma_motions_m107:models/motions/heavy_tactical/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 1.15,
+  "speed": 1.0,
+  "tail": 0.35,
+  "framed": true,
+  "cuts": [
+    0.2,
+    0.42,
+    1.1,
+    1.12
+  ]
+}

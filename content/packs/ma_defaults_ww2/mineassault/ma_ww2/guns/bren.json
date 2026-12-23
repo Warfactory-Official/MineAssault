@@ -83,12 +83,8 @@
     }
   },
   "flash": "mg",
-  "animationFamily": "ma_motions_lmg:lmg",
+  "animationFamily": "ma_motions_lmg:top_open_tactical",
   "sounds": {
-    "draw": {
-      "event": "ma_motions_lmg:rpk/rpk_draw",
-      "range": 16
-    },
     "dryFire": {
       "event": "ma_motions_lmg:dry_fire",
       "range": 16
@@ -113,100 +109,153 @@
       "event": "ma_stalker:sd_3p/762_nato",
       "range": 16.0
     },
-    "inspectUnloaded": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.inspect_unloaded",
-      "range": 16
-    },
-    "modeSwitch": {
-      "event": "ma_motions_lmg:fire_select",
-      "range": 16
-    },
-    "takedown": {
-      "event": "ma_motions_lmg:rpk/rpk_put_away",
-      "range": 16
-    },
-    "unload": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.unload",
-      "range": 16
-    },
-    "charge": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_empty.charge",
-      "range": 16
-    },
     "casing": {
       "event": "ma_synth:casing",
       "range": 8.0,
       "delay": 0.5
     },
-    "inspect.0.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect.a0",
-      "range": 16,
-      "delay": 0.1
+    "draw.0.0": {
+      "event": "ma_motions_lmg:rpk/rpk_draw",
+      "range": 16
     },
-    "inspect.1.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect.a1",
+    "draw.0.1": {
+      "event": "ma_motions_ak:fire_select",
       "range": 16,
-      "delay": 0.0767
+      "delay": 0.336
     },
-    "inspect.4.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect.a2",
+    "takedown.0": {
+      "event": "ma_motions_ak:fire_select",
       "range": 16,
-      "delay": 0.0967
+      "delay": 0.12
     },
-    "inspect.8.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect.a3",
-      "range": 16,
-      "delay": 0.1233
-    },
-    "inspectEmpty.0.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.a0",
-      "range": 16,
-      "delay": 0.1
-    },
-    "inspectEmpty.1.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.a1",
-      "range": 16,
-      "delay": 0.0767
-    },
-    "inspectEmpty.4.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.a2",
-      "range": 16,
-      "delay": 0.0967
-    },
-    "inspectEmpty.8.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.a3",
-      "range": 16,
-      "delay": 0.1233
-    },
-    "reloadEmpty.0.0": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_empty.a0",
-      "range": 16,
-      "delay": 0.11
-    },
-    "reloadEmpty.4.0": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_empty.a1",
-      "range": 16,
-      "delay": 0.0633
-    },
-    "reloadTactical.0.0": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.a0",
-      "range": 16,
-      "delay": 0.1
-    },
-    "reloadTactical.3.0": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.a1",
-      "range": 16,
-      "delay": 0.09
-    },
-    "loadStart.0.0": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.load_start.a0",
-      "range": 16,
-      "delay": 0.0
-    },
-    "loadStart.1.0": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.load_start.a1",
+    "takedown.2": {
+      "event": "ma_motions_lmg:rpk/rpk_put_away",
       "range": 16,
       "delay": 0.08
+    },
+    "modeSwitch.0": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16,
+      "delay": 0.152
+    },
+    "loadStart.2": {
+      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.load_start.a1",
+      "range": 16,
+      "delay": 0.081
+    },
+    "charge.0": {
+      "event": "ma_motions_lmg:rpk/rpk_reload_empty.charge",
+      "range": 16
+    },
+    "inspectEmpty.0": {
+      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.inspect_unloaded",
+      "range": 16
+    },
+    "inspectEmpty.1": {
+      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.a0",
+      "range": 16,
+      "delay": 0.061
+    },
+    "inspectEmpty.5.0": {
+      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.load_start.a1",
+      "range": 16,
+      "delay": 0.106
+    },
+    "inspectEmpty.5.1": {
+      "event": "ma_motions_lmg:rpk/rpk_reload_empty.charge",
+      "range": 16,
+      "delay": 0.383
+    },
+    "inspectUnloaded.0": {
+      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.inspect_unloaded",
+      "range": 16
+    },
+    "inspectUnloaded.1": {
+      "event": "ma_motions_lmg:rpk/rpk_reload_empty.charge",
+      "range": 16,
+      "delay": 0.877
+    },
+    "inspectUnloadedEmpty.0": {
+      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.inspect_unloaded",
+      "range": 16
+    },
+    "inspectUnloadedEmpty.1": {
+      "event": "ma_motions_lmg:rpk/rpk_reload_empty.charge",
+      "range": 16,
+      "delay": 0.877
+    },
+    "reloadTactical.0": {
+      "event": "ma_synth:foley/rpk_rpk_reload_tactical_a0_210",
+      "range": 16
+    },
+    "reloadTactical.3": {
+      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.load_start.a1",
+      "range": 16
+    },
+    "reloadEmpty.0": {
+      "event": "ma_synth:foley/rpk_rpk_reload_tactical_a0_210",
+      "range": 16
+    },
+    "reloadEmpty.3": {
+      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.load_start.a1",
+      "range": 16
+    },
+    "reloadEmpty.5.0": {
+      "event": "ma_synth:foley/rpk_rpk_reload_empty_charge_pull",
+      "range": 16,
+      "delay": 0.07
+    },
+    "reloadEmpty.5.1": {
+      "event": "ma_synth:foley/rpk_rpk_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.26
+    },
+    "unload.0": {
+      "event": "ma_synth:foley/rpk_rpk_reload_tactical_a0_210",
+      "range": 16
+    },
+    "magCheck.0": {
+      "event": "ma_synth:foley/rpk_rpk_reload_tactical_a0_180",
+      "range": 16
+    },
+    "magCheck.4": {
+      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.load_start.a1",
+      "range": 16,
+      "delay": 0.106
+    },
+    "inspect.0": {
+      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.inspect_unloaded",
+      "range": 16
+    },
+    "inspect.1": {
+      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.a0",
+      "range": 16,
+      "delay": 0.061
+    },
+    "inspect.5": {
+      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.load_start.a1",
+      "range": 16,
+      "delay": 0.106
+    },
+    "inspect.6": {
+      "event": "ma_synth:foley/rpk_rpk_reload_empty_charge_pull",
+      "range": 16,
+      "delay": 0.461
+    },
+    "inspect.7": {
+      "event": "ma_synth:foley/rpk_rpk_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.32
+    },
+    "unjam.0": {
+      "event": "ma_synth:foley/rpk_rpk_reload_empty_charge_pull",
+      "range": 16,
+      "delay": 0.53
+    },
+    "unjam.2": {
+      "event": "ma_synth:foley/rpk_rpk_reload_empty_charge_home",
+      "range": 16,
+      "delay": 0.237
     }
   },
   "barrel": {
@@ -226,15 +275,5 @@
     "wear": {
       "spread": 0.412
     }
-  },
-  "animations": {
-    "fire": [
-      {
-        "clip": "@motion/ma_motions_ar:ar/fire",
-        "start": 0.0,
-        "end": 0.2,
-        "speed": 1.0
-      }
-    ]
   }
 }

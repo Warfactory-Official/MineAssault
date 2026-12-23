@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_mgl:mgl_tactical",
+  "action": "loadStart",
+  "model": "ma_motions_mgl:models/motions/mgl_tactical/load_start.glb",
+  "clip": "loadStart",
+  "start": 0.0,
+  "end": 1.0,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.24,
+    0.54
+  ]
+}

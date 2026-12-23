@@ -11,6 +11,7 @@ import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.audio.api.Report;
 import com.wf.wflib.audio.api.SoundSpec;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -83,27 +84,32 @@ public final class ServerGunFx {
 
     /** Co-op belt link started on {@code gunner}: its own client plays {@code beltLink} too (it never sent a command). */
     public static void coopLink(ServerPlayer gunner) {
-        send(gunner, GunAction.BELT_LINK);
+        send(gunner, GunAction.BELT_LINK, Optional.empty());
     }
 
     /** Co-op barrel change started on {@code gunner}: its own client plays {@code barrelAssist} (fire blocked). */
     public static void coopBarrel(ServerPlayer gunner) {
-        send(gunner, GunAction.BARREL_ASSIST);
+        send(gunner, GunAction.BARREL_ASSIST, Optional.empty());
     }
 
     /** A timed-action step started (reload, load phase, unload, cycle, mode switch). */
     public static void action(ServerPlayer p, GunAction action) {
+        action(p, action, Optional.empty());
+    }
+
+    /** {@code thrown}: {@link GunEvent#round}. */
+    public static void action(ServerPlayer p, GunAction action, Optional<ResourceLocation> thrown) {
         GunPoses.Once once = PoseSets.once(action);
         if (once != null) {
             GunPoses.playOnce(p, once);
         }
-        send(p, action);
+        send(p, action, thrown);
     }
 
     /** Non-shot {@link GunEvent} to trackers + self, and to the server rig's motion. */
-    private static void send(ServerPlayer p, GunAction action) {
+    private static void send(ServerPlayer p, GunAction action, Optional<ResourceLocation> round) {
         long stamp = EntityHistory.broadcastTick(p.serverLevel());
         ServerGunMotion.event(p, action, stamp);
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(), action, stamp, Optional.empty()));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new GunEvent(p.getId(), action, stamp, round));
     }
 }

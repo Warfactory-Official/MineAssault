@@ -83,20 +83,8 @@
     }
   },
   "flash": "rifle",
-  "animationFamily": "ma_motions_ak:ak",
+  "animationFamily": "ma_motions_ak:ak_tactical",
   "sounds": {
-    "charge.0": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_chamber",
-      "range": 16
-    },
-    "charge.1": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_mvt",
-      "range": 16
-    },
-    "draw": {
-      "event": "ma_motions_ak:ak47/ak47_draw",
-      "range": 16
-    },
     "dryFire": {
       "event": "ma_motions_ak:dry_fire",
       "range": 16
@@ -121,20 +109,131 @@
       "event": "ma_stalker:sd_3p/smg9",
       "range": 16.0
     },
+    "casing": {
+      "event": "ma_synth:casing",
+      "range": 8.0,
+      "delay": 0.5
+    },
+    "draw.0": {
+      "event": "ma_motions_ak:ak47/ak47_draw",
+      "range": 16
+    },
+    "modeSwitch": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16,
+      "delay": 0.27
+    },
+    "draw.1": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16
+    },
+    "magCheck.0": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_raise_grab",
+      "range": 16
+    },
+    "magCheck.1": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_magout",
+      "range": 16
+    },
+    "magCheck.2": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_mvt",
+      "range": 16
+    },
+    "magCheck.3": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_magbump",
+      "range": 16
+    },
+    "magCheck.4": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_magin",
+      "range": 16
+    },
+    "takedown.0": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16,
+      "delay": 0.252
+    },
+    "takedown.1": {
+      "event": "ma_motions_ak:ak47/ak47_put_away",
+      "range": 16
+    },
+    "reloadTactical.0.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_start",
+      "range": 16
+    },
+    "reloadTactical.0.1": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_empty_magout",
+      "range": 16,
+      "delay": 0.14
+    },
+    "reloadTactical.3": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_magin",
+      "range": 16
+    },
+    "reloadTactical.4": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_end",
+      "range": 16
+    },
+    "reloadEmpty.0.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_start",
+      "range": 16
+    },
+    "reloadEmpty.0.1": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_empty_magout",
+      "range": 16,
+      "delay": 0.14
+    },
+    "reloadEmpty.3": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_magin",
+      "range": 16
+    },
+    "reloadEmpty.4.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_end",
+      "range": 16
+    },
+    "reloadEmpty.4.1": {
+      "event": "ma_synth:foley/ak47_ak47_reload_empty_chamber_pull",
+      "range": 16,
+      "delay": 0.53
+    },
+    "reloadEmpty.5": {
+      "event": "ma_synth:foley/ak47_ak47_reload_empty_chamber_home",
+      "range": 16,
+      "delay": 0.193
+    },
+    "reloadEmpty.6": {
+      "event": "ma_motions_ak:ak47/ak47_reload_empty_mvt",
+      "range": 16
+    },
+    "unload.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_empty_magout",
+      "range": 16,
+      "delay": 0.14
+    },
+    "loadStart.0": {
+      "event": "ma_motions_pistol:glock_17/glock17_reload_empty_magin",
+      "range": 16,
+      "delay": 0.927
+    },
+    "charge.0": {
+      "event": "ma_synth:foley/ak47_ak47_reload_empty_chamber_pull",
+      "range": 16,
+      "delay": 0.43
+    },
+    "charge.1": {
+      "event": "ma_synth:foley/ak47_ak47_reload_empty_chamber_home",
+      "range": 16,
+      "delay": 0.193
+    },
+    "charge.2": {
+      "event": "ma_motions_ak:ak47/ak47_reload_empty_mvt",
+      "range": 16
+    },
     "inspect.0": {
       "event": "ma_motions_ak:ak47/ak47_inspect_up",
       "range": 16
     },
     "inspect.1": {
       "event": "ma_motions_ak:ak47/ak47_inspect_raise_grab",
-      "range": 16
-    },
-    "inspect.10": {
-      "event": "ma_motions_ak:ak47/ak47_inspect_hit",
-      "range": 16
-    },
-    "inspect.11": {
-      "event": "ma_motions_ak:ak47/ak47_inspect_over",
       "range": 16
     },
     "inspect.2": {
@@ -153,20 +252,22 @@
       "event": "ma_motions_ak:ak47/ak47_inspect_magin",
       "range": 16
     },
-    "inspect.6": {
+    "inspect.6.0": {
       "event": "ma_motions_ak:ak47/ak47_inspect_turn",
       "range": 16
     },
-    "inspect.7": {
+    "inspect.6.1": {
       "event": "ma_motions_ak:ak47/ak47_inspect_pull",
-      "range": 16
+      "range": 16,
+      "delay": 0.067
     },
-    "inspect.8": {
-      "event": "ma_motions_ak:ak47/ak47_inspect_magbump",
-      "range": 16
+    "inspect.7": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_release",
+      "range": 16,
+      "delay": 0.277
     },
     "inspect.9": {
-      "event": "ma_motions_ak:ak47/ak47_inspect_release",
+      "event": "ma_motions_ak:ak47/ak47_inspect_over",
       "range": 16
     },
     "inspectEmpty.0": {
@@ -193,13 +294,19 @@
       "event": "ma_motions_ak:ak47/ak47_inspect_magin",
       "range": 16
     },
-    "inspectEmpty.6": {
+    "inspectEmpty.6.0": {
       "event": "ma_motions_ak:ak47/ak47_inspect_turn",
       "range": 16
     },
+    "inspectEmpty.6.1": {
+      "event": "ma_synth:foley/ak47_ak47_inspect_empty_chamber_pull",
+      "range": 16,
+      "delay": 0.377
+    },
     "inspectEmpty.7": {
-      "event": "ma_motions_ak:ak47/ak47_inspect_empty_chamber",
-      "range": 16
+      "event": "ma_synth:foley/ak47_ak47_inspect_empty_chamber_home",
+      "range": 16,
+      "delay": 0.357
     },
     "inspectEmpty.8": {
       "event": "ma_motions_ak:ak47/ak47_inspect_empty_release",
@@ -217,77 +324,78 @@
       "event": "ma_motions_ak:ak47/ak47_inspect_turn",
       "range": 16
     },
-    "inspectUnloaded.2": {
-      "event": "ma_motions_ak:ak47/ak47_inspect_empty_chamber",
+    "inspectUnloaded.2.0": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_mvt",
       "range": 16
     },
+    "inspectUnloaded.2.1": {
+      "event": "ma_synth:foley/ak47_ak47_inspect_empty_chamber_pull",
+      "range": 16,
+      "delay": 0.38
+    },
     "inspectUnloaded.3": {
+      "event": "ma_synth:foley/ak47_ak47_inspect_empty_chamber_home",
+      "range": 16,
+      "delay": 0.36
+    },
+    "inspectUnloaded.4": {
       "event": "ma_motions_ak:ak47/ak47_inspect_empty_release",
       "range": 16
     },
-    "inspectUnloaded.4": {
+    "inspectUnloaded.5": {
       "event": "ma_motions_ak:ak47/ak47_inspect_over",
       "range": 16
     },
-    "modeSwitch": {
-      "event": "ma_motions_ak:fire_select",
+    "inspectUnloadedEmpty.0": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_up",
       "range": 16
     },
-    "takedown": {
-      "event": "ma_motions_ak:ak47/ak47_put_away",
+    "inspectUnloadedEmpty.1": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_turn",
       "range": 16
     },
-    "casing": {
-      "event": "ma_synth:casing",
-      "range": 8.0,
-      "delay": 0.5
-    },
-    "reloadTactical.0": {
-      "event": "ma_motions_pistol:glock_17/glock17_reload_start",
+    "inspectUnloadedEmpty.2.0": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_mvt",
       "range": 16
     },
-    "reloadTactical.1": {
-      "event": "ma_motions_pistol:glock_17/glock17_reload_magout",
+    "inspectUnloadedEmpty.2.1": {
+      "event": "ma_synth:foley/ak47_ak47_inspect_empty_chamber_pull",
+      "range": 16,
+      "delay": 0.38
+    },
+    "inspectUnloadedEmpty.3": {
+      "event": "ma_synth:foley/ak47_ak47_inspect_empty_chamber_home",
+      "range": 16,
+      "delay": 0.36
+    },
+    "inspectUnloadedEmpty.4": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_empty_release",
       "range": 16
     },
-    "reloadTactical.2": {
-      "event": "ma_motions_pistol:glock_17/glock17_reload_magin",
+    "inspectUnloadedEmpty.5": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_over",
       "range": 16
     },
-    "reloadTactical.3": {
-      "event": "ma_motions_pistol:glock_17/glock17_reload_end",
+    "unjam.0.0": {
+      "event": "ma_motions_ak:ak47/ak47_reload_raise_shoulder",
       "range": 16
     },
-    "reloadEmpty.0": {
-      "event": "ma_motions_pistol:glock_17/glock17_reload_start",
+    "unjam.0.1": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_pull",
+      "range": 16,
+      "delay": 0.22
+    },
+    "unjam.1": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_magbump",
       "range": 16
     },
-    "reloadEmpty.1": {
-      "event": "ma_motions_pistol:glock_17/glock17_reload_magout",
-      "range": 16
+    "unjam.2": {
+      "event": "ma_motions_ak:ak47/ak47_inspect_release",
+      "range": 16,
+      "delay": 0.197
     },
-    "reloadEmpty.2": {
-      "event": "ma_motions_pistol:glock_17/glock17_reload_magin",
-      "range": 16
-    },
-    "reloadEmpty.3": {
-      "event": "ma_motions_pistol:glock_17/glock17_reload_end",
-      "range": 16
-    },
-    "reloadEmpty.4": {
-      "event": "ma_motions_ak:ak47/ak47_reload_empty_chamber",
-      "range": 16
-    },
-    "reloadEmpty.5": {
+    "unjam.4": {
       "event": "ma_motions_ak:ak47/ak47_reload_empty_mvt",
-      "range": 16
-    },
-    "loadStart.1": {
-      "event": "ma_motions_pistol:glock_17/glock17_reload_empty_magin",
-      "range": 16
-    },
-    "unload.1": {
-      "event": "ma_motions_pistol:glock_17/glock17_reload_empty_magout",
       "range": 16
     }
   },
@@ -302,102 +410,6 @@
     "wear": {
       "spread": 0.155
     }
-  },
-  "animations": {
-    "reloadTactical": [
-      {
-        "clip": "@motion/ma_motions_pistol:pistol/reload_tactical",
-        "start": 0.0,
-        "end": 0.4833,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_pistol:pistol/reload_tactical",
-        "start": 0.4833,
-        "end": 0.8667,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_pistol:pistol/reload_tactical",
-        "start": 0.8667,
-        "end": 1.3167,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_pistol:pistol/reload_tactical",
-        "start": 1.3167,
-        "end": 1.5,
-        "speed": 1.0
-      }
-    ],
-    "reloadEmpty": [
-      {
-        "clip": "@motion/ma_motions_pistol:pistol/reload_tactical",
-        "start": 0.0,
-        "end": 0.4833,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_pistol:pistol/reload_tactical",
-        "start": 0.4833,
-        "end": 0.8667,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_pistol:pistol/reload_tactical",
-        "start": 0.8667,
-        "end": 1.3167,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_pistol:pistol/reload_tactical",
-        "start": 1.3167,
-        "end": 1.5,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_ak:ak/charge",
-        "start": 0.0,
-        "end": 0.3,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_ak:ak/charge",
-        "start": 0.3,
-        "end": 0.85,
-        "speed": 1.0
-      }
-    ],
-    "loadStart": [
-      {
-        "clip": "@motion/ma_motions_pistol:pistol/load_start",
-        "start": 0.0,
-        "end": 0.4,
-        "speed": 1.0
-      },
-      {
-        "clip": "@motion/ma_motions_pistol:pistol/load_start",
-        "start": 0.4,
-        "end": 1.0333,
-        "speed": 1.0
-      }
-    ],
-    "unload": [
-      {
-        "clip": "@motion/ma_motions_pistol:pistol/load_start",
-        "start": 0.62,
-        "end": 1.0333,
-        "speed": 1.0,
-        "reverse": true
-      },
-      {
-        "clip": "@motion/ma_motions_pistol:pistol/load_start",
-        "start": 0.0,
-        "end": 0.62,
-        "speed": 1.0,
-        "reverse": true
-      }
-    ]
   },
   "commit": {
     "reloadTactical": 1.08,

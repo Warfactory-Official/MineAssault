@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_semi:tube_semi_tactical",
+  "action": "inspect",
+  "model": "ma_motions_semi:models/motions/tube_semi_tactical/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 3.1933,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.95,
+    1.8,
+    2.15,
+    2.5533,
+    2.7933
+  ]
+}

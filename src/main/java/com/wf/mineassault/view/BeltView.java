@@ -139,7 +139,7 @@ final class BeltView {
         m.transformPosition(rig.playerArmHandModel(OFF_HAND), HAND_AT);
         MotionDef motion = MotionResolver.byClipKey(MineAssault.content(), clipKey);
         MotionDef.Held held = motion == null ? null : motion.beltHeld();
-        boolean lift = action == GunAction.UNLOAD;
+        boolean lift = action == GunAction.UNLOAD || action == GunAction.RELOAD_TACTICAL;
         Stage stage = action == null ? Stage.FED
                 : held != null ? clipTime < held.from() ? lift ? Stage.FED : Stage.LOOSE
                 : clipTime < held.to() ? Stage.HELD : lift ? Stage.LOOSE : Stage.FED

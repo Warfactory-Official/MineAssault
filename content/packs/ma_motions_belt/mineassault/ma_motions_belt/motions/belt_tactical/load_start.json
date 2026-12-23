@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_belt:belt_tactical",
+  "action": "loadStart",
+  "model": "ma_motions_belt:models/motions/belt_tactical/load_start.glb",
+  "clip": "loadStart",
+  "start": 0.0,
+  "end": 1.484,
+  "speed": 1.0,
+  "tail": 0.32,
+  "framed": true,
+  "cuts": [
+    0.488,
+    0.944,
+    1.314
+  ]
+}

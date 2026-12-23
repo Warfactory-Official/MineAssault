@@ -92,6 +92,10 @@ public final class GunAnimator {
         public float selectorTime;
         /** Selector position, fire-mode index (fractional while moving) ({@link #layers}). */
         public float selectorMode;
+        /** Stoppage shown: action parts held no further shut than the {@code unjam} clip's first frame. */
+        public boolean jammed;
+        /** {@code windup} spin 0..1 ({@link GunAnimator#spin}): the rotor's rate. */
+        public float spin;
         /** Named persistent state layers, in stable name order. */
         public int stateLayerCount;
         public final String[] stateLayerName = new String[MAX_STATE_LAYERS];
@@ -143,6 +147,7 @@ public final class GunAnimator {
     private static final float PULL_SECONDS = 0.04F;
     private static final float RELEASE_SECONDS = 0.07F;
     private float triggerProgress;
+    private float spin;
     private float triggerBlade = Float.NaN;
     private float pull;
     private float pullAt;
@@ -161,6 +166,12 @@ public final class GunAnimator {
     private float fireEnd;
     private float actionStart;
     private float actionEnd;
+    /** Second the running action shows the ammo readout; infinite => never / claimed / interrupted. */
+    private float revealAt = Float.POSITIVE_INFINITY;
+    static final float CLEAR_WAIT_S = 1;
+    private boolean jammed;
+    /** End of the last {@code unjam}. */
+    private float clearedAt = Float.POSITIVE_INFINITY;
     /** Step of {@link #steps} last sampled; crossing into a later one pushes the previous step's end. */
     private int shownStep;
     private Base base = Base.IDLE;
@@ -214,6 +225,7 @@ public final class GunAnimator {
         pull = !Float.isNaN(triggerBlade) ? triggerBlade : triggerHeld ? Math.min(pull + dt / PULL_SECONDS, 1)
                 : Math.max(pull - dt / RELEASE_SECONDS, 0);
         out.triggerPull = pull;
+        out.spin = spin;
         out.stateLayerCount = 0;
         for (LayerState stateLayer : stateLayers) {
             stateLayer.sample(triggerHeld, triggerProgress, now, out);
@@ -236,6 +248,11 @@ public final class GunAnimator {
     public void trigger(float progress, float blade) {
         triggerProgress = progress;
         triggerBlade = blade;
+    }
+
+    /** {@code windup} spin 0..1; set before {@link #layers}. */
+    public void spin(float spin) {
+        this.spin = spin;
     }
 
     /** Compatibility overload for callers that do not provide trigger state. */
@@ -384,7 +401,7 @@ public final class GunAnimator {
     public static boolean reloading(GunAction a) {
         return switch (a) {
             case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, MAG_IN_TACTICAL, MAG_IN_EMPTY, LOAD_START, LOAD_START_EMPTY,
-                 LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK, BELT_FEED, BELT_REMOVE, CHARGE ->
+                 LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK, BELT_FEED, BELT_FEED_OPEN, BELT_REMOVE, CHARGE ->
                     true;
             default -> false;
         };
@@ -424,6 +441,7 @@ public final class GunAnimator {
         }
         under = next;
         baseStart = now;
+        revealAt = Float.POSITIVE_INFINITY;
     }
 
     /** {@link #under} drives base + actions. */
@@ -445,6 +463,7 @@ public final class GunAnimator {
     public void equip(boolean empty, float now) {
         steps.clear();
         fire = null;
+        revealAt = Float.POSITIVE_INFINITY;
         fadeCount = 0;
         fadeLen = 0;
         base = empty ? Base.IDLE_EMPTY : Base.IDLE;
@@ -478,6 +497,27 @@ public final class GunAnimator {
         start(now, FADE_S);
         steps.add(step(chosen(a)));
         actionEnd = now + steps.getFirst().duration;
+        revealAt = now + revealAfter(steps.getFirst());
+        if (steps.getFirst().action == GunAction.UNJAM) clearedAt = actionEnd;
+    }
+
+    /** Commit of a mag check / inspect clip; mag check without one => its end. */
+    private float revealAfter(Step st) {
+        boolean check = st.action == GunAction.MAG_CHECK;
+        if (!check && st.action != GunAction.INSPECT && st.action != GunAction.INSPECT_EMPTY) {
+            return Float.POSITIVE_INFINITY;
+        }
+        Float commit = st.segs == null ? null : (under != null ? under : def).commits().get(st.action);
+        return commit != null ? commit : check ? st.duration : Float.POSITIVE_INFINITY;
+    }
+
+    /** True once, at the running action's reveal point; an action replaced or cancelled before it never reveals. */
+    public boolean claimReveal(float now) {
+        if (now < revealAt - 1e-4F) {
+            return false;
+        }
+        revealAt = Float.POSITIVE_INFINITY;
+        return true;
     }
 
     /** {@code a}'s clip if authored, else base held {@code seconds} (server-timed clipless actions). */
@@ -499,6 +539,7 @@ public final class GunAnimator {
             steps.add(under != null ? step(st.action) : new Step(st.action, null, st.duration));
         }
         actionEnd = now + (other.actionEnd - other.actionStart);
+        revealAt = other.revealAt;
     }
 
     /** Running action's weight, eased in and out over {@code fade} s at its ends; none => 0. */
@@ -611,6 +652,7 @@ public final class GunAnimator {
     /** Ends the running action, crossfading to the base. */
     public void cancel(float now) {
         fire = null;
+        revealAt = Float.POSITIVE_INFINITY;
         if (!steps.isEmpty()) {
             freeze(now, FADE_S);
             steps.clear();
@@ -629,6 +671,7 @@ public final class GunAnimator {
             steps.clear();
         }
         fire = st;
+        revealAt = Float.POSITIVE_INFINITY;
         fireStart = now;
         fireRate = rate;
         fireEnd = now + st.duration / rate;
@@ -649,6 +692,17 @@ public final class GunAnimator {
         return busy(now) ? stepAt(now - actionStart).action : fire != null && now < fireEnd ? fire.action : null;
     }
 
+    /** Called per tick with the gun's state. */
+    public void jammed(boolean jammed, float now) {
+        this.jammed = jammed;
+        if (!jammed && now >= clearedAt) clearedAt = Float.POSITIVE_INFINITY;
+    }
+
+    /** Played out {@code unjam} => clear while the state is due; still jammed {@link #CLEAR_WAIT_S} later => refused. */
+    private boolean jamShown(float now) {
+        return jammed && (now < clearedAt || now > clearedAt + CLEAR_WAIT_S);
+    }
+
     /** Called per tick; a change fades unless an action covers it. */
     public void base(Base b, float now) {
         if (b == base) {
@@ -667,6 +721,7 @@ public final class GunAnimator {
 
     /** {@code ads}: eased progress [0, 1] scrubbing the aim base. Layers untouched ({@link #layers}). */
     public Sample sample(float now, float ads, Sample out) {
+        out.jammed = jamShown(now);
         if (!steps.isEmpty() && now >= actionEnd && !takedown(steps.getLast().action)) {
             resolve(actionEnd, ads, out);
             // tail: the clip plays on past the action end while the base fades in over it
@@ -815,6 +870,8 @@ public final class GunAnimator {
         steps.clear();
         shownStep = 0;
         actionStart = now;
+        revealAt = Float.POSITIVE_INFINITY;
+        if (now < clearedAt) clearedAt = Float.POSITIVE_INFINITY;
         gate(true, now);
     }
 

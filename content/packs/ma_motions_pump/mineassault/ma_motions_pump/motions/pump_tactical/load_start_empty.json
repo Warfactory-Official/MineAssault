@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_pump:pump_tactical",
+  "action": "loadStartEmpty",
+  "model": "ma_motions_pump:models/motions/pump_tactical/load_start_empty.glb",
+  "clip": "loadStartEmpty",
+  "start": 0.0,
+  "end": 2.01,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.17,
+    0.56,
+    0.94,
+    1.34,
+    1.48
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_m320:m320_tactical",
+  "action": "inspect",
+  "model": "ma_motions_m320:models/motions/m320_tactical/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 3.45,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.95,
+    1.9,
+    2.15,
+    2.71,
+    2.85
+  ]
+}

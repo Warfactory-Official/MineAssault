@@ -14,7 +14,7 @@ from malib.rig import ROOT, Pose, load_def, mag_base, metres_per_unit
 
 CANONICAL_FRAME = 'mineassault-v2'
 # part channel -> the contact a hand rides it by (Java MotionChannel.grab): with it, the loader needs the part's origin
-GRABS = {'charging_handle': 'charging_grab', 'bolt': 'bolt_grab', 'pump': 'pump_grab', 'round': 'load_socket',
+GRABS = {'charging_handle': 'charging_grab', 'bolt': 'bolt_grab', 'cover': 'cover_grab', 'pump': 'pump_grab', 'round': 'load_socket',
          'mag_release': 'mag_release_grab'}
 PIVOT = 'grip_right'
 KEY_STEP = 1 / 30  # s
@@ -158,6 +158,18 @@ def out_time(segment: dict, time: float, clip: str | None = None) -> float:
             return offset + ((time - start) if rate > 0 else (end - time)) / abs(rate)
         offset += (end - start) / abs(rate)
     raise ValueError(f'time {time} outside {segment["runs"]}')
+
+
+def keyed_mag_base(gun: dict) -> np.ndarray | None:
+    """Reference gun's `mineassaultMagBase` turned into its root axes (metres)."""
+    body = Gltf(ROOT / gun['model'])
+    world = body.world()
+    role = {(n.get('extras') or {}).get('mineassaultRole'): i for i, n in enumerate(body.nodes)}
+    base = body.nodes[role['mag_socket']]['extras'].get('mineassaultMagBase') if 'mag_socket' in role else None
+    if base is None:
+        return None
+    turn = (np.linalg.inv(world[role['root']]) @ world[role['mag_socket']])[:3, :3]
+    return turn / np.linalg.norm(turn, axis=0) @ np.asarray(base, float)
 
 
 class Source:
@@ -537,6 +549,9 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
             base = (gun @ np.r_[mag_base(seated, mag.get('insert', '+Y')), 1])[:3]
             extras['mineassaultMotionMagBase'] = [float(v) for v in
                                                   pivot_inverse[:3, :3] @ (base - source.part_origin(channel)) * metres]
+        elif channel == 'magazine' and 'keyed' in spec and (seat := keyed_mag_base(spec['keyed']['gun'])) is not None:
+            turn = pivot_inverse[:3, :3] / np.linalg.norm(pivot_inverse[:3, :3], axis=0)
+            extras['mineassaultMotionMagBase'] = [round(float(v), 5) for v in turn @ seat]
         doc['nodes'].append({'name': f'motion_{channel}', 'extras': extras})
     for role, frame in contacts.items():
         doc['nodes'][0]['children'].append(len(doc['nodes']))
@@ -570,7 +585,7 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
         raise ValueError(f'{action}: bridges {set(bridges) - set(channels)} not channels')
     samplers, animation_channels = [], []
     for slot, (channel, samples) in enumerate(zip(channels, [weapon, *[hands[c] for c in channels[1:]]])):
-        if slot == 0 and source.parts_only() is not None:
+        if slot == 0 and source.parts_only() is not None or channel in spec.get('absent', {}).get(action, ()):
             continue
         channel_times = time_accessor
         if channel in bridges:
@@ -597,13 +612,18 @@ def extract(spec: dict, action: str) -> tuple[bytes, dict]:
                   'speed': source.segment.get('speed', 1.0)}
     if source.tail:
         definition['tail'] = source.tail
+    if motion.get('framed'):
+        definition['framed'] = True
     segments = spec['actions'][action]
     first = out_time(source.segment, segments[0]['start'], segments[0]['clip'])
     if action in spec.get('commits', {}):
         definition['commit'] = round(out_time(source.segment, spec['commits'][action]) - first, 6)
     if len(segments) > 1:
         definition['cuts'] = [round(t, 6) for t in source.segment['starts'][1:]]
-    held = belt_held(source)
+    if action in spec.get('levers', {}):
+        definition['lever'] = [round(out_time(source.segment, t) - first, 6) for t in spec['levers'][action]]
+    held = [round(out_time(source.segment, t) - first, 6) for t in spec['belts'][action]] if action in spec.get('belts', {}) \
+        else belt_held(source)
     if held is not None:
         definition['belt'] = {'held': held}
     return writer.encode(), definition
@@ -694,6 +714,21 @@ def write(spec: dict) -> list[Path]:
         glb_path.write_bytes(glb)
         def_path.write_text(json.dumps(definitions[action], indent=2) + '\n')
         paths += [glb_path, def_path]
+    for action, (source, at) in spec.get('splits', {}).items():
+        whole = definitions[source]
+        glb_path, def_path = motion_paths(spec, action)
+        glb_path.unlink(missing_ok=True)
+        cuts = whole.get('cuts', [])
+        definition = {**whole, 'action': action, 'start': at, 'cuts': [t for t in cuts if t > at]}
+        if 'commit' in whole:
+            definition['commit'] = round(whole.pop('commit') - at, 6)
+        for key in ('belt', 'lever'):
+            definition.pop(key, None)
+        whole.update(end=at, cuts=[t for t in cuts if t < at])
+        whole.pop('tail', None)
+        for path, value in ((motion_paths(spec, source)[1], whole), (def_path, definition)):
+            path.write_text(json.dumps(value, indent=2) + '\n')
+        paths.append(def_path)
     for action, source in spec.get('reversed', {}).items():
         glb_path, def_path = motion_paths(spec, action)
         glb_path.unlink(missing_ok=True)

@@ -6,12 +6,12 @@
       ]
     }
   },
-  "action": "closed",
+  "action": "manual",
   "fireModes": [
     "semi"
   ],
   "operations": [
-    "charging_handle",
+    "bolt_manipulation",
     "trigger"
   ],
   "rpm": 30,
@@ -82,12 +82,8 @@
     }
   },
   "flash": "mg",
-  "animationFamily": "ma_motions_lmg:lmg",
+  "animationFamily": "ma_motions_bolt:top_bolt_tactical",
   "sounds": {
-    "draw": {
-      "event": "ma_motions_lmg:rpk/rpk_draw",
-      "range": 16
-    },
     "dryFire": {
       "event": "ma_motions_lmg:dry_fire",
       "range": 16
@@ -112,100 +108,281 @@
       "event": "ma_motions_lmg:rpk/rpk_silence_3p",
       "range": 16.0
     },
-    "modeSwitch": {
-      "event": "ma_motions_lmg:fire_select",
-      "range": 16
-    },
-    "takedown": {
-      "event": "ma_motions_lmg:rpk/rpk_put_away",
-      "range": 16
-    },
-    "unload": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.unload",
-      "range": 16
-    },
-    "charge": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_empty.charge",
-      "range": 16
-    },
-    "inspectUnloaded": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.inspect_unloaded",
-      "range": 16
-    },
     "casing": {
       "event": "ma_synth:casing",
       "range": 8.0,
       "delay": 0.5
     },
-    "inspect.0.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect.a0",
+    "takedown.0": {
+      "event": "ma_motions_ak:fire_select",
       "range": 16,
-      "delay": 0.1
+      "delay": 0.12
     },
-    "inspect.1.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect.a1",
-      "range": 16,
-      "delay": 0.0767
-    },
-    "inspect.4.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect.a2",
-      "range": 16,
-      "delay": 0.0967
-    },
-    "inspect.8.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect.a3",
-      "range": 16,
-      "delay": 0.1233
-    },
-    "inspectEmpty.0.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.a0",
-      "range": 16,
-      "delay": 0.1
-    },
-    "inspectEmpty.1.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.a1",
-      "range": 16,
-      "delay": 0.0767
-    },
-    "inspectEmpty.4.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.a2",
-      "range": 16,
-      "delay": 0.0967
-    },
-    "inspectEmpty.8.0": {
-      "event": "ma_motions_lmg:rpk/rpk_inspect_empty.a3",
-      "range": 16,
-      "delay": 0.1233
-    },
-    "reloadEmpty.0.0": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_empty.a0",
-      "range": 16,
-      "delay": 0.11
-    },
-    "reloadEmpty.4.0": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_empty.a1",
-      "range": 16,
-      "delay": 0.0633
-    },
-    "reloadTactical.0.0": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.a0",
-      "range": 16,
-      "delay": 0.1
-    },
-    "reloadTactical.3.0": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.a1",
-      "range": 16,
-      "delay": 0.09
-    },
-    "loadStart.0.0": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.load_start.a0",
-      "range": 16,
-      "delay": 0.0
-    },
-    "loadStart.1.0": {
-      "event": "ma_motions_lmg:rpk/rpk_reload_tactical.load_start.a1",
+    "takedown.2": {
+      "event": "ma_motions_awp:ai_awp/awp_put_away",
       "range": 16,
       "delay": 0.08
+    },
+    "modeSwitch.0": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16,
+      "delay": 0.152
+    },
+    "reloadTactical.0": {
+      "event": "ma_motions_awp:ai_awp/awp_raise_first_rattle",
+      "range": 16
+    },
+    "reloadTactical.1": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magout",
+      "range": 16,
+      "delay": 0.189
+    },
+    "reloadTactical.3.0": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_end",
+      "range": 16,
+      "volume": 0.7,
+      "delay": 0.13
+    },
+    "reloadTactical.3.1": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magin",
+      "range": 16,
+      "delay": 0.183
+    },
+    "unload.0": {
+      "event": "ma_motions_awp:ai_awp/awp_raise_first_rattle",
+      "range": 16
+    },
+    "unload.1": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magout",
+      "range": 16,
+      "delay": 0.189
+    },
+    "loadStart.0": {
+      "event": "ma_motions_awp:ai_awp/awp_raise_first_rattle",
+      "range": 16
+    },
+    "loadStart.3": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magin",
+      "range": 16,
+      "delay": 0.043
+    },
+    "magCheck.0.0": {
+      "event": "ma_motions_awp:ai_awp/awp_raise_first_rattle",
+      "range": 16
+    },
+    "magCheck.0.1": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magout",
+      "range": 16,
+      "delay": 0.419
+    },
+    "magCheck.4": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magin",
+      "range": 16,
+      "delay": 0.288
+    },
+    "draw.0.0": {
+      "event": "ma_motions_lmg:rpk/rpk_draw",
+      "range": 16
+    },
+    "draw.0.1": {
+      "event": "ma_motions_ak:fire_select",
+      "range": 16,
+      "delay": 0.529
+    },
+    "cycle.0": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_out",
+      "range": 16
+    },
+    "cycle.3": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_in",
+      "range": 16,
+      "delay": 0.107
+    },
+    "reloadEmpty.0": {
+      "event": "ma_motions_awp:ai_awp/awp_raise_first_rattle",
+      "range": 16
+    },
+    "reloadEmpty.1": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magout",
+      "range": 16,
+      "delay": 0.189
+    },
+    "reloadEmpty.3": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magin",
+      "range": 16,
+      "delay": 0.183
+    },
+    "reloadEmpty.4": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_out",
+      "range": 16,
+      "delay": 0.35
+    },
+    "reloadEmpty.5.0": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_end",
+      "range": 16,
+      "volume": 0.7,
+      "delay": 0.27
+    },
+    "reloadEmpty.5.1": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_in",
+      "range": 16,
+      "delay": 0.28
+    },
+    "charge.0": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_out",
+      "range": 16,
+      "delay": 0.25
+    },
+    "charge.1.0": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_end",
+      "range": 16,
+      "volume": 0.7,
+      "delay": 0.27
+    },
+    "charge.1.1": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_in",
+      "range": 16,
+      "delay": 0.28
+    },
+    "inspect.0": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_raise",
+      "range": 16
+    },
+    "inspect.1": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magout",
+      "range": 16,
+      "delay": 0.669
+    },
+    "inspect.3": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_fast_mvmnt",
+      "range": 16,
+      "delay": 0.22
+    },
+    "inspect.5": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magin",
+      "range": 16,
+      "delay": 0.288
+    },
+    "inspect.6": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_out",
+      "range": 16,
+      "delay": 0.197
+    },
+    "inspect.8.0": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_end",
+      "range": 16,
+      "volume": 0.7,
+      "delay": 0.077
+    },
+    "inspect.8.1": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_in",
+      "range": 16,
+      "delay": 0.087
+    },
+    "inspectEmpty.0": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_raise",
+      "range": 16
+    },
+    "inspectEmpty.1": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magout",
+      "range": 16,
+      "delay": 0.669
+    },
+    "inspectEmpty.3": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_fast_mvmnt",
+      "range": 16,
+      "delay": 0.22
+    },
+    "inspectEmpty.5": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_magin",
+      "range": 16,
+      "delay": 0.288
+    },
+    "inspectEmpty.6": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_out",
+      "range": 16,
+      "delay": 0.197
+    },
+    "inspectEmpty.8.0": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_end",
+      "range": 16,
+      "volume": 0.7,
+      "delay": 0.077
+    },
+    "inspectEmpty.8.1": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_in",
+      "range": 16,
+      "delay": 0.087
+    },
+    "inspectUnloaded.0.0": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_raise",
+      "range": 16
+    },
+    "inspectUnloaded.0.1": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_fast_mvmnt",
+      "range": 16,
+      "delay": 0.9
+    },
+    "inspectUnloaded.2": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_out",
+      "range": 16,
+      "delay": 0.2
+    },
+    "inspectUnloaded.4.0": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_end",
+      "range": 16,
+      "volume": 0.7,
+      "delay": 0.077
+    },
+    "inspectUnloaded.4.1": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_in",
+      "range": 16,
+      "delay": 0.087
+    },
+    "inspectUnloadedEmpty.0.0": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_raise",
+      "range": 16
+    },
+    "inspectUnloadedEmpty.0.1": {
+      "event": "ma_motions_awp:ai_awp/awp_inspect_fast_mvmnt",
+      "range": 16,
+      "delay": 0.9
+    },
+    "inspectUnloadedEmpty.2": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_out",
+      "range": 16,
+      "delay": 0.2
+    },
+    "inspectUnloadedEmpty.4.0": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_end",
+      "range": 16,
+      "volume": 0.7,
+      "delay": 0.077
+    },
+    "inspectUnloadedEmpty.4.1": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_in",
+      "range": 16,
+      "delay": 0.087
+    },
+    "unjam.0.0": {
+      "event": "ma_motions_awp:ai_awp/awp_raise_first_rattle",
+      "range": 16
+    },
+    "unjam.0.1": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_out",
+      "range": 16,
+      "delay": 0.1
+    },
+    "unjam.4.0": {
+      "event": "ma_motions_awp:ai_awp/awp_reload_empty_end",
+      "range": 16,
+      "volume": 0.7,
+      "delay": 0.097
+    },
+    "unjam.4.1": {
+      "event": "ma_motions_awp:ai_awp/awp_rechamber_in",
+      "range": 16,
+      "delay": 0.107
     }
   },
   "barrel": {
@@ -219,5 +396,6 @@
     "wear": {
       "spread": 0.359
     }
-  }
+  },
+  "ejectDelay": 0.4
 }

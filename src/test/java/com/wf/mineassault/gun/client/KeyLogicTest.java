@@ -16,6 +16,7 @@ import net.minecraft.world.item.Item;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -323,5 +324,50 @@ class KeyLogicTest {
         assertNull(off.messageKey());
         KeyLogic.Light on = KeyLogic.light(d, state(d, true, Bolt.READY).withLight(true));
         assertEquals(0, on.on());
+    }
+
+    static GunDef checking(String id) {
+        GunDef d = gun(id);
+        Map<GunAction, List<GunDef.Segment>> a = new EnumMap<>(GunAction.class);
+        a.putAll(d.animations());
+        a.put(GunAction.MAG_CHECK, List.of(new GunDef.Segment("clip", 0, 2, 1)));
+        return d.withAnimations(a);
+    }
+
+    @Test
+    void magCheckWithClipAndMagazinePlaysItOnce() {
+        GunDef d = checking("pistol");
+        KeyLogic k = begin(d, state(d, true, Bolt.READY), null, false, 1F, new Fake());
+        assertEquals(KeyLogic.MagCheck.CLIP, k.magCheck());
+        assertFalse(k.free());
+        assertEquals(KeyLogic.MagCheck.NONE,
+                begin(d, state(d, true, Bolt.READY), GunAction.MAG_CHECK, false, 1F, new Fake()).magCheck());
+    }
+
+    @Test
+    void magCheckWithoutClipMagazineOrIdleShowsAtOnce() {
+        GunDef plain = gun("pistol");
+        assertEquals(KeyLogic.MagCheck.READOUT,
+                begin(plain, state(plain, true, Bolt.READY), null, false, 1F, new Fake()).magCheck());
+        GunDef d = checking("pistol");
+        assertEquals(KeyLogic.MagCheck.READOUT,
+                begin(d, state(d, false, Bolt.READY), null, false, 1F, new Fake()).magCheck());
+        assertEquals(KeyLogic.MagCheck.READOUT,
+                begin(d, state(d, true, Bolt.READY), GunAction.INSPECT, false, 1F, new Fake()).magCheck());
+        assertEquals(KeyLogic.MagCheck.READOUT,
+                begin(d, state(d, true, Bolt.READY), null, true, 1F, new Fake()).magCheck());
+        GunDef tube = checking("shotgun");
+        assertEquals(KeyLogic.MagCheck.READOUT,
+                begin(tube, state(tube, false, Bolt.READY), null, false, 1F, new Fake()).magCheck());
+    }
+
+    @Test
+    void magCheckUnderUnderbarrelShowsAtOnce() {
+        GunDef d = checking("rifle");
+        ((MappedRegistry<?>) BuiltInRegistries.ITEM).unfreeze();
+        Mount ub = new Mount(Holder.direct(new AttachmentItem(C.attachments().get(
+                Ids.parse("matest:underbarrel")))), 0, 0, Map.of());
+        GunState s = state(d, true, Bolt.READY).withAttachments(Map.of(Slot.GRIP, ub)).withUnder(true);
+        assertEquals(KeyLogic.MagCheck.READOUT, begin(d, s, null, false, 1F, new Fake()).magCheck());
     }
 }

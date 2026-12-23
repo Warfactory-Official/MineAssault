@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_rpg7:rpg7_tactical",
+  "action": "unload",
+  "model": "ma_motions_rpg7:models/motions/rpg7_tactical/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 2.5,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.5,
+    0.66,
+    1.18,
+    1.8
+  ]
+}

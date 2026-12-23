@@ -1,0 +1,13 @@
+{
+  "family": "ma_motions_mgl:mgl_tactical",
+  "action": "draw",
+  "model": "ma_motions_mgl:models/motions/mgl_tactical/draw.glb",
+  "clip": "draw",
+  "start": 0.0,
+  "end": 0.98,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.4
+  ]
+}
