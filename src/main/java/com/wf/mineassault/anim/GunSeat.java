@@ -34,7 +34,7 @@ public final class GunSeat {
      * Shoulder pocket, body part frame, blocks (x toward the gun side): ahead of the chest front (half depth 0.125) by
      * the plate's dip into a chest leaned over a level gun (x {@code HeldPose.THIRD_PERSON_SCALE}) + the kick.
      */
-    private static final float POCKET_X = 0.12F, POCKET_Y = 0.185F, POCKET_Z = -0.165F;
+    private static final float POCKET_X = 0.2F, POCKET_Y = 0.185F, POCKET_Z = -0.165F;
     /** Launcher sets ({@link PoseSets#RPG}): {@code butt} = tube underside on the shoulder top, tube clear of the head (half width 0.25). */
     private static final float SHOULDER_X = 0.33F, SHOULDER_Y = -0.01F, SHOULDER_Z = 0F;
     /** Stockless grip from the gun-side eye, m: along the look, down, toward the gun side. */
@@ -53,8 +53,8 @@ public final class GunSeat {
     private static final float SINK = 0.06F;
     /** Cheek weld head turn, rad. */
     private static final float HEAD_PITCH = (float) Math.toRadians(14), HEAD_ROLL = (float) Math.toRadians(12);
-    /** Gun-side eye, head part px: x off the midline, above the neck, ahead of the face. */
-    private static final float EYE_X = 2F, EYE_Y = -3.5F, EYE_Z = -4.5F;
+    /** Gun-side eye, head part px: x off the midline (stocked: outer eye edge, plate toward the pocket), above the neck, ahead of the face. */
+    private static final float EYE_X = 2F, STOCK_EYE_X = 3F, EYE_Y = -3.5F, EYE_Z = -4.5F;
     /** Model blocks per world metre (player model scale 0.9375). */
     private static final float UNIT = 1 / 0.9375F;
 
@@ -168,7 +168,7 @@ public final class GunSeat {
         to.set(side, up, look).mul(from.transpose());
         gun.mulLocal(turn.set(to));
 
-        part(PoseClip.HEAD).transformPosition(-out * EYE_X / 16F, EYE_Y / 16F, EYE_Z / 16F, eye);
+        part(PoseClip.HEAD).transformPosition(-out * (butt == null || onShoulder ? EYE_X : STOCK_EYE_X) / 16F, EYE_Y / 16F, EYE_Z / 16F, eye);
         if (butt != null) {
             gun.transformPosition(butt, point);
             part(PoseClip.TORSO).transformPosition(-out * (onShoulder ? SHOULDER_X : POCKET_X),

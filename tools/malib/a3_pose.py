@@ -55,6 +55,7 @@ from pathlib import Path
 import numpy as np
 
 from malib import pose_core as sp
+from malib.pose_blade import blade
 from malib.rig import ROOT
 
 DUMP = ROOT / 'tools/a3_dump'
@@ -943,6 +944,8 @@ def write(out: Path = sp.OUT, ahf: Path | None = None, sets=SETS, glb: Path | No
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f'{name}.json').write_text(json.dumps(doc, indent=1) + '\n')
         sp.bake(folder / f'{name}.json', glb_folder / f'{name}.glb')
+        if name == 'rifle_default':
+            blade(glb_folder / f'{name}.glb')
         report.append((name, sorted(doc['animations'])))
 
     for name in sets:
