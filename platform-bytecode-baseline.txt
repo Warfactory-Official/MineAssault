@@ -842,7 +842,6 @@ com.wf.mineassault.view.ThirdPersonArmAdapter -> net.minecraft.client.model.Play
 com.wf.mineassault.view.ThirdPersonArmAdapter -> net.minecraft.world.entity.player.Player#getMainArm
 com.wf.mineassault.view.ThirdPersonArmAdapter -> net.minecraft.world.level.Level#getGameTime
 com.wf.mineassault.view.ThirdPersonGuns -> net.minecraft.client.Camera#getPosition
-com.wf.mineassault.view.ViewBob -> net.minecraft.util.Mth#cos
 com.wf.mineassault.view.ViewBob -> net.minecraft.util.Mth#sin
 com.wf.mineassault.view.ViewClient -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.mineassault.view.ViewClient -> net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent

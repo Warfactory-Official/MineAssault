@@ -57,7 +57,7 @@ public interface ViewObserver {
 
     /** Per drawn first-person gun frame, before submit. */
     default void gunFrame(GunDef def, GunState state, GunRig rig, GunAnimator.Sample animation, ItemStack stack,
-                          ClientLevel level, float ads, float sprint, float pull, float tilt, float fov,
+                          ClientLevel level, float ads, float sprint, float pull, float ready, float fov,
                           float cameraYaw, float cameraPitch, float cameraRoll, int windowWidth, int windowHeight,
                           Matrix4fc adsPlacement, Matrix4fc weaponPose, Matrix4fc cameraPose, Matrix4fc renderMatrix,
                           Vector3fc pocket, Vector3fc hipGrip, String gripSource, boolean pistolHold, float[] clearance,

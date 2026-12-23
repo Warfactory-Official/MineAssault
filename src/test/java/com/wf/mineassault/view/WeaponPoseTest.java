@@ -279,7 +279,7 @@ class WeaponPoseTest {
     }
 
     @Test
-    void wallPullSlidesBackAndTiltPointsDown() {
+    void wallPullSlidesBack() {
         Vector3f b = new Vector3f();
         Matrix4f pAds = ads(b);
         WeaponPose w = new WeaponPose();
@@ -290,49 +290,55 @@ class WeaponPoseTest {
         Vector3f m1 = w.pose(pAds, b, POCKET, 0, 0, 0.2F, 0, ZERO, q, r, new Matrix4f())
                 .transformPosition(new Vector3f(MUZZLE));
         assertTrue(m1.sub(m0, new Vector3f()).equals(new Vector3f(0, 0, 0.2F), 1e-5F), "pulled 0.2 along +z");
-        Matrix4f t = w.pose(pAds, b, POCKET, 0, 0, 0, 30, ZERO, q, new Quaternionf(), new Matrix4f());
-        Vector3f d = t.mul(new Matrix4f(pAds).invert()).transformDirection(new Vector3f(0, 0, -1)).normalize();
-        assertEquals(-Math.sin(Math.toRadians(30)), d.y, 1e-5, "tilted 30 deg down");
     }
 
-    /** Cap: muzzle lands on NDC y = -VISIBLE; no cap when far enough; 0 when off screen untilted. */
+    /** Rifle: low ready == the full sprint carry, sprint adds nothing on top. Pistol: muzzle up, sprint carry gone. */
     @Test
-    void tiltCapKeepsTheMuzzleOnScreen() {
-        Vector3f butt = new Vector3f(0.075F, -0.19F, 0.4F);
-        Vector3f muzzle = new Vector3f(0.075F, -0.12F, -0.5F);
-        float tan = (float) Math.tan(Math.toRadians(35));
-        float cap = WeaponPose.tiltCap(butt, muzzle, tan, 60);
-        assertTrue(cap > 5 && cap < 60, "cap " + cap);
-        float a = (float) Math.toRadians(cap);
-        float ry = muzzle.y - butt.y, rz = muzzle.z - butt.z;
-        float y = butt.y + ry * (float) Math.cos(a) + rz * (float) Math.sin(a);
-        float z = butt.z + rz * (float) Math.cos(a) - ry * (float) Math.sin(a);
-        assertEquals(-WeaponPose.VISIBLE, y / -z / tan, 1e-3F, "muzzle at the floor");
-        Matrix4f t = new Matrix4f().translation(butt).rotateX(-a).translate(-butt.x, -butt.y, -butt.z);
-        Vector3f m = t.transformPosition(new Vector3f(muzzle));
-        assertEquals(y, m.y, 1e-5F, "same turn as the pose");
-        assertEquals(z, m.z, 1e-5F);
-        assertEquals(60, WeaponPose.tiltCap(butt, muzzle, 100, 60), "wide view: uncapped");
-        assertEquals(0, WeaponPose.tiltCap(butt, new Vector3f(0, -0.6F, -0.5F), tan, 60), "off screen untilted");
+    void wallReadyLowersRiflesAndRaisesPistols() {
+        Vector3f b = new Vector3f(), grip = new Vector3f(0, -0.08F, -0.3F);
+        Matrix4f pAds = ads(b);
+        WeaponPose w = new WeaponPose();
+        Quaternionf q = new Quaternionf();
+        Matrix4f run = w.pose(pAds, b, POCKET, 0, 1, 0, 0, ZERO, q, q, new Matrix4f());
+        for (float sprint : new float[]{0, 0.4F, 1}) {
+            assertTrue(run.equals(w.pose(pAds, b, POCKET, 0, sprint, 0, 1, ZERO, q, q, new Matrix4f()), 1e-5F));
+            Matrix4f high = w.pose(pAds, b, grip, WeaponPose.RUN_PIVOT, WeaponPose.PISTOL, 0, sprint, 0, -1, ZERO, q, q,
+                    false, new Matrix4f());
+            assertTrue(high.mul(new Matrix4f(pAds).invert()).transformDirection(new Vector3f(0, 0, -1)).normalize().y > 0.7F);
+        }
+        assertTrue(run.mul(new Matrix4f(pAds).invert()).transformDirection(new Vector3f(0, 0, -1)).y < 0);
     }
 
     @Test
     void sprintIsOffTheAimUntilEasedOut() {
-        assertTrue(WeaponPose.sprintOffAim(1, 0) >= 16);
-        assertEquals(0, WeaponPose.sprintOffAim(1, 1), "full ADS: no sprint turn");
-        assertTrue(WeaponPose.sprintOffAim(0.01F, 0) > WeaponPose.OFF_AIM_DEG, "one percent still blocks");
-        assertEquals(0, WeaponPose.sprintOffAim(0, 0));
+        assertTrue(WeaponPose.carryOffAim(1, 0) >= 10);
+        assertEquals(0, WeaponPose.carryOffAim(1, 1), "full ADS: no sprint turn");
+        assertTrue(WeaponPose.carryOffAim(0.01F, 0) > WeaponPose.OFF_AIM_DEG, "one percent still blocks");
+        assertEquals(0, WeaponPose.carryOffAim(0, 0));
+    }
+
+    @Test
+    void runLiftKeepsShortGunsOnScreen() {
+        float tan = (float) Math.tan(Math.toRadians(40));
+        assertEquals(0, WeaponPose.runLift(new Vector3f(-0.2F, -0.4F, -0.9F), tan), "long gun: as posed");
+        Vector3f stub = new Vector3f(-0.1F, -0.3F, -0.35F);
+        float lift = WeaponPose.runLift(stub, tan);
+        assertTrue(lift > 0 && lift < WeaponPose.RUN_LIFT_MAX, "lift " + lift);
+        assertEquals(-WeaponPose.RUN_VISIBLE, (stub.y + lift - WeaponPose.RUN_DIP) / (lift - stub.z) / tan, 1e-4F);
+        assertEquals(WeaponPose.RUN_LIFT_MAX, WeaponPose.runLift(new Vector3f(0, -1, -0.3F), tan), "capped");
     }
 
     @Test
     void swingTurnsAboutPivot() {
         Vector3f pivot = new Vector3f(0.1F, -0.2F, -0.3F);
-        Matrix4f x = WeaponPose.swing(new Matrix4f(), pivot, 2, 0, new Matrix4f());
+        Matrix4f x = WeaponPose.swing(new Matrix4f(), pivot, 2, 0, 0, new Matrix4f());
         assertEquals(0, x.transformPosition(new Vector3f(pivot)).distance(pivot), 1e-6);
         assertTrue(x.transformDirection(new Vector3f(0, 0, -1)).x < 0, "yaw + = muzzle left");
-        x = WeaponPose.swing(new Matrix4f(), pivot, 0, 2, new Matrix4f());
+        x = WeaponPose.swing(new Matrix4f(), pivot, 0, 0, 2, new Matrix4f());
         assertEquals(0, x.transformPosition(new Vector3f(pivot)).distance(pivot), 1e-6);
         assertTrue(x.transformDirection(new Vector3f(0, 1, 0)).x > 0, "roll + = clockwise");
+        x = WeaponPose.swing(new Matrix4f(), pivot, 0, 2, 0, new Matrix4f());
+        assertTrue(x.transformDirection(new Vector3f(0, 0, -1)).y > 0, "pitch + = muzzle up");
     }
 
     @Test

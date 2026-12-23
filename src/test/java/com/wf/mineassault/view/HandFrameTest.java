@@ -122,7 +122,7 @@ class HandFrameTest {
         in.adsCut = 0.4F;
         h.decide(in, w -> {
             w.pull = 0.1F;
-            w.tiltDrawn = 0;
+            w.ready = 0;
         });
         assertEquals(0.5F * (0.4F - 0.1F), h.handNear, 1e-6F);
         in.ads = 0;

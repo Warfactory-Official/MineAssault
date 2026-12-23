@@ -88,13 +88,13 @@ public final class ViewObservers {
 
         @Override
         public void gunFrame(GunDef def, GunState state, GunRig rig, GunAnimator.Sample animation, ItemStack stack,
-                             ClientLevel level, float ads, float sprint, float pull, float tilt, float fov,
+                             ClientLevel level, float ads, float sprint, float pull, float ready, float fov,
                              float cameraYaw, float cameraPitch, float cameraRoll, int windowWidth, int windowHeight,
                              Matrix4fc adsPlacement, Matrix4fc weaponPose, Matrix4fc cameraPose, Matrix4fc renderMatrix,
                              Vector3fc pocket, Vector3fc hipGrip, String gripSource, boolean pistolHold,
                              float[] clearance, boolean unloadPending) {
             for (ViewObserver o : all) {
-                o.gunFrame(def, state, rig, animation, stack, level, ads, sprint, pull, tilt, fov, cameraYaw,
+                o.gunFrame(def, state, rig, animation, stack, level, ads, sprint, pull, ready, fov, cameraYaw,
                         cameraPitch, cameraRoll, windowWidth, windowHeight, adsPlacement, weaponPose, cameraPose,
                         renderMatrix, pocket, hipGrip, gripSource, pistolHold, clearance, unloadPending);
             }

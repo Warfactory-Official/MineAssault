@@ -11,12 +11,10 @@ import org.joml.Vector3f;
 import java.util.function.Function;
 
 /**
- * Gun held: vanilla {@code bobView} (world + hand share it) x {@link #scale}. Walk sway on the gun: TACZ
- * {@code rifle_default} {@code walk_*} curves, view space. {@link #sway} (m) in the pose; {@link #swing} (deg) drawn
- * only: shots, crosshair, wall keep the aim. {@code walk}, {@code bob}: interpolated player fields. {@code bob}
- * saturates at 0.1 walking == sprinting => sprint from the pose weight.
- * Variations from TACZ: phase = absolute {@code walkDist} (foot strike = integer, shared with {@code WalkSway}), no
- * anchor; pistols share the rifle curves; sprint = same curves on the carry, no {@code run} clip.
+ * Gun held: vanilla {@code bobView} (world + hand share it) x {@link #scale}. Gait on the gun, low ready (user
+ * 2026-12-23): {@link #sway} (m) in the pose; {@link #swing} (deg) drawn only: shots, crosshair, wall keep the aim.
+ * Phase = absolute {@code walkDist}: foot strike = integer, shared with {@code WalkSway}. {@code RUN} zero-mean:
+ * rides {@link WeaponPose}'s carry. {@code bob} saturates at 0.1 walking == sprinting => sprint from the pose weight.
  */
 public final class ViewBob {
     /** Sway weight under an action clip, fire included. */
@@ -25,9 +23,7 @@ public final class ViewBob {
     static final float TAU_S = 0.12F;
     /** Walk weight time constant, s. */
     static final float SETTLE_TAU_S = 0.15F;
-    /** Oscillation gain at sprint 1; means fade: carry pose tuned without them. */
-    static final float SPRINT_GAIN = 0.5F;
-    static final int FORWARD = 0, BACK = 1, SIDE = 2;
+    static final float STEP_VARIATION = 0.13F;
     /** cos 67.5 deg: diagonal = forward / back. */
     static final float DIAGONAL = 0.38F;
     /** Knots per period (2 {@code walkDist}). */
@@ -43,53 +39,47 @@ public final class ViewBob {
             return new Curve(k, sum / N);
         }
 
-        float at(int i, float u, float gain, float meanWeight) {
+        float at(int i, float u, float gain) {
             float v = Mth.catmullrom(u, k[(i + N - 1) % N], k[i], k[(i + 1) % N], k[(i + 2) % N]);
-            return mean * meanWeight + (v - mean) * gain;
+            return mean + (v - mean) * gain;
         }
     }
 
-    /** {@code yaw}: deg, + = muzzle left. {@code roll}: deg clockwise. {@code x, y, z}: view m. */
-    private record Gait(Curve yaw, Curve roll, Curve x, Curve y, Curve z) {
+    /** {@code yaw}: deg, + = muzzle left. {@code pitch}: deg, muzzle up. {@code roll}: deg clockwise. {@code x, y, z}: view m. */
+    private record Gait(Curve yaw, Curve pitch, Curve roll, Curve x, Curve y, Curve z) {
     }
 
-    private static final Curve SMALL_ROLL = Curve.of(-0.22F, -0.22F, -0.22F, -0.20F, -0.13F, -0.05F, 0.03F, 0.14F, 0.21F,
-            0.21F, 0.16F, 0.10F, 0.01F, -0.06F, -0.14F, -0.20F, -0.24F, -0.27F, -0.26F, -0.24F);
-    private static final Curve SMALL_X = Curve.of(0, 0.0019F, 0.0044F, 0.0069F, 0.0069F, 0.0069F, 0.0062F, 0.0056F,
-            0.0044F, 0.0025F, 0, -0.0019F, -0.0044F, -0.0063F, -0.0069F, -0.0062F, -0.0056F, -0.0050F, -0.0037F, -0.0019F);
-    private static final Gait[] GAITS = {
-            new Gait(
-                    Curve.of(0, 0.69F, 1.29F, 1.71F, 1.97F, 2.02F, 1.96F, 1.67F, 1.31F, 0.88F, 0.48F, 0, -0.75F, -1.44F,
-                            -1.75F, -1.87F, -1.84F, -1.75F, -1.47F, -0.79F),
-                    Curve.of(-1.53F, -1.78F, -2.05F, -2.32F, -2.58F, -2.87F, -3.11F, -3.25F, -3.21F, -3.09F, -2.85F,
-                            -2.55F, -2.25F, -1.96F, -1.71F, -1.52F, -1.34F, -1.26F, -1.23F, -1.34F),
-                    Curve.of(-0.0076F, -0.0082F, -0.0087F, -0.0090F, -0.0092F, -0.0093F, -0.0093F, -0.0094F, -0.0088F,
-                            -0.0083F, -0.0076F, -0.0066F, -0.0055F, -0.0046F, -0.0044F, -0.0044F, -0.0044F, -0.0044F,
-                            -0.0049F, -0.0062F),
-                    Curve.of(-0.0320F, -0.0261F, -0.0173F, -0.0106F, -0.0081F, -0.0077F, -0.0083F, -0.0159F, -0.0276F,
-                            -0.0319F, -0.0320F, -0.0261F, -0.0173F, -0.0106F, -0.0081F, -0.0077F, -0.0083F, -0.0159F,
-                            -0.0276F, -0.0319F),
-                    Curve.of(0.0397F, 0.0397F, 0.0397F, 0.0396F, 0.0396F, 0.0397F, 0.0397F, 0.0400F, 0.0397F, 0.0397F,
-                            0.0397F, 0.0397F, 0.0397F, 0.0396F, 0.0396F, 0.0397F, 0.0397F, 0.0400F, 0.0397F, 0.0397F)),
-            new Gait(
-                    Curve.of(0, 0.16F, 0.39F, 0.56F, 0.65F, 0.69F, 0.68F, 0.53F, 0.33F, 0.18F, 0, -0.19F, -0.40F, -0.56F,
-                            -0.66F, -0.67F, -0.64F, -0.52F, -0.35F, -0.15F),
-                    SMALL_ROLL,
-                    SMALL_X,
-                    Curve.of(-0.0044F, -0.0006F, 0.0050F, 0.0088F, 0.0100F, 0.0100F, 0.0087F, 0.0044F, 0, -0.0037F,
-                            -0.0044F, -0.0006F, 0.0050F, 0.0088F, 0.0100F, 0.0100F, 0.0087F, 0.0044F, 0, -0.0031F),
-                    Curve.of(0.0213F, 0.0225F, 0.0244F, 0.0256F, 0.0263F, 0.0262F, 0.0256F, 0.0231F, 0.0212F, 0.0213F,
-                            0.0225F, 0.0238F, 0.0250F, 0.0256F, 0.0263F, 0.0262F, 0.0256F, 0.0244F, 0.0225F, 0.0219F)),
-            new Gait(
-                    Curve.of(0, 0.22F, 0.53F, 0.77F, 0.88F, 0.92F, 0.88F, 0.64F, 0.34F, 0.18F, 0, -0.24F, -0.52F, -0.73F,
-                            -0.85F, -0.85F, -0.82F, -0.70F, -0.48F, -0.20F),
-                    SMALL_ROLL,
-                    SMALL_X,
-                    Curve.of(-0.0262F, -0.0219F, -0.0162F, -0.0125F, -0.0113F, -0.0113F, -0.0125F, -0.0169F, -0.0219F,
-                            -0.0250F, -0.0263F, -0.0225F, -0.0163F, -0.0119F, -0.0106F, -0.0106F, -0.0119F, -0.0163F,
-                            -0.0219F, -0.0244F),
-                    Curve.of(0.0081F, 0.0100F, 0.0119F, 0.0131F, 0.0131F, 0.0131F, 0.0131F, 0.0106F, 0.0081F, 0.0088F,
-                            0.0100F, 0.0106F, 0.0119F, 0.0131F, 0.0131F, 0.0131F, 0.0131F, 0.0112F, 0.0100F, 0.0087F))};
+    private static final Gait WALK = new Gait(
+            Curve.of(1.2F, 1.41F, 1.64F, 1.86F, 2.04F, 2.17F, 2.23F, 2.22F, 2.14F, 2, 1.81F, 1.59F, 1.36F,
+                    1.14F, 0.96F, 0.83F, 0.77F, 0.78F, 0.86F, 1),
+            Curve.of(-1.11F, -0.83F, -0.72F, -0.94F, -1.44F, -2.03F, -2.45F, -2.53F, -2.24F, -1.7F, -1.13F,
+                    -0.83F, -0.72F, -0.93F, -1.44F, -2.03F, -2.45F, -2.53F, -2.24F, -1.7F),
+            Curve.of(-2.4F, -2.02F, -1.62F, -1.22F, -0.83F, -0.49F, -0.25F, -0.14F, -0.16F, -0.32F, -0.59F,
+                    -0.98F, -1.38F, -1.78F, -2.17F, -2.51F, -2.75F, -2.86F, -2.84F, -2.68F),
+            Curve.of(-0.0151F, -0.0133F, -0.0112F, -0.0092F, -0.0074F, -0.0059F, -0.005F, -0.0047F, -0.005F,
+                    -0.006F, -0.0074F, -0.0094F, -0.0114F, -0.0134F, -0.0152F, -0.0167F, -0.0176F, -0.0179F,
+                    -0.0176F, -0.0166F),
+            Curve.of(-0.0202F, -0.0247F, -0.0255F, -0.0239F, -0.0204F, -0.0159F, -0.012F, -0.0101F, -0.011F,
+                    -0.0143F, -0.019F, -0.0241F, -0.0253F, -0.0242F, -0.0212F, -0.0171F, -0.0133F, -0.0116F,
+                    -0.0124F, -0.0156F),
+            Curve.of(0.0183F, 0.02F, 0.0211F, 0.0215F, 0.021F, 0.02F, 0.0189F, 0.0178F, 0.0171F, 0.0166F,
+                    0.0161F, 0.0153F, 0.0144F, 0.0133F, 0.0123F, 0.0115F, 0.0115F, 0.0122F, 0.0139F, 0.016F));
+    private static final Gait RUN = new Gait(
+            Curve.of(-1.66F, -0.71F, 0.38F, 1.43F, 2.33F, 3.01F, 3.39F, 3.45F, 3.16F, 2.56F, 1.71F, 0.7F,
+                    -0.39F, -1.43F, -2.34F, -3.02F, -3.4F, -3.45F, -3.16F, -2.57F),
+            Curve.of(0.67F, 1.76F, 2.46F, 2.27F, 1.16F, -0.43F, -1.88F, -2.6F, -2.29F, -1.07F, 0.57F, 1.76F,
+                    2.47F, 2.27F, 1.17F, -0.43F, -1.88F, -2.6F, -2.29F, -1.07F),
+            Curve.of(-2.63F, -1.71F, -0.62F, 0.49F, 1.56F, 2.5F, 3.21F, 3.61F, 3.66F, 3.34F, 2.69F, 1.7F,
+                    0.62F, -0.5F, -1.57F, -2.51F, -3.22F, -3.62F, -3.66F, -3.34F),
+            Curve.of(-0.0112F, -0.0066F, -0.0011F, 0.0044F, 0.0095F, 0.0137F, 0.0166F, 0.0179F, 0.0174F,
+                    0.0152F, 0.0115F, 0.0066F, 0.0011F, -0.0044F, -0.0096F, -0.0138F, -0.0167F, -0.0179F,
+                    -0.0174F, -0.0152F),
+            Curve.of(-0.0028F, -0.0117F, -0.0144F, -0.0119F, -0.0055F, 0.003F, 0.0108F, 0.0153F, 0.0148F,
+                    0.0093F, 0.0008F, -0.0098F, -0.0137F, -0.0124F, -0.0072F, 0.0002F, 0.0073F, 0.0113F,
+                    0.0107F, 0.0057F),
+            Curve.of(0.0034F, 0.0091F, 0.0135F, 0.0156F, 0.0153F, 0.0129F, 0.0094F, 0.0058F, 0.0028F, 0.0005F,
+                    -0.0013F, -0.0034F, -0.006F, -0.0089F, -0.012F, -0.0143F, -0.0152F, -0.0137F, -0.0097F,
+                    -0.0038F));
 
     private ViewBob() {
     }
@@ -125,39 +115,32 @@ public final class ViewBob {
         return target + (cur - target) * (float) Math.exp(-dt / TAU_S);
     }
 
-    /** Eases {@code w} (sum 1) toward the gait of motion {@code (dx, dz)} at {@code yawDeg}; no motion => held. */
-    static void gait(float dx, float dz, float yawDeg, float dt, float[] w) {
-        float len = Mth.sqrt(dx * dx + dz * dz);
-        if (len < 1e-3F) {
-            return;
-        }
-        float yaw = ViewmodelMath.rad(yawDeg);
-        float along = (dz * Mth.cos(yaw) - dx * Mth.sin(yaw)) / len;
-        int g = along >= DIAGONAL ? FORWARD : along <= -DIAGONAL ? BACK : SIDE;
-        for (int i = 0; i < w.length; i++) {
-            w[i] = approach(w[i], i == g ? 1 : 0, dt);
-        }
+    /** Translation, view m. */
+    static Vector3f sway(float walk, float amp, float sprint, Vector3f out) {
+        return amp <= 0 ? out.zero() : out.set(channel(Gait::x, walk, amp, sprint), channel(Gait::y, walk, amp, sprint),
+                channel(Gait::z, walk, amp, sprint));
     }
 
-    /** Translation, view m. {@code gait}: weights by {@link #FORWARD}, {@link #BACK}, {@link #SIDE}. */
-    static Vector3f sway(float walk, float amp, float sprint, float[] gait, Vector3f out) {
-        return amp <= 0 ? out.zero() : out.set(channel(Gait::x, walk, amp, sprint, gait),
-                channel(Gait::y, walk, amp, sprint, gait), channel(Gait::z, walk, amp, sprint, gait));
+    /** Rotation, deg: {@code x} = yaw, muzzle left; {@code y} = roll, clockwise; {@code z} = pitch, muzzle up. */
+    static Vector3f swing(float walk, float amp, float sprint, Vector3f out) {
+        return amp <= 0 ? out.zero() : out.set(channel(Gait::yaw, walk, amp, sprint),
+                channel(Gait::roll, walk, amp, sprint), channel(Gait::pitch, walk, amp, sprint));
     }
 
-    /** Rotation, deg: {@code x} = yaw, muzzle left; {@code y} = roll, clockwise. */
-    static Vector3f swing(float walk, float amp, float sprint, float[] gait, Vector3f out) {
-        return amp <= 0 ? out.zero() : out.set(channel(Gait::yaw, walk, amp, sprint, gait),
-                channel(Gait::roll, walk, amp, sprint, gait), 0);
-    }
-
-    private static float channel(Function<Gait, Curve> c, float walk, float amp, float sprint, float[] gait) {
+    private static float channel(Function<Gait, Curve> c, float walk, float amp, float sprint) {
         float t = Mth.positiveModulo(walk / 2, 1F) * N;
         int i = Math.min((int) t, N - 1);
-        float sum = 0;
-        for (int g = 0; g < GAITS.length; g++) {
-            sum += gait[g] * c.apply(GAITS[g]).at(i, t - i, 1 + SPRINT_GAIN * sprint, 1 - sprint);
-        }
-        return sum * amp;
+        float gain = stepGain(walk);
+        return amp * Mth.lerp(sprint, c.apply(WALK).at(i, t - i, gain), c.apply(RUN).at(i, t - i, gain));
+    }
+
+    /** Oscillation gain 1 +- {@link #STEP_VARIATION}, one value per foot strike, eased between strikes. */
+    static float stepGain(float walk) {
+        int step = Mth.floor(walk);
+        return 1 + STEP_VARIATION * Mth.lerp(Ease.smooth(walk - step), noise(step), noise(step + 1));
+    }
+
+    private static float noise(int step) {
+        return 2 * Mth.frac(Mth.sin(step * 12.9898F) * 437.5453F) - 1;
     }
 }

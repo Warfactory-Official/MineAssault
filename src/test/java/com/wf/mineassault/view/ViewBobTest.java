@@ -8,8 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ViewBobTest {
-    private static final float[] FORWARD = {1, 0, 0}, BACK = {0, 1, 0}, SIDE = {0, 0, 1};
-
     @Test
     void amplitudeGates() {
         assertEquals(0, ViewBob.amplitude(false, 1, 0, 1, 1));
@@ -69,105 +67,77 @@ class ViewBobTest {
     /** Offset + swing scale with amp (=> bob decay stops them without a snap); zero amp => none. */
     @Test
     void scalesWithAmplitude() {
-        assertEquals(new Vector3f(), ViewBob.sway(1.3F, 0, 1, FORWARD, new Vector3f(1, 1, 1)));
-        assertEquals(new Vector3f(), ViewBob.swing(1.3F, 0, 1, FORWARD, new Vector3f(1, 1, 1)));
-        for (float walk = 0; walk < 4; walk += 0.01F) {
-            for (float[] g : new float[][]{FORWARD, BACK, SIDE}) {
-                float a = ViewBob.ACTION_WEIGHT;
-                assertEquals(ViewBob.sway(walk, 1, 0, g, new Vector3f()).length() * a,
-                        ViewBob.sway(walk, a, 0, g, new Vector3f()).length(), 1e-6);
-                assertEquals(ViewBob.swing(walk, 1, 0, g, new Vector3f()).length() * a,
-                        ViewBob.swing(walk, a, 0, g, new Vector3f()).length(), 1e-5);
+        assertEquals(new Vector3f(), ViewBob.sway(1.3F, 0, 1, new Vector3f(1, 1, 1)));
+        assertEquals(new Vector3f(), ViewBob.swing(1.3F, 0, 1, new Vector3f(1, 1, 1)));
+        float a = ViewBob.ACTION_WEIGHT;
+        for (float sprint : new float[]{0, 0.5F, 1}) {
+            for (float walk = 0; walk < 4; walk += 0.01F) {
+                assertEquals(ViewBob.sway(walk, 1, sprint, new Vector3f()).length() * a,
+                        ViewBob.sway(walk, a, sprint, new Vector3f()).length(), 1e-6);
+                assertEquals(ViewBob.swing(walk, 1, sprint, new Vector3f()).length() * a,
+                        ViewBob.swing(walk, a, sprint, new Vector3f()).length(), 1e-5);
             }
         }
     }
 
-    /** Vanilla's bob: gun low at every foot strike. */
+    /** Gun drops onto every foot strike: lowest within the third of a step after it, highest past mid-stride. */
     @Test
-    void lowestAtFootStrike() {
-        float strike = ViewBob.sway(3, 1, 0, FORWARD, new Vector3f()).y;
-        assertEquals(strike, ViewBob.sway(4, 1, 0, FORWARD, new Vector3f()).y, 1e-4);
-        for (float walk = 0; walk < 2; walk += 0.01F) {
-            assertTrue(ViewBob.sway(walk, 1, 0, FORWARD, new Vector3f()).y >= strike - 1e-3F, "walk " + walk);
+    void dipsAfterFootStrike() {
+        for (float sprint : new float[]{0, 1}) {
+            for (int step = 0; step < 6; step++) {
+                float low = 0, high = 0, lo = 1, hi = -1;
+                for (float u = 0; u < 1; u += 0.01F) {
+                    float y = ViewBob.sway(step + u, 1, sprint, new Vector3f()).y;
+                    if (y < lo) { lo = y; low = u; }
+                    if (y > hi) { hi = y; high = u; }
+                }
+                String at = "sprint " + sprint + " step " + step + ": low " + low + " high " + high;
+                assertTrue(low > 0.05F && low < 0.45F, at);
+                assertTrue(high > 0.5F, at);
+                assertTrue(hi - lo > 0.01F, at);
+            }
         }
-        assertTrue(ViewBob.sway(3.5F, 1, 0, FORWARD, new Vector3f()).y > strike + 0.015F, "mid-stride high");
     }
 
-    /** Muzzle left, right on alternate steps; near centre at each strike (forward crosses at 1.1). */
+    /** Muzzle left, right on alternate steps. */
     @Test
     void yawAlternatesFeet() {
-        for (float[] g : new float[][]{FORWARD, BACK, SIDE}) {
-            assertEquals(0, ViewBob.swing(0, 1, 0, g, new Vector3f()).x, 1e-5);
-            assertEquals(0, ViewBob.swing(1, 1, 0, g, new Vector3f()).x, 0.5);
-            assertTrue(ViewBob.swing(0.5F, 1, 0, g, new Vector3f()).x > 0);
-            assertTrue(ViewBob.swing(1.5F, 1, 0, g, new Vector3f()).x < 0);
+        for (float sprint : new float[]{0, 1}) {
+            for (int stride = 0; stride < 6; stride += 2) {
+                assertTrue(ViewBob.swing(stride + 0.6F, 1, sprint, new Vector3f()).x
+                        > ViewBob.swing(stride + 1.6F, 1, sprint, new Vector3f()).x, "stride " + stride);
+            }
         }
     }
 
-    /** Walking forward leans the gun left, tucked back; back / side nearly level, smaller swing. */
+    /** Sprint: larger swing than the walk, means left to the carry. */
     @Test
-    void forwardGaitDominates() {
-        Vector3f forward = ViewBob.swing(0.5F, 1, 0, FORWARD, new Vector3f());
-        assertEquals(2, forward.x, 0.1);
-        assertTrue(forward.y < -2, "lean " + forward.y);
-        assertEquals(0.04F, ViewBob.sway(0.5F, 1, 0, FORWARD, new Vector3f()).z, 1e-3);
-        for (float[] g : new float[][]{BACK, SIDE}) {
-            Vector3f s = ViewBob.swing(0.5F, 1, 0, g, new Vector3f());
-            assertTrue(s.x < 1 && Math.abs(s.y) < 0.3F, s::toString);
-        }
-    }
-
-    /** Sprint carry: means gone, oscillation larger. */
-    @Test
-    void sprintDropsMeansScalesOscillation() {
-        float mean = 0, walkSpan = 0, sprintSpan = 0, lo = 1, hi = -1, slo = 1, shi = -1;
+    void sprintRidesTheCarry() {
+        Vector3f mean = new Vector3f();
+        float walk = 0, run = 0;
         int n = 0;
-        for (float walk = 0; walk < 2; walk += 0.01F, n++) {
-            float y = ViewBob.sway(walk, 1, 0, FORWARD, new Vector3f()).y;
-            float sy = ViewBob.sway(walk, 1, 1, FORWARD, new Vector3f()).y;
-            mean += sy;
-            lo = Math.min(lo, y);
-            hi = Math.max(hi, y);
-            slo = Math.min(slo, sy);
-            shi = Math.max(shi, sy);
+        for (float w = 0; w < 200; w += 0.01F, n++) {
+            mean.add(ViewBob.sway(w, 1, 1, new Vector3f()));
+            walk = Math.max(walk, Math.abs(ViewBob.swing(w, 1, 0, new Vector3f()).x));
+            run = Math.max(run, Math.abs(ViewBob.swing(w, 1, 1, new Vector3f()).x));
         }
-        walkSpan = hi - lo;
-        sprintSpan = shi - slo;
-        assertEquals(0, mean / n, 2e-3);
-        assertEquals(1 + ViewBob.SPRINT_GAIN, sprintSpan / walkSpan, 0.02);
+        assertEquals(0, mean.div(n).length(), 1e-3);
+        assertTrue(run > walk, run + " vs " + walk);
     }
 
-    /** Facing yaw 0 = +z; diagonals keep forward / back. */
+    /** Uneven steps, no jump at a strike or the curve seam. */
     @Test
-    void gaitFollowsMotion() {
-        assertEquals(ViewBob.FORWARD, settled(0, 1, 0));
-        assertEquals(ViewBob.FORWARD, settled(1, 1, 0));
-        assertEquals(ViewBob.BACK, settled(0, -1, 0));
-        assertEquals(ViewBob.BACK, settled(-1, -1, 0));
-        assertEquals(ViewBob.SIDE, settled(1, 0, 0));
-        assertEquals(ViewBob.SIDE, settled(-1, 0, 0));
-        assertEquals(ViewBob.FORWARD, settled(1, 0, -90), "yaw -90 faces +x");
-        float[] held = {0, 0, 1};
-        ViewBob.gait(0, 0, 0, 1, held);
-        assertEquals(1, held[ViewBob.SIDE], "stopped: held");
-    }
-
-    /** Weights keep sum 1 while crossfading; no step. */
-    @Test
-    void gaitCrossfades() {
-        float[] w = {1, 0, 0};
-        ViewBob.gait(0, -1, 0, 1 / 60F, w);
-        assertTrue(w[ViewBob.FORWARD] > 0.85F && w[ViewBob.BACK] < 0.15F, () -> "one frame " + w[ViewBob.BACK]);
-        assertEquals(1, w[0] + w[1] + w[2], 1e-5);
-    }
-
-    private static int settled(float dx, float dz, float yaw) {
-        float[] w = {1F / 3, 1F / 3, 1F / 3};
-        ViewBob.gait(dx * 0.2F, dz * 0.2F, yaw, 2, w);
-        int best = 0;
-        for (int i = 1; i < w.length; i++) {
-            best = w[i] > w[best] ? i : best;
+    void stepsVaryWithoutJumps() {
+        float lo = 2, hi = 0;
+        Vector3f last = ViewBob.sway(0, 1, 1, new Vector3f()), next = new Vector3f();
+        for (float w = 0.005F; w < 40; w += 0.005F) {
+            float gain = ViewBob.stepGain(w);
+            lo = Math.min(lo, gain);
+            hi = Math.max(hi, gain);
+            assertTrue(ViewBob.sway(w, 1, 1, next).distance(last) < 1e-3F, "walk " + w);
+            last.set(next);
         }
-        return best;
+        assertTrue(lo >= 1 - ViewBob.STEP_VARIATION && hi <= 1 + ViewBob.STEP_VARIATION, lo + " .. " + hi);
+        assertTrue(hi - lo > ViewBob.STEP_VARIATION, lo + " .. " + hi);
     }
 }

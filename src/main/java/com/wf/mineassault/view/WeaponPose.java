@@ -8,7 +8,7 @@ import java.lang.Math;
 
 /**
  * Weapon pose in camera view space (eye origin, -Z forward, +Y up, metres):
- * {@code T(sway) Q_r T(pv) Q T(-pv) R_tilt@b {@link #carry} T(hip + (0,0,pull)) P_ads};
+ * {@code T(sway) Q_r T(pv) Q T(-pv) {@link #carry} T(hip + (0,0,pull)) P_ads};
  * {@code Q} = sway + deadzone, {@code Q_r} = recoil lead (about an authored butt, travel capped, fading to the eye at
  * ADS: view lock => sight picture kept; handgun: about the wrist); {@code P_ads} =
  * aligned sight frame in metres; {@code pocket} = posture pocket + pack / override hip offset. Hip translation places a stocked
@@ -36,27 +36,28 @@ public final class WeaponPose {
     /** Shoulder relative to the held pistol grip, view m. */
     static final Vector3fc PISTOL_SHOULDER = new Vector3f(-0.02F, -0.03F, 0.5F);
     /**
-     * Sprint carry: gun turned about the hip right elbow ({@code Ry Rx Rz}, deg; user: lowered from the elbow, upper
-     * arms stay), then shifted (view m). Turn about the hand FORBIDDEN: arms stretch straight forward from the
-     * shoulders, gun shown side-on (pistol reads canted). Shift +Z = toward the chest (user 2026-12-06: closer to the
-     * body).
+     * Sprint carry, low ready (user 2026-12-23): gun turned about {@link #carryPivot} ({@code Ry Rx Rz}, deg), then
+     * shifted (view m). Pitch below ~-16 without a lift: long guns off screen at FOV 80.
      */
     record Carry(float pitchDeg, float yawDeg, float rollDeg, Vector3fc shift) { }
 
-    static final Carry RIFLE_RUN = new Carry(-16, 24, 10, new Vector3f(-0.02F, -0.02F, 0.12F));
-    /**
-     * Pistol low ready: straight arms + gun swung down about the right shoulder ({@link #RUN_PIVOT}), pushed out
-     * (hip grip already at the screen's lower edge). Elbow pivot (-45, + 0.3 m up) FORBIDDEN: gun tipped, arms level
-     * (user 2026-10-06).
-     */
-    static final Carry PISTOL_RUN = new Carry(-20, 0, 0, new Vector3f(-0.03F, 0, -0.04F));
-    /** Carry pivot without a right grip: vanilla right arm pivot from the eye ({@link #PISTOL_RUN} tuned about it). */
-    static final Vector3fc RUN_PIVOT = new Vector3f(0.29296875F, -0.33F, 0);
+    static final Carry RIFLE_RUN = new Carry(-10.5F, 32, 21, new Vector3f(-0.055F, 0.045F, -0.01F));
+    static final Carry PISTOL_RUN = new Carry(-10.5F, 24, 21, new Vector3f(-0.0275F, 0.045F, -0.003F));
+    /** Pistol at a wall: high ready, muzzle up, hands drawn to the chest (user 2026-12-23). */
+    static final Carry PISTOL_READY = new Carry(50, 8, -6, new Vector3f(-0.07F, 0.02F, -0.06F));
+    /** Carry channels against the eased sprint weight, exponents: muzzle drops first, roll trails. */
+    private static final float PITCH_LEAD = 0.8F, ROLL_LAG = 1.35F;
+    /** Carry pivot, right elbow -> wrist share. */
+    private static final float PIVOT_REACH = 0.55F;
+    /** Carry pivot without a right grip: a rifle's {@link #carryPivot}. */
+    static final Vector3fc RUN_PIVOT = new Vector3f(0.14F, -0.31F, 0);
     /** Barrel off the aim above this => no shots (~0.7 px at 1080p FOV 70). */
     public static final float OFF_AIM_DEG = 0.05F;
-    /** Wall tilt keeps the muzzle at NDC y >= -{@code VISIBLE} (low ready, gun on screen). */
-    static final float VISIBLE = 0.75F;
-    static final int TILT_STEPS = 16;
+    /**
+     * Sprint carry lift: muzzle at NDC y >= -{@code RUN_VISIBLE} at the lowest step ({@code RUN_DIP} m: vanilla sprint bob + gait), up to
+     * {@code RUN_LIFT_MAX} m, as far ahead as up (bullpups, stubby SMGs). Up alone FORBIDDEN: P90 fills the view.
+     */
+    static final float RUN_VISIBLE = 0.9F, RUN_DIP = 0.09F, RUN_LIFT_MAX = 0.1F;
     /**
      * Hand pass projection planes, m: own depth buffer => near 0.5 mm, far past the longest pose (1.9 m + pull). World
      * near 0.05 cut ADS eyes inside rear housings (MW eyes) and hip parts beside the eye.
@@ -165,24 +166,25 @@ public final class WeaponPose {
     }
 
     public Matrix4f pose(Matrix4fc pAds, Vector3fc buttAds, Vector3fc pocket, float ads, float sprint, float pull,
-                         float tiltDeg, Vector3fc sway, Quaternionfc q, Quaternionfc qRecoil, Matrix4f out) {
-        return pose(pAds, buttAds, pocket, ads, sprint, pull, tiltDeg, sway, q, qRecoil, false, out);
+                         float ready, Vector3fc sway, Quaternionfc q, Quaternionfc qRecoil, Matrix4f out) {
+        return pose(pAds, buttAds, pocket, ads, sprint, pull, ready, sway, q, qRecoil, false, out);
     }
 
     public Matrix4f pose(Matrix4fc pAds, Vector3fc buttAds, Vector3fc pocket, float ads, float sprint, float pull,
-                         float tiltDeg, Vector3fc sway, Quaternionfc q, Quaternionfc qRecoil,
+                         float ready, Vector3fc sway, Quaternionfc q, Quaternionfc qRecoil,
                          boolean anchoredButt, Matrix4f out) {
-        return pose(pAds, buttAds, null, RUN_PIVOT, pocket, ads, sprint, pull, tiltDeg, sway, q, qRecoil, anchoredButt,
+        return pose(pAds, buttAds, null, RUN_PIVOT, pocket, ads, sprint, pull, ready, sway, q, qRecoil, anchoredButt,
                 out);
     }
 
     /**
      * {@code gripAds} seats a pistol by its hand contact; null uses the stocked butt/rear-body placement.
-     * {@code carryPivot}: sprint carry pivot, view space ({@link #RUN_PIVOT} without a right grip).
+     * {@code carryPivot}: carry pivot, view space ({@link #RUN_PIVOT} without a right grip). {@code ready}: wall ready
+     * weight [-1, 1], + = low ready (the sprint carry), - = {@link #PISTOL_READY}; kept in ADS.
      */
     public Matrix4f pose(Matrix4fc pAds, Vector3fc buttAds, @Nullable Vector3fc gripAds, Vector3fc carryPivot,
                          Vector3fc pocket,
-                         float ads, float sprint, float pull, float tiltDeg, Vector3fc sway, Quaternionfc q,
+                         float ads, float sprint, float pull, float ready, Vector3fc sway, Quaternionfc q,
                          Quaternionfc qRecoil, boolean anchoredButt, Matrix4f out) {
         float h = 1 - ads;
         Vector3fc anchor = gripAds == null ? buttAds : gripAds;
@@ -196,13 +198,12 @@ public final class WeaponPose {
         } else {
             hipPivot.set(pocket).add(PISTOL_SHOULDER);
         }
-        carry(gripAds == null ? RIFLE_RUN : PISTOL_RUN, carryPivot, sprint * h, carry);
-        if (tiltDeg != 0) {
-            t.translation(bh).rotateX(-ViewmodelMath.rad(tiltDeg)).translate(-bh.x, -bh.y, -bh.z).mul(carry);
-            out.mulLocal(t);
-        } else {
-            out.mulLocal(carry);
+        Carry run = gripAds == null ? RIFLE_RUN : PISTOL_RUN;
+        carry(run, carryPivot, lowReady(sprint * h, ready), carry);
+        if (ready < 0) {
+            carry.mulLocal(carry(PISTOL_READY, carryPivot, -ready, t));
         }
+        out.mulLocal(carry);
         float travel = 2 * (float) Math.sin(qRecoil.angle() / 2) * bh.length();
         float fraction = anchoredButt && travel > 1e-6F ? Math.min(1, RECOIL_PIVOT_TRAVEL / travel) : 0;
         if (gripAds != null) {
@@ -236,9 +237,13 @@ public final class WeaponPose {
                 .rotateX(ViewmodelMath.rad(deg)).translate(-h * pocket.x(), -h * pocket.y(), -h * pocket.z()));
     }
 
-    /** {@code x} turned about {@code pivot}: {@code yawDeg} muzzle left, {@code rollDeg} clockwise (shooter's view). */
-    public static Matrix4f swing(Matrix4f x, Vector3fc pivot, float yawDeg, float rollDeg, Matrix4f scratch) {
-        return x.mulLocal(scratch.translation(pivot).rotateY(ViewmodelMath.rad(yawDeg))
+    /**
+     * {@code x} turned about {@code pivot}: {@code yawDeg} muzzle left, {@code pitchDeg} muzzle up, {@code rollDeg}
+     * clockwise (shooter's view).
+     */
+    public static Matrix4f swing(Matrix4f x, Vector3fc pivot, float yawDeg, float pitchDeg, float rollDeg,
+                                 Matrix4f scratch) {
+        return x.mulLocal(scratch.translation(pivot).rotateY(ViewmodelMath.rad(yawDeg)).rotateX(ViewmodelMath.rad(pitchDeg))
                 .rotateZ(-ViewmodelMath.rad(rollDeg)).translate(-pivot.x(), -pivot.y(), -pivot.z()));
     }
 
@@ -254,44 +259,30 @@ public final class WeaponPose {
         if (w <= 0) return out.identity();
         Vector3fc d = c.shift();
         return out.translation(d.x() * w + pv.x(), d.y() * w + pv.y(), d.z() * w + pv.z())
-                .rotateY(ViewmodelMath.rad(c.yawDeg() * w)).rotateX(ViewmodelMath.rad(c.pitchDeg() * w))
-                .rotateZ(ViewmodelMath.rad(c.rollDeg() * w)).translate(-pv.x(), -pv.y(), -pv.z());
+                .rotateY(ViewmodelMath.rad(c.yawDeg() * w))
+                .rotateX(ViewmodelMath.rad(c.pitchDeg() * (float) Math.pow(w, PITCH_LEAD)))
+                .rotateZ(ViewmodelMath.rad(c.rollDeg() * (float) Math.pow(w, ROLL_LAG)))
+                .translate(-pv.x(), -pv.y(), -pv.z());
     }
 
-    /** Sprint pose rotation off the aim, degrees, lower bound over both carries; {@code sprint}, {@code ads} eased. */
-    public static float sprintOffAim(float sprint, float ads) {
+    /** {@code elbow} (hip pose) -> sprint carry pivot. */
+    static Vector3f carryPivot(Vector3f elbow, Vector3fc wrist) {
+        return elbow.lerp(wrist, PIVOT_REACH);
+    }
+
+    /** Low ready weight of {@code sprint} and the signed wall {@code ready}. */
+    static float lowReady(float sprint, float ready) {
+        return ready < 0 ? sprint * (1 + ready) : ready + sprint - ready * sprint;
+    }
+
+    /** View +y and -z, m, for {@code muzzle} (full sprint carry, view space). */
+    static float runLift(Vector3fc muzzle, float tanHalf) {
+        float slope = RUN_VISIBLE * tanHalf;
+        return Math.clamp((slope * muzzle.z() - muzzle.y() + RUN_DIP) / (1 + slope), 0, RUN_LIFT_MAX);
+    }
+
+    /** Carry rotation off the aim, degrees, lower bound over all carries; {@code sprint}, {@code ads} eased. */
+    public static float carryOffAim(float sprint, float ads) {
         return Math.min(Math.abs(RIFLE_RUN.pitchDeg()), Math.abs(PISTOL_RUN.pitchDeg())) * sprint * (1 - ads);
-    }
-
-    /**
-     * Largest wall tilt in [0, {@code maxDeg}] leaving {@code muzzle}, turned about {@code butt} as {@link #pose} does
-     * (view space), at NDC y >= -{@link #VISIBLE}; {@code tanHalf} = vertical half-FOV tangent. Off screen untilted
-     * => 0.
-     */
-    public static float tiltCap(Vector3fc butt, Vector3fc muzzle, float tanHalf, float maxDeg) {
-        float ry = muzzle.y() - butt.y(), rz = muzzle.z() - butt.z(), floor = -VISIBLE * tanHalf;
-        if (!visible(butt, ry, rz, 0, floor)) {
-            return 0;
-        }
-        if (visible(butt, ry, rz, maxDeg, floor)) {
-            return maxDeg;
-        }
-        float lo = 0, hi = maxDeg;
-        for (int i = 0; i < TILT_STEPS; i++) {
-            float mid = (lo + hi) / 2;
-            if (visible(butt, ry, rz, mid, floor)) {
-                lo = mid;
-            } else {
-                hi = mid;
-            }
-        }
-        return lo;
-    }
-
-    /** {@code rotateX(-deg)}: {@code y' = y cos + z sin}, {@code z' = z cos - y sin}. */
-    private static boolean visible(Vector3fc b, float ry, float rz, float deg, float floor) {
-        float a = ViewmodelMath.rad(deg), c = (float) Math.cos(a), s = (float) Math.sin(a);
-        float y = b.y() + ry * c + rz * s, z = b.z() + rz * c - ry * s;
-        return z < 0 && y >= floor * -z;
     }
 }

@@ -82,10 +82,10 @@ import java.util.Map;
  */
 public final class ViewmodelRenderer {
     /**
-     * Wall: pull back along the gun axis up to {@link #PULL_MAX} m, then tilt down over {@link #TILT_SPAN} m more; drawn
-     * tilt capped on screen ({@link WeaponPose#tiltCap}).
+     * Wall: pull back along the gun axis up to {@link #PULL_MAX} m, then low / high ready over {@link #READY_SPAN} m more
+     * (critically damped, {@link #READY_OMEGA} rad/s).
      */
-    static final float PULL_MAX = 0.3F, TILT_SPAN = 0.3F, TILT_MAX_DEG = 60, WALL_MARGIN = 0.04F, WALL_TAU_S = 0.05F;
+    static final float PULL_MAX = 0.15F, READY_SPAN = 0.15F, READY_OMEGA = 18, WALL_MARGIN = 0.04F, WALL_TAU_S = 0.05F;
 
     /**
      * Pistol hold: no palm to wrap the grip => folded elbows read broken; arm kept this near straight (fraction of its
@@ -242,8 +242,8 @@ public final class ViewmodelRenderer {
     private static final Matrix4f X = HAND.x;
     private static final Quaternionf QOFF = HAND.qOff;
     private static final Vector3f SWAY = HAND.sway, KICK = HAND.kick;
-    /** Wall tilt wanted (blocks shots; drawn {@link HandFrame#tiltDrawn} {@code <= tilt}); frame {@link #wall} last ran. */
-    private static float tilt;
+    /** Wall ready weight (blocks shots; drawn {@link HandFrame#ready} fades under action clips) + rate, 1/s; frame {@link #wall} last ran. */
+    private static float wallReady, wallReadyRate;
     private static long wallFrame = -1;
     private static long wallNanos;
     /** Crosshair zeroing: launch minus aim {@code {pitch, yaw}} deg, for {@link #crossState} near {@link #CROSS_AIM}. */
@@ -292,8 +292,8 @@ public final class ViewmodelRenderer {
         muzzleValid = false;
         CROSS[2] = 0;
         if (wallFrame != frame) {
-            HAND.pull = HAND.tiltDrawn = 0;
-            tilt = 0;
+            HAND.pull = HAND.ready = 0;
+            wallReady = wallReadyRate = 0;
         }
         frame++;
     }
@@ -500,9 +500,6 @@ public final class ViewmodelRenderer {
         in.anchored = rig.buttNode >= 0;
         in.walk = p.walkDist + (p.walkDist - p.walkDistO) * pt;
         in.bob = Mth.lerp(pt, p.oBob, p.bob);
-        in.dx = (float) (p.getX() - p.xo);
-        in.dz = (float) (p.getZ() - p.zo);
-        in.bodyYaw = p.getYRot();
         in.stressHz = ViewObservers.get().stressHz();
         in.camYaw = cam.getYRot();
         in.camPitch = cam.getXRot();
@@ -534,7 +531,7 @@ public final class ViewmodelRenderer {
         offHandUp = raised;
         solveArms(rig, armGun, m, ads, leftArms);
         if (mc.level != null) {
-            ViewObservers.get().gunFrame(def, s, rig, SAMPLE, stack, mc.level, ads, sprint, HAND.pull, HAND.tiltDrawn, worldFov,
+            ViewObservers.get().gunFrame(def, s, rig, SAMPLE, stack, mc.level, ads, sprint, HAND.pull, HAND.ready, worldFov,
                     cam.getYRot(), cam.getXRot(), cam.getRoll(), win.getWidth(), win.getHeight(), P_ADS, X, BASE, m,
                     POCKET, HIP_GRIP_ADS, hipGripSource,
                     pistolHold, CLEAR, f.unloadPending());
@@ -789,8 +786,7 @@ public final class ViewmodelRenderer {
 
     /**
      * Wall: butt -> muzzle of the unpulled pose against blocks; overlap + {@link #WALL_MARGIN} => pull back along the
-     * gun axis, beyond {@link #PULL_MAX} tilt down; eased ({@link #WALL_TAU_S}). No muzzle => none. Lying: block tops
-     * ignored (gun rests on the ground; counted => MG42 prone 30 deg down tilted 55 deg, fire blocked while it eased
+     * gun axis, then the ready pose. No muzzle => none. Lying: block tops ignored (gun rests on the ground; counted => MG42 prone 30 deg down tilted 55 deg, fire blocked while it eased
      * back, user 2026-12-04).
      */
     private static void wall(HandFrame h) {
@@ -814,18 +810,14 @@ public final class ViewmodelRenderer {
             need = (float) to.distanceTo(hit.getLocation()) + WALL_MARGIN;
         }
         float pullTo = Math.min(need, PULL_MAX);
-        float tiltTo = need > PULL_MAX ? TILT_MAX_DEG * Math.min((need - PULL_MAX) / TILT_SPAN, 1) : 0;
-        float k = (float) Math.exp(-Mth.clamp((nanos - wallNanos) / 1e9F, 0, 0.25F) / WALL_TAU_S);
+        float readyTo = Ease.smooth(Mth.clamp((need - PULL_MAX) / READY_SPAN, 0, 1));
+        float dt = Mth.clamp((nanos - wallNanos) / 1e9F, 0, 0.25F), k = (float) Math.exp(-dt / WALL_TAU_S);
         wallNanos = nanos;
         h.pull = pullTo + (h.pull - pullTo) * k;
-        tilt = tiltTo + (tilt - tiltTo) * k;
-        h.tiltDrawn = 0;
-        if (tilt > 1e-3F) {
-            h.pose(sprint, PULL_MAX, 0, XS);
-            XS.mul(MUZZLE_FRAME, DRAW).getTranslation(TIP);
-            h.tiltDrawn = Math.min(tilt, WeaponPose.tiltCap(POSE.butt, TIP,
-                    1 / RenderSystem.getProjectionMatrix().m11(), TILT_MAX_DEG));
-        }
+        float d = (float) Math.exp(-READY_OMEGA * dt), n = (wallReadyRate + READY_OMEGA * (wallReady - readyTo)) * dt;
+        wallReady = Mth.clamp(readyTo + (wallReady - readyTo + n) * d, 0, 1);
+        wallReadyRate = (wallReadyRate - READY_OMEGA * n) * d;
+        h.ready = (pistolHold ? -1 : 1) * wallReady * h.handsFree();
     }
 
     public static float worldFovNow() {
@@ -833,11 +825,12 @@ public final class ViewmodelRenderer {
     }
 
     /**
-     * No shots while the barrel is off the aim: wall tilt wanted, or the sprint pose ({@code sprint}, {@code ads}
+     * No shots while the barrel is off the aim: wall ready pose, or the sprint pose ({@code sprint}, {@code ads}
      * eased) over {@link WeaponPose#OFF_AIM_DEG}.
      */
     public static boolean blocked(float sprint, float ads) {
-        return tilt > WeaponPose.OFF_AIM_DEG || WeaponPose.sprintOffAim(sprint, ads) > WeaponPose.OFF_AIM_DEG;
+        return WeaponPose.carryOffAim(wallReady, 0) > WeaponPose.OFF_AIM_DEG
+                || WeaponPose.carryOffAim(sprint, ads) > WeaponPose.OFF_AIM_DEG;
     }
 
     /**
@@ -881,15 +874,20 @@ public final class ViewmodelRenderer {
             }
         }
         runPivot(rig);
+        PIVOT_POSE.pose(P_ADS, BUTT_ADS, gripSeated ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, 0, 1, HAND.pull, 0,
+                RUN_NONE, RUN_STILL, RUN_STILL, rig.buttNode >= 0, RUN_HIP);
+        muzzleFrame(def, s, reference, MUZZLE_FRAME);
+        HAND.runLift = WeaponPose.runLift(RUN_HIP.mul(MUZZLE_FRAME).getTranslation(TIP),
+                (float) Math.tan(ViewmodelMath.rad(handFov) / 2));
     }
 
     /**
-     * Sprint carry pivot: right elbow solved on the hip pose (no sprint / sway / recoil); pistol, no right grip or arm
-     * model => {@link WeaponPose#RUN_PIVOT}.
+     * {@link WeaponPose#carryPivot} of the right arm solved on the hip pose (no sprint / sway / recoil); no right grip
+     * or arm model => {@link WeaponPose#RUN_PIVOT}.
      */
     private static void runPivot(GunRig rig) {
         PlayerArms arms = PlayerArms.get();
-        if (pistolHold || arms == null || !rig.referenceGrip(0, RUN_GRIP)) {
+        if (arms == null || !rig.referenceGrip(0, RUN_GRIP)) {
             RUN_PIVOT_VIEW.set(WeaponPose.RUN_PIVOT);
             return;
         }
@@ -897,11 +895,12 @@ public final class ViewmodelRenderer {
                 RUN_NONE, RUN_STILL, RUN_STILL, rig.buttNode >= 0, RUN_HIP);
         boolean hinted = rig.playerArmHintView(0, RUN_VIEW, RUN_HIP, RUN_HINT);
         RUN_HIP.mul(RUN_GRIP);
-        // square, not stance: sprint carry pivot tuned about this elbow
-        ArmViewPose.shoulder(false, RUN_SHOULDER);
+        if (pistolHold) ArmViewPose.shoulder(false, RUN_SHOULDER);
+        else ArmViewPose.stance(false, 0, RUN_SHOULDER);
         ArmViewPose.solve(RUN_HIP.getTranslation(RUN_WRIST), RUN_HIP.getUnnormalizedRotation(RUN_HAND).normalize(),
-                RUN_SHOULDER, hinted ? RUN_HINT.sub(RUN_SHOULDER) : ArmViewPose.RIGHT_POLE, hinted, arms.lengths, 0,
-                ArmViewPose.MAX_REACH, null, 0, ARM_UPPER, ARM_LOWER, RUN_PIVOT_VIEW);
+                RUN_SHOULDER, hinted ? RUN_HINT.sub(RUN_SHOULDER) : ArmViewPose.RIGHT_POLE, hinted, arms.lengths,
+                pistolHold ? PISTOL_REACH : 0, ArmViewPose.MAX_REACH, null, 0, ARM_UPPER, ARM_LOWER, RUN_PIVOT_VIEW);
+        WeaponPose.carryPivot(RUN_PIVOT_VIEW, RUN_WRIST);
     }
 
     /** {@link #CLEAR} row of sight {@code i} ({@link #aligned}; cached). */
@@ -1071,11 +1070,11 @@ public final class ViewmodelRenderer {
         Vector3f sway = HAND.shotSway(Minecraft.getInstance().options.bobView().get(), p.walkDist, e, es,
                 LocalGun.stanceFactor(), TIP);
         SHOT_POSE.pose(P_ADS, BUTT_ADS, gripSeated ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, e,
-                es, HAND.pull, HAND.tiltDrawn, sway, QA, QR, rig.buttNode >= 0, XS);
+                es, HAND.pull, HAND.ready, sway, QA, QR, rig.buttNode >= 0, XS);
         float shoulder = AhfStance.shoulder(p, 1);
         if (shoulder > 0) {
             SHOT_REST_POSE.pose(P_ADS, BUTT_ADS, gripSeated ? HIP_GRIP_ADS : null, RUN_PIVOT_VIEW, POCKET, e, es,
-                    HAND.pull, HAND.tiltDrawn, HandFrame.NO_SWAY, HandFrame.NO_TURN, HandFrame.NO_TURN,
+                    HAND.pull, HAND.ready, HandFrame.NO_SWAY, HandFrame.NO_TURN, HandFrame.NO_TURN,
                     rig.buttNode >= 0, SHOT_REST).mul(ShoulderSwap.plane(P_ADS, e, rig.bore(), SHOT_PLANE));
             ShoulderSwap.pose(XS, SHOT_REST, shoulder);
         }

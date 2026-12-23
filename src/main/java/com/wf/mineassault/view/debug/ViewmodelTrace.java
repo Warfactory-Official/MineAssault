@@ -187,7 +187,7 @@ public final class ViewmodelTrace implements ViewObserver {
     /** Samples at 4 Hz plus all meaningful state changes. */
     @Override
     public void gunFrame(GunDef def, GunState state, GunRig rig, GunAnimator.Sample animation, ItemStack stack,
-                      ClientLevel level, float ads, float sprint, float pull, float tilt, float fov,
+                      ClientLevel level, float ads, float sprint, float pull, float ready, float fov,
                       float cameraYaw, float cameraPitch, float cameraRoll, int windowWidth, int windowHeight,
                       Matrix4fc adsPlacement, Matrix4fc weaponPose,
                       Matrix4fc cameraPose, Matrix4fc renderMatrix, Vector3fc pocket, Vector3fc hipGrip,
@@ -215,7 +215,7 @@ public final class ViewmodelTrace implements ViewObserver {
             json.addProperty("ads", ads);
             json.addProperty("sprint", sprint);
             json.addProperty("wallPull", pull);
-            json.addProperty("wallTilt", tilt);
+            json.addProperty("wallReady", ready);
             json.addProperty("worldFovDegrees", fov);
             json.addProperty("cameraYawDegrees", cameraYaw);
             json.addProperty("cameraPitchDegrees", cameraPitch);
