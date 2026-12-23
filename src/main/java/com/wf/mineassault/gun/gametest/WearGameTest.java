@@ -94,11 +94,11 @@ public final class WearGameTest {
                 }).thenSucceed();
     }
 
-    /** Worn fire control: some pulls MISFIRE, those leave the rounds; worn bolt: a fired shot jams. */
+    /** Worn trigger group: some pulls MISFIRE, those leave the rounds; worn bolt: a fired shot jams. */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 120, batch = "wear")
     public static void wornPartsMisfireAndJam(GameTestHelper h) {
         Shooter s = loaded(h);
-        s.set(worn(s.state(), PartRole.FIRE_CONTROL, def(s).maintenance().parts().get(PartRole.FIRE_CONTROL).dp()));
+        s.set(worn(s.state(), PartRole.TRIGGER_GROUP, def(s).maintenance().parts().get(PartRole.TRIGGER_GROUP).dp()));
         int start = s.left();
         int[] misfires = {0};
         boolean[] jammed = {false};
@@ -111,7 +111,7 @@ public final class WearGameTest {
         }).thenExecute(() -> {
             h.assertTrue(misfires[0] > 0 && misfires[0] < 16, "misfires " + misfires[0] + "/16 at condition 0");
             h.assertTrue(s.left() == start - (16 - misfires[0]), "misfires consumed nothing: " + s.left());
-            s.set(worn(worn(s.state(), PartRole.FIRE_CONTROL, 0), PartRole.BOLT_GROUP,
+            s.set(worn(worn(s.state(), PartRole.TRIGGER_GROUP, 0), PartRole.BOLT_GROUP,
                     def(s).maintenance().parts().get(PartRole.BOLT_GROUP).dp()));
         });
         volley(seq, s, 16, 10, (k, v) -> {
@@ -127,12 +127,12 @@ public final class WearGameTest {
         }).thenSucceed();
     }
 
-    /** Off: no point applied, worn fire control never misfires, suppressor unworn, no swim wear. */
+    /** Off: no point applied, worn trigger group never misfires, suppressor unworn, no swim wear. */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 80, batch = "durability_off")
     public static void toggleOffAppliesNoWear(GameTestHelper h) {
         ServerConfig.DURABILITY.set(false);
         Shooter s = loaded(h);
-        GunState st = worn(s.state(), PartRole.FIRE_CONTROL, def(s).maintenance().parts().get(PartRole.FIRE_CONTROL).dp());
+        GunState st = worn(s.state(), PartRole.TRIGGER_GROUP, def(s).maintenance().parts().get(PartRole.TRIGGER_GROUP).dp());
         st = st.withWear(new PartWear(SERIAL, 0.99F, 0, st.wear().used()));
         Map<Slot, Mount> att = new HashMap<>(st.attachments());
         att.put(Slot.BARREL, Mount.of(item("matest:suppressor"), 0));

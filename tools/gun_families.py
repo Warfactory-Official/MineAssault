@@ -1,6 +1,6 @@
 """Gun part families: table -> content/packs/ma_families (namespace ma_parts); --count = part item census.
 
-Families group guns by mechanism + shared internals (bolt group, fire control, spring, gas system). A gun in no
+Families group guns by mechanism + shared internals (bolt group, trigger group, spring, gas system). A gun in no
 family is its own family. Barrel part = (barrel group, calibre, length class), across families (PACK_FORMAT maintenance).
 """
 import argparse
@@ -79,12 +79,12 @@ for _id, (_name, _gun, _f) in SOLO.items():
     TABLE[_id] = (_name, None, [_gun])
     FRAGILITY[_id] = _f
 
-ROLES = {'none': '', 'launcher': 'B Fc', 'revolver': 'B Bg Fc', 'pistol': 'B Bg Fc Sp',
-         'pistol_gas': 'B Bg Fc Sp Gs', 'smg': 'B Bg Fc Sp', 'rifle_gas': 'B Bg Fc Sp Gs',
-         'rifle_blowback': 'B Bg Fc Sp', 'bolt_action': 'B Bg Fc', 'bolt_action_am': 'B Bg Fc Sp',
-         'semi_am': 'B Bg Fc Sp Gs', 'semi_am_recoil': 'B Bg Fc Sp', 'pump_shotgun': 'B Bg Fc',
-         'auto_shotgun': 'B Bg Fc Sp Gs', 'belt_mg': 'B Bg Fc Sp Gs', 'belt_mg_recoil': 'B Bg Fc Sp',
-         'belt_mg_blowback': 'B Bg Fc Sp', 'lmg': 'B Bg Fc Sp Gs'}
+ROLES = {'none': '', 'launcher': 'B Fc', 'revolver': 'B Bg Fc', 'pistol': 'B Bg Tg Sp',
+         'pistol_gas': 'B Bg Tg Sp Gs', 'smg': 'B Bg Tg Sp', 'rifle_gas': 'B Bg Tg Sp Gs',
+         'rifle_blowback': 'B Bg Tg Sp', 'bolt_action': 'B Bg Fc', 'bolt_action_am': 'B Bg Tg Sp',
+         'semi_am': 'B Bg Tg Sp Gs', 'semi_am_recoil': 'B Bg Tg Sp', 'pump_shotgun': 'B Bg Fc',
+         'auto_shotgun': 'B Bg Tg Sp Gs', 'belt_mg': 'B Bg Tg Sp Gs', 'belt_mg_recoil': 'B Bg Tg Sp',
+         'belt_mg_blowback': 'B Bg Tg Sp', 'lmg': 'B Bg Tg Sp Gs'}
 REF = {'launcher': 1000, 'revolver': 114, 'pistol': 114, 'pistol_gas': 114, 'smg': 250, 'bolt_action': 610,
        'bolt_action_am': 610, 'semi_am': 610, 'semi_am_recoil': 610, 'pump_shotgun': 500, 'auto_shotgun': 500}
 

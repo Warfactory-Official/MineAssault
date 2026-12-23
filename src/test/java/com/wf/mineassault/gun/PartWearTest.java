@@ -85,7 +85,7 @@ class PartWearTest {
     @Test
     void offAppliesNoWearAndIgnoresWornParts() {
         GunDef g = wearing(gun("matestg:rifle"), 1);
-        GunState s = worn(GunLogic.chamberIfEmpty(g, withMag(g, mag(1, BALL, 30))), PartRole.FIRE_CONTROL, 100);
+        GunState s = worn(GunLogic.chamberIfEmpty(g, withMag(g, mag(1, BALL, 30))), PartRole.TRIGGER_GROUP, 100);
         s = worn(s, PartRole.BOLT_GROUP, 80);
         for (long seed = 0; seed < 200; seed++) {
             GunLogic.Shot sh = GunLogic.fire(g, s, 0, seed, false);
@@ -96,9 +96,9 @@ class PartWearTest {
     }
 
     @Test
-    void wornFireControlClicksWithoutConsuming() {
+    void wornTriggerGroupClicksWithoutConsuming() {
         GunDef g = gun("matestg:rifle");
-        GunState s = worn(GunLogic.chamberIfEmpty(g, withMag(g, mag(1, BALL, 30))), PartRole.FIRE_CONTROL, 100);
+        GunState s = worn(GunLogic.chamberIfEmpty(g, withMag(g, mag(1, BALL, 30))), PartRole.TRIGGER_GROUP, 100);
         int clicks = 0;
         for (long seed = 0; seed < 4000; seed++) {
             GunLogic.Shot sh = GunLogic.fire(g, s, 0, seed, true);
@@ -160,8 +160,8 @@ class PartWearTest {
                 shot.wear().dirt(PartRole.GAS_SYSTEM), 1e-7);
         assertEquals(0, shot.wear().dirt(PartRole.BARREL), "barrel does not foul");
         GunState rain = PartWear.moisten(m, s, false), swim = PartWear.moisten(m, s, true);
-        assertTrue(swim.wear().dirt(PartRole.FIRE_CONTROL) > 4 * rain.wear().dirt(PartRole.FIRE_CONTROL));
-        assertTrue(rain.wear().dirt(PartRole.FIRE_CONTROL) > shot.wear().dirt(PartRole.FIRE_CONTROL) * 2,
+        assertTrue(swim.wear().dirt(PartRole.TRIGGER_GROUP) > 4 * rain.wear().dirt(PartRole.TRIGGER_GROUP));
+        assertTrue(rain.wear().dirt(PartRole.TRIGGER_GROUP) > shot.wear().dirt(PartRole.TRIGGER_GROUP) * 2,
                 "a wet second fouls more than twice a shot");
     }
 

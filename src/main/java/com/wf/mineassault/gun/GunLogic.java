@@ -159,7 +159,7 @@ public final class GunLogic {
 
     /**
      * {@link #consume} + one round's heat at game tick {@code now} + rolls on {@code seed} (both sides, same seed =>
-     * same verdict). {@code durability} ({@link Durability#on}): misfire roll on {@code fire_control} first (nothing
+     * same verdict). {@code durability} ({@link Durability#on}): misfire roll on {@code trigger_group} first (nothing
      * consumed); part wear + suppressor wear applied; jam chance = heat + barrel wear + worn jam roles. Off: heat only.
      * Jam only with a next round to stop on; manual action never.
      */

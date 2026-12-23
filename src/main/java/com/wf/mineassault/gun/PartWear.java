@@ -191,8 +191,8 @@ public record PartWear(long serial, float acc, int points, Map<PartRole, Float> 
     }
 
     public static float misfireChance(Maintenance m, GunState s) {
-        Maintenance.PartSpec fc = m.parts().get(PartRole.FIRE_CONTROL);
-        return fc == null ? 0 : WearMath.any(fc.curve().at(condition(m, s, PartRole.FIRE_CONTROL)),
-                Maintenance.CLEAN.at(clean(s, PartRole.FIRE_CONTROL)));
+        Maintenance.PartSpec fc = m.parts().get(PartRole.TRIGGER_GROUP);
+        return fc == null ? 0 : WearMath.any(fc.curve().at(condition(m, s, PartRole.TRIGGER_GROUP)),
+                Maintenance.CLEAN.at(clean(s, PartRole.TRIGGER_GROUP)));
     }
 }

@@ -636,33 +636,33 @@ Gun `maintenance` / family def `maintenance`; precedence gun > family > class. S
 | `bolt_group` | 3 | 5 | jam |
 | `gas_system` | 2 | 6 | jam |
 | `spring` | 2 | 3 | jam |
-| `fire_control` | 1 | 6 | misfire |
+| `trigger_group` | 1 | 6 | misfire |
 
-| class | roles (B Bg Fc Sp Gs) | wear | barrel ref mm | derived when (first match) |
+| class | roles (B Bg Tg Sp Gs) | wear | barrel ref mm | derived when (first match) |
 |---|---|---:|---:|---|
 | `none` | | 0 | | `disposable` or `guided` |
-| `launcher` | B Fc | 0.05 | 1000 | `flash: launcher` |
-| `revolver` | B Bg Fc | 0.012 | 114 | `feed.internal` + `action: open` + `flash: pistol` |
-| `pistol` | B Bg Fc Sp | 0.024 | 114 | operation `slide` |
-| `pump_shotgun` | B Bg Fc | 0.02 | 500 | `manual` + operation `pump` |
-| `bolt_action` | B Bg Fc | 0.02 | 610 | `manual`, internal feed |
-| `bolt_action_am` | B Bg Fc Sp | 0.04 | 610 | `manual`, magazine feed |
+| `launcher` | B Tg | 0.05 | 1000 | `flash: launcher` |
+| `revolver` | B Bg Tg | 0.012 | 114 | `feed.internal` + `action: open` + `flash: pistol` |
+| `pistol` | B Bg Tg Sp | 0.024 | 114 | operation `slide` |
+| `pump_shotgun` | B Bg Tg | 0.02 | 500 | `manual` + operation `pump` |
+| `bolt_action` | B Bg Tg | 0.02 | 610 | `manual`, internal feed |
+| `bolt_action_am` | B Bg Tg Sp | 0.04 | 610 | `manual`, magazine feed |
 | `auto_shotgun` | all | 0.03 | 500 | `flash: shotgun` |
 | `belt_mg` | all | 0.012 | 508 | `flash: mg` + `feed.belt` |
 | `lmg` | all | 0.016 | 508 | `flash: mg` |
-| `smg` | B Bg Fc Sp | 0.018 | 250 | `flash: pistol` |
+| `smg` | B Bg Tg Sp | 0.018 | 250 | `flash: pistol` |
 | `semi_am` | all | 0.04 | 610 | `flash: sniper` |
 | `rifle_gas` | all | 0.024 | 508 | else |
-| `pistol_gas`, `rifle_blowback` | all / B Bg Fc Sp | 0.024 | 114 / 508 | authored only |
-| `semi_am_recoil` | B Bg Fc Sp | 0.04 | 610 | authored only |
-| `belt_mg_recoil`, `belt_mg_blowback` | B Bg Fc Sp | 0.012 | 508 | authored only |
+| `pistol_gas`, `rifle_blowback` | all / B Bg Tg Sp | 0.024 | 114 / 508 | authored only |
+| `semi_am_recoil` | B Bg Tg Sp | 0.04 | 610 | authored only |
+| `belt_mg_recoil`, `belt_mg_blowback` | B Bg Tg Sp | 0.012 | 508 | authored only |
 
 - Per shot: `acc += wear`; each whole point -> role `pick(serial, points)` (seeded, weights) => client + server agree; `serial` assigned by the server on the gun's first inventory tick.
-- Shot: misfire roll (`fire_control` curve) first => click, nothing consumed, ack `MISFIRE`, burst / auto stops until the trigger is pressed again. Jam = `1 - (1 - heat jam)(1 - prod(1 - curve(c)))` over `bolt_group` / `gas_system` / `spring`; `action: manual` never.
+- Shot: misfire roll (`trigger_group` curve) first => click, nothing consumed, ack `MISFIRE`, burst / auto stops until the trigger is pressed again. Jam = `1 - (1 - heat jam)(1 - prod(1 - curve(c)))` over `bolt_group` / `gas_system` / `spring`; `action: manual` never.
 - Rifle gas tuning: bolt group below `ok` after ~5000 rounds (`0.4 * 100 * 9 / 3 / 0.024`).
 - Field swap (key `service`, default `;`): host weapon, off hand empty, lowest-condition non-barrel part with a better part item of its key in the inventory; `swap` s (authored `service` clip wins), cancelled like a reload; exchange: spare item takes the fitted dp. Barrel: `modularBarrel` => spare-barrel change, else workshop only. Receiver: no part, no wear. Underbarrel weapons: no wear.
-- Cleanliness: second counter per non-barrel part (`PartWear.dirt`, 0 clean .. 1 dirty) and per suppressor (`Mount.dirt`), absent = clean. Loss: shot `0.0013` x role share, rain `0.001` / s, swimming `0.05` / s (only while the gun is in a wet hotbar / off-hand slot), x `fragility`. Role shot / wet share: bolt_group 1 / 0.7, gas_system 1.5 / 0.4, fire_control 0.4 / 1.2, spring 0.3 / 0.5; barrel none. Suppressor: 2x a part's shot loss.
-- Failure: part chance `1 - (1 - dpCurve(condition)) * (1 - CLEAN(clean))`, `CLEAN` = `{ok 0.5, max 0.35, k 2}`; same outcome per role as wear (jam roles stop, `fire_control` clicks). Suppressor effective condition `dpCondition * (1 - 0.5 * dirt)`.
+- Cleanliness: second counter per non-barrel part (`PartWear.dirt`, 0 clean .. 1 dirty) and per suppressor (`Mount.dirt`), absent = clean. Loss: shot `0.0013` x role share, rain `0.001` / s, swimming `0.05` / s (only while the gun is in a wet hotbar / off-hand slot), x `fragility`. Role shot / wet share: bolt_group 1 / 0.7, gas_system 1.5 / 0.4, trigger_group 0.4 / 1.2, spring 0.3 / 0.5; barrel none. Suppressor: 2x a part's shot loss.
+- Failure: part chance `1 - (1 - dpCurve(condition)) * (1 - CLEAN(clean))`, `CLEAN` = `{ok 0.5, max 0.35, k 2}`; same outcome per role as wear (jam roles stop, `trigger_group` clicks). Suppressor effective condition `dpCondition * (1 - 0.5 * dirt)`.
 - Clean (key `clean`, default `'`): host weapon, off hand empty, a `mineassault:cleaning_kit` in the inventory (24 uses, 1 per cleaning), something cleaner-able; 8 s, cancelled like a reload; plays the `service` clip. Every part and suppressor cleaned down to its wear: `dirt = min(dirt, 1 - dpCondition)`. Part / suppressor items keep `mineassault:dirt` through swaps and removal. Server `durability` off => no fouling or fouling failures.
 - Part item ids: `<family ns>:part/<family path>/<role>`; barrel `mineassault:part/<barrel group>/barrel/<calibre path>_<length>` (family-independent), calibre = `feed.internal.calibres[0]` / first accepted magazine's, length = `barrelLength / class ref`: `< 0.75` short, `> 1.15` long, else standard. `mineassault:dp` component = dp left (absent => full). Icons: non-barrel `mineassault:item/part/<role>/<family path>.png` (32x32, GAMMA art + source pill label, `tools/part_icons.py`), else `<role>/_generic`. Barrel items: the gun's extracted barrel glTF `<gun model stem>_barrel.glb` beside its model (`tools/barrel_models.py`; entity model, part = first member with a file, `wflib:spare_barrel` = first gun of its `barrel.type`), else flat `item/part/barrel`.
 
