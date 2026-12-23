@@ -35,7 +35,8 @@ public enum MotionChannel {
     MAGAZINE("magazine", RigRole.MAG_SOCKET, RigRole.MAG_SOCKET, null),
     /** Outgoing magazine while an incoming one rides {@link #MAGAZINE} (empty reload). */
     MAGAZINE_DROP("magazine_drop", RigRole.MAG_DROP, RigRole.MAG_SOCKET, null),
-    MAG_RELEASE("mag_release", RigRole.MAG_RELEASE, RigRole.MAG_RELEASE, RigRole.MAG_RELEASE_GRAB);
+    MAG_RELEASE("mag_release", RigRole.MAG_RELEASE, RigRole.MAG_RELEASE, RigRole.MAG_RELEASE_GRAB),
+    FORWARD_ASSIST("forward_assist", RigRole.FORWARD_ASSIST, RigRole.FORWARD_ASSIST, RigRole.FORWARD_ASSIST_GRAB);
 
     private final String key;
     private final RigRole part;

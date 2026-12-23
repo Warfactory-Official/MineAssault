@@ -52,6 +52,8 @@ ROLE_HINTS = {
     'mag_drop': 'outgoing magazine of a magazine_drop motion; rest = mag_socket frame',
     'mag_release': 'magazine release button / lever moving node; extras.mineassaultPress = pressed pose',
     'mag_release_grab': 'hand on the magazine release',
+    'forward_assist': 'forward assist plunger moving node',
+    'forward_assist_grab': 'hand on the forward assist',
     'chamber': 'break-open barrel / swing-out chamber moving node; origin at its hinge, rest = closed',
     'held_round': 'round carried by the loading hand of a round motion; rest = load_socket frame; hidden unless a playing clip keys round',
     'load_socket': 'single-round load point (feed.internal perRound); tube: seated round just inside the mouth, on the tube axis',

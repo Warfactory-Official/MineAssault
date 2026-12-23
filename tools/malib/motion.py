@@ -15,7 +15,7 @@ from malib.rig import ROOT, Pose, load_def, mag_base, metres_per_unit
 CANONICAL_FRAME = 'mineassault-v2'
 # part channel -> the contact a hand rides it by (Java MotionChannel.grab): with it, the loader needs the part's origin
 GRABS = {'charging_handle': 'charging_grab', 'bolt': 'bolt_grab', 'cover': 'cover_grab', 'pump': 'pump_grab', 'round': 'load_socket',
-         'mag_release': 'mag_release_grab'}
+         'mag_release': 'mag_release_grab', 'forward_assist': 'forward_assist_grab'}
 PIVOT = 'grip_right'
 KEY_STEP = 1 / 30  # s
 EASE_STEP = 1 / 60  # s

@@ -177,3 +177,13 @@
 {"gun": "rifles/m4a1", "op": "muzzle-device", "back": 50.0, "time": "2026-12-23T16:27:42+00:00"}
 {"gun": "rifles/mk12", "op": "muzzle-device", "back": 57.0, "time": "2026-12-23T16:27:56+00:00"}
 {"gun": "rifles/mk18", "op": "muzzle-device", "back": 38.0, "time": "2026-12-23T16:28:00+00:00"}
+{"gun": "rifles/m16a4", "op": "piece", "name": "forward assist", "box": [[15, 28, 205], [36, 50, 222]], "nodes": ["raw:^Object_4$"], "time": "2026-12-23T17:39:44+00:00"}
+{"gun": "rifles/m16a4", "op": "part", "role": "forward_assist", "nodes": ["raw:^forward assist$"], "grab": "rear_end", "time": "2026-12-23T17:39:44+00:00"}
+{"gun": "rifles/m4a1", "op": "piece", "name": "forward assist", "box": [[16, 30, 171], [38, 52, 187]], "nodes": ["raw:^Object_4$"], "time": "2026-12-23T17:39:48+00:00"}
+{"gun": "rifles/m4a1", "op": "part", "role": "forward_assist", "nodes": ["raw:^forward assist$"], "grab": "rear_end", "time": "2026-12-23T17:39:48+00:00"}
+{"gun": "rifles/mk18", "op": "piece", "name": "forward assist", "box": [[15, 33, 140], [44, 60, 166]], "nodes": ["raw:^Object_4$"], "islands": true, "time": "2026-12-23T17:39:52+00:00"}
+{"gun": "rifles/mk18", "op": "part", "role": "forward_assist", "nodes": ["raw:^forward assist$"], "grab": "rear_end", "time": "2026-12-23T17:39:52+00:00"}
+{"gun": "rifles/mk12", "op": "piece", "name": "forward assist", "box": [[10, 28, 186], [40, 52, 208]], "nodes": ["raw:^Object_5$"], "islands": true, "time": "2026-12-23T17:39:55+00:00"}
+{"gun": "rifles/mk12", "op": "part", "role": "forward_assist", "nodes": ["raw:^forward assist$"], "grab": "rear_end", "time": "2026-12-23T17:39:55+00:00"}
+{"gun": "rifles/c8_iur", "op": "piece", "name": "forward assist", "box": [[22, 28, 177], [44, 51, 194]], "nodes": ["raw:^Object_4$"], "time": "2026-12-23T17:39:55+00:00"}
+{"gun": "rifles/c8_iur", "op": "part", "role": "forward_assist", "nodes": ["raw:^forward assist$"], "grab": "rear_end", "time": "2026-12-23T17:39:55+00:00"}

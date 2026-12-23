@@ -87,6 +87,45 @@
   },
   "flash": "rifle",
   "animationFamily": "ma_motions_ar:ar_tactical",
+  "animations": {
+    "unjam": [
+      {
+        "clip": "@motion/ma_motions_ar:ar_assist_tactical/unjam",
+        "start": 0,
+        "end": 0.27
+      },
+      {
+        "clip": "@motion/ma_motions_ar:ar_assist_tactical/unjam",
+        "start": 0.27,
+        "end": 0.5
+      },
+      {
+        "clip": "@motion/ma_motions_ar:ar_assist_tactical/unjam",
+        "start": 0.5,
+        "end": 0.86
+      },
+      {
+        "clip": "@motion/ma_motions_ar:ar_assist_tactical/unjam",
+        "start": 0.86,
+        "end": 1.18
+      },
+      {
+        "clip": "@motion/ma_motions_ar:ar_assist_tactical/unjam",
+        "start": 1.18,
+        "end": 1.3467
+      },
+      {
+        "clip": "@motion/ma_motions_ar:ar_assist_tactical/unjam",
+        "start": 1.3467,
+        "end": 1.79
+      },
+      {
+        "clip": "@motion/ma_motions_ar:ar_assist_tactical/unjam",
+        "start": 1.79,
+        "end": 2.15
+      }
+    ]
+  },
   "sounds": {
     "casing": {
       "event": "ma_synth:casing",
@@ -416,6 +455,15 @@
       "range": 16,
       "volume": 0.7,
       "delay": 0.121
+    },
+    "unjam.6.0": {
+      "event": "ma_motions_ar:m4a1/m4a1_reload_empty_maghit",
+      "range": 16
+    },
+    "unjam.6.1": {
+      "event": "ma_synth:foley/m16_series_reload_empty_charge_home",
+      "range": 16,
+      "volume": 0.5
     }
   },
   "burst": 3,

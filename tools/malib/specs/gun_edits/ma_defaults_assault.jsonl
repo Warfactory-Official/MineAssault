@@ -634,6 +634,14 @@
 {"gun": "assault/aek_971", "op": "frame", "role": "mount_socket:barrel", "at": [-3.9, 53.59, -366.81], "time": "2026-12-23T17:29:17+00:00"}
 {"gun": "assault/aek_972", "op": "frame", "role": "mount_socket:barrel", "at": [-10.03, 50.17, -404.93], "time": "2026-12-23T17:29:21+00:00"}
 {"gun": "assault/aek_972", "op": "muzzle-device", "back": 75.0, "time": "2026-12-23T17:29:21+00:00"}
+{"gun": "assault/hk416", "op": "piece", "name": "forward assist", "box": [[12, 31, 162], [38, 56, 190]], "nodes": ["raw:^Object_8\\.body_00$"], "islands": true, "time": "2026-12-23T17:39:40+00:00"}
+{"gun": "assault/hk416", "op": "part", "role": "forward_assist", "nodes": ["raw:^forward assist$"], "grab": "rear_end", "time": "2026-12-23T17:39:40+00:00"}
+{"gun": "assault/g95", "op": "piece", "name": "forward assist", "box": [[15, 26, 192], [41, 50, 215]], "nodes": ["raw:^Object_5$"], "islands": true, "time": "2026-12-23T17:39:51+00:00"}
+{"gun": "assault/g95", "op": "part", "role": "forward_assist", "nodes": ["raw:^forward assist$"], "grab": "rear_end", "time": "2026-12-23T17:39:51+00:00"}
+{"gun": "assault/mcx_spear", "op": "piece", "name": "forward assist", "box": [[9, 57, 45], [30, 80, 71]], "nodes": ["raw:^Object_45$"], "islands": true, "time": "2026-12-23T17:39:54+00:00"}
+{"gun": "assault/mcx_spear", "op": "part", "role": "forward_assist", "nodes": ["raw:^forward assist$"], "grab": "rear_end", "time": "2026-12-23T17:39:54+00:00"}
+{"gun": "assault/mcx_spear_assaulter", "op": "piece", "name": "forward assist", "box": [[12, 60, 11], [30, 83, 34]], "nodes": ["raw:^Object_43$"], "islands": true, "time": "2026-12-23T17:39:58+00:00"}
+{"gun": "assault/mcx_spear_assaulter", "op": "part", "role": "forward_assist", "nodes": ["raw:^forward assist$"], "grab": "rear_end", "time": "2026-12-23T17:39:58+00:00"}
 {"gun": "assault/aek_971", "op": "trs", "nodes": ["raw:^aek971\\ compensator_5$"], "time": "2026-12-23T17:41:01+00:00"}
 {"gun": "assault/ak_101", "op": "trs", "nodes": ["raw:^6P20_muzzle_brake_21$"], "time": "2026-12-23T17:41:15+00:00"}
 {"gun": "assault/ak_102", "op": "trs", "nodes": ["raw:^muzzle_boost_19$"], "time": "2026-12-23T17:41:22+00:00"}

@@ -23,12 +23,12 @@ ROLE_KEYS = frozenset('root muzzle breech eject butt cheek grip_right grip_left 
                       'selector safety mount grab sight_eye sight_lens belt_feed belt_box_socket belt_spawn belt_mouth rail_start rail_end '
                       'mount_socket mount_end bolt_grab cover_grab chamber_grab stock stock_grab bipod bipod_left_contact bipod_right_contact bipod_leg_left bipod_leg_right laser flashlight '
                       'magnifier magnifier_up pin spoon spoon_released cheek_end feed_cover sight_leaf belt_guide sight_fold '
-                      'sight_stowed elbow_right elbow_left mag_release mag_release_grab chamber_seat extractor rotor'.split())
+                      'sight_stowed elbow_right elbow_left mag_release forward_assist mag_release_grab forward_assist_grab chamber_seat extractor rotor'.split())
 FRAME_ROLES = frozenset('muzzle breech eject butt cheek grip_right grip_left sight_rear sight_front mag_socket mag_drop '
                         'load_socket pump_grab charging_grab mount grab sight_eye belt_feed belt_box_socket belt_spawn belt_mouth '
                         'rail_start rail_end mount_socket mount_end bolt_grab cover_grab chamber_grab stock_grab bipod_left_contact '
                         'bipod_right_contact magnifier magnifier_up spoon_released cheek_end feed_cover sight_leaf belt_guide '
-                        'sight_fold sight_stowed elbow_right elbow_left mag_release_grab chamber_seat'.split())
+                        'sight_fold sight_stowed elbow_right elbow_left mag_release_grab forward_assist_grab chamber_seat'.split())
 REPEATABLE_ROLES = frozenset(('sight_eye', 'sight_lens', 'rail_start', 'rail_end', 'mount_socket', 'laser',
                               'flashlight', 'belt_guide'))
 GUN_OPERATIONS = {
@@ -47,10 +47,10 @@ MOTION_CHANNELS = frozenset(('weapon', 'hand_left', 'hand_right'))
 # Motion-asset only; elbow bend direction, bound to no node (Java MotionChannel.requiresTarget).
 POLE_CHANNELS = frozenset(('pole_left', 'pole_right'))
 # Motion-asset only; target = node with the same semantic role.
-PART_CHANNELS = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'round', 'magazine', 'magazine_drop', 'mag_release', 'cover', 'slide', 'sight'))
+PART_CHANNELS = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'round', 'magazine', 'magazine_drop', 'mag_release', 'forward_assist', 'cover', 'slide', 'sight'))
 # Motion contact / part channel on the armed underbarrel's model (Java MotionRig.UNDER).
 UNDER = 'under:'
-POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'held_round', 'load_gate', 'mag_socket', 'mag_drop', 'mag_release', 'feed_cover', 'slide', 'sight_fold', 'stock', 'extractor'))
+POSED_PART_ROLES = frozenset(('charging_handle', 'bolt', 'trigger', 'pump', 'chamber', 'cylinder', 'hammer', 'held_round', 'load_gate', 'mag_socket', 'mag_drop', 'mag_release', 'forward_assist', 'feed_cover', 'slide', 'sight_fold', 'stock', 'extractor'))
 
 
 def frames(nodes):

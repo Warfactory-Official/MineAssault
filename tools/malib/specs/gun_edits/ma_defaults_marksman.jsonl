@@ -259,3 +259,5 @@
 {"gun": "marksman/mk14", "op": "muzzle-device", "back": 47.0, "time": "2026-12-23T16:27:37+00:00"}
 {"gun": "marksman/scar_h_pr", "op": "muzzle-device", "back": 87.0, "time": "2026-12-23T16:28:03+00:00"}
 {"gun": "marksman/sr25", "op": "muzzle-device", "back": 76.0, "time": "2026-12-23T16:28:19+00:00"}
+{"gun": "marksman/hk417", "op": "piece", "name": "forward assist", "box": [[14, 33, 224], [37, 56, 249]], "nodes": ["raw:^Object_34\\.body_00$"], "islands": true, "time": "2026-12-23T17:39:54+00:00"}
+{"gun": "marksman/hk417", "op": "part", "role": "forward_assist", "nodes": ["raw:^forward assist$"], "grab": "rear_end", "time": "2026-12-23T17:39:54+00:00"}
