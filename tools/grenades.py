@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Built-in grenade pack ``ma_grenades`` (content/T1/ma_grenades): models, textures, defs, lang.
+Built-in grenade pack ``ma_grenades`` (content/packs/ma_grenades): models, textures, defs, lang.
 
 Models are metric (1 unit = 1 m; display thirdPerson scale 1/0.09375, ground 10). Rig frames: ``root``,
 ``grip_right`` (body centre = fist end), ``pin`` (ring; mesh child), ``spoon`` (hinge at the
@@ -24,6 +24,8 @@ import zlib
 from pathlib import Path
 
 import numpy as np
+
+import grenade_paint
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE = ROOT.parent
@@ -584,6 +586,8 @@ def write(out: Path):
         f'- `models/{k}.glb`: {v}\n' for k, v in credits.items()))
     (out / 'pack.mcmeta').write_text(json.dumps({'pack': {'pack_format': 34, 'description': '[MA] Grenades'},
                                                  'mineassault': {'id': PACK}}, indent=2) + '\n')
+    assets = out / 'assets' / NS
+    grenade_paint.paint_pack(assets, assets)
 
 
 def test_grenades(pack: Path):
@@ -601,7 +605,7 @@ def test_grenades(pack: Path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--out', type=Path, default=ROOT / 'content' / 'T1' / PACK)
+    ap.add_argument('--out', type=Path, default=ROOT / 'content' / 'packs' / PACK)
     ap.add_argument('--test-pack', type=Path, help='also write the game-test grenades into this matest pack')
     args = ap.parse_args()
     write(args.out)

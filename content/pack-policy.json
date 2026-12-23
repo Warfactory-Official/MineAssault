@@ -498,7 +498,7 @@
     },
     "ma_grenades": {
       "tier": "T1",
-      "source": "T1/ma_grenades",
+      "source": "packs/ma_grenades",
       "seededFrom": "tools/grenades.py",
       "protected": false
     },

@@ -1,0 +1,61 @@
+{
+  "model": "ma_grenades:models/m18_brown.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0625,
+        0.656,
+        0.0
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.666666666666666,
+        10.666666666666666,
+        10.666666666666666
+      ]
+    },
+    "ground": {
+      "translate": [
+        0,
+        0,
+        0
+      ],
+      "rotate": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        10,
+        10,
+        10
+      ]
+    },
+    "frame": {
+      "translate": [
+        0,
+        0,
+        0
+      ],
+      "rotate": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        20,
+        20,
+        20
+      ]
+    }
+  },
+  "weight": 0.54,
+  "bounce": 0.25,
+  "warhead": "wflib:smoke/brown",
+  "fuse": "1.5s",
+  "stack": 4
+}
