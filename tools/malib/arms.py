@@ -18,7 +18,8 @@ PX = 0.9375 / 16
 SHOULDER_Y = 0.9375 * (1.501 - 2 / 16) - 1.62
 # (arm-frame y, X width, Z depth), classic; slim X x 3/4 (3 px skin strip). User 2026-10-23: 11 cm fist "too thick"
 # vs vanilla 1P (vanilla fist 0.12 screen height at FOV 70, ours 0.28 at 0.28 m from the eye); 7 cm "noodly".
-PROFILE = [(-CAP, 0.115, 0.115), (0.0, 0.120, 0.120), (UPPER, 0.105, 0.105), (END, 0.085, 0.090)]
+# User 2026-12-23: shoulder / elbow 0.165 / 0.122 of three filmed; 0.225 / 0.150 fills the lower screen (pistol ADS).
+PROFILE = [(-CAP, 0.165, 0.165), (0.0, 0.165, 0.165), (UPPER, 0.122, 0.122), (END, 0.085, 0.090)]
 SLEEVE_GROW = 0.006
 ELBOW_BLEND = 0.018
 # Skin box origins (u, v), px: arm, sleeve.
