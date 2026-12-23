@@ -49,8 +49,9 @@
   },
   "sight": {
     "zoom": [
-      1.0,
-      6.0
+      1,
+      3,
+      6
     ],
     "pip": true,
     "reticle": "mineassault:textures/reticle/mil_tree.png",
@@ -59,8 +60,9 @@
       {
         "id": "main",
         "zoom": [
-          1.0,
-          6.0
+          1,
+          3,
+          6
         ]
       }
     ]

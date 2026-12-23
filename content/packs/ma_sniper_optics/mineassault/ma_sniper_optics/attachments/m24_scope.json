@@ -49,7 +49,8 @@
   },
   "sight": {
     "zoom": [
-      10.0
+      3.5,
+      10
     ],
     "pip": true,
     "reticle": "mineassault:textures/reticle/mil_hash.png",
@@ -58,7 +59,8 @@
       {
         "id": "main",
         "zoom": [
-          10.0
+          3.5,
+          10
         ]
       }
     ]

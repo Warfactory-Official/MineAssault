@@ -302,6 +302,20 @@ public final class Reticle {
         return true;
     }
 
+    /** As {@link #draw}: rangefinder screen digits. */
+    public static void drawScreen() {
+        if (!RangeReadout.hasScreen()) {
+            return;
+        }
+        var mv = RenderSystem.getModelViewStack();
+        mv.pushMatrix();
+        mv.identity();
+        RenderSystem.applyModelViewMatrix();
+        RangeReadout.drawScreen();
+        mv.popMatrix();
+        RenderSystem.applyModelViewMatrix();
+    }
+
     /** After {@code renderHandsWithItems} (GemRender HAND flushed): window disc, reticle mapped, hand projection. */
     public static void draw() {
         if (!pending) {

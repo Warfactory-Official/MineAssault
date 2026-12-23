@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import java.util.List;
 import java.util.Map;
@@ -172,8 +173,12 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
     }
 
     /** Readout in the sight on {@code rangefind}; {@code active} => mount zero := reading. {@code maxRange}: m. */
-    public record Rangefinder(boolean active, float maxRange) {
+    public record Rangefinder(boolean active, float maxRange, @Nullable Screen screen) {
         public static final float MAX_RANGE = 1500;
+    }
+
+    /** Readout face on the model: centre {@code at}, facing +Z, digits {@code height} tall; model units. */
+    public record Screen(Vector3fc at, float height, int color) {
     }
 
     public enum Stat implements Named {

@@ -58,5 +58,6 @@ abstract class GameRendererMixin {
                                      @Local PoseStack pose) {
         ViewmodelRenderer.drawSpectated(pose, partialTick);
         Reticle.draw();
+        Reticle.drawScreen();
     }
 }

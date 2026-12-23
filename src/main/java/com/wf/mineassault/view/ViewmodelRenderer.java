@@ -12,6 +12,7 @@ import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
+import com.wf.mineassault.aim.client.RangeReadout;
 import com.wf.mineassault.aim.Recoil;
 import com.wf.mineassault.gun.OffHand;
 import com.wf.mineassault.aim.Ease;
@@ -230,6 +231,9 @@ public final class ViewmodelRenderer {
             WeaponLights.view(a.semanticRig(), rest, LASER_AT.set(LASER_BASE).mul(frame), a.flashlight());
         }
     };
+    private static final Matrix4f SCREEN_BASE = new Matrix4f(), SCREEN_AT = new Matrix4f();
+    private static final MountRender.Visitor SCREENS = (a, path, model, rest, frame) ->
+            RangeReadout.screen(a, path, SCREEN_AT.set(SCREEN_BASE).mul(frame));
     private static final Vector3f V = new Vector3f();
     private static final Vector3f W = new Vector3f();
     /** Pose stack after the vanilla lag undo: {@code frustum^-1 * hurt * bob}. */
@@ -583,6 +587,8 @@ public final class ViewmodelRenderer {
             }
             MountRender.visit(def, s, hinge, rig.palette, FLASHLIGHTS);
         }
+        SCREEN_BASE.set(RenderSystem.getModelViewMatrix()).mul(m);
+        MountRender.visit(def, s, hinge, rig.palette, SCREENS);
         PipScope.hand(def, s, rig, m, now, AIMS);
         Reticle.hand(def, s, rig, m, AIMS, REF_AIMS, ads, handFov, now);
         muzzleFrame(def, s, rig.palette, MUZZLE_FRAME);
@@ -1306,7 +1312,7 @@ public final class ViewmodelRenderer {
 
     /**
      * Sight on a rail: eye along the line of sight := the rail's {@code eye} plane, none => {@link #cheekPoint} (gun
-     * stays at the face, the optic slides), as the iron cheek weld.
+     * stays at the face, the optic slides) within {@link #EYE_SLACK} of the optic's own SIGHT_EYE.
      */
     private static void railEye(GunDef def, GunState s, GunRig rig, Sights.Sight sight, Matrix4f frame) {
         GunDef.SlotDef sd = def.slots().get(sight.path().getFirst());
@@ -1325,9 +1331,15 @@ public final class ViewmodelRenderer {
         }
         Vector3f at = frame.getTranslation(RAIL_C);
         Vector3f forward = frame.transformDirection(RAIL_D.set(0, 0, -1)).normalize();
-        frame.setTranslation(at.fma(eye.sub(at).dot(forward), forward));
+        float along = eye.sub(at).dot(forward);
+        if (r.eye() == null) {
+            along = Math.clamp(along, -EYE_SLACK / rig.metres, EYE_SLACK / rig.metres);
+        }
+        frame.setTranslation(at.fma(along, forward));
     }
 
+    /** m; cheek point 11 cm behind an ACOG => its lens 15 % of the screen height. */
+    private static final float EYE_SLACK = 0.006F;
     private static final Vector3f RAIL_A = new Vector3f(), RAIL_B = new Vector3f(), RAIL_C = new Vector3f(),
             RAIL_D = new Vector3f();
 

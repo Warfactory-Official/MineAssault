@@ -794,7 +794,8 @@ final class DefParser {
                 rangefinder = new AttachmentDef.Rangefinder(
                         rangeObject.reqChoice("mode", RangefinderMode.class, RangefinderMode.PASSIVE)
                                 == RangefinderMode.ACTIVE,
-                        rangeObject.num("maxRange", AttachmentDef.Rangefinder.MAX_RANGE, Range.POS));
+                        rangeObject.num("maxRange", AttachmentDef.Rangefinder.MAX_RANGE, Range.POS),
+                        rangeScreen(rangeObject, s));
                 rangeObject.end();
             }
             List<AttachmentDef.Sight> channels = sightObject.reqList("channels",
@@ -850,6 +851,18 @@ final class DefParser {
         return new AttachmentDef(id, display, slot, Map.copyOf(modifiers), sight, magnifier, suppressor, hideFlash,
                 massKg, rear, slots, alternateSights, null, massProperties, hostUnits, laser, sensors,
                 rangefinder, flashlight, weapon, durability, device);
+    }
+
+    @Nullable
+    private static AttachmentDef.Screen rangeScreen(JsonObjectReader parent, Sink s) {
+        JsonObjectReader o = parent.obj("screen");
+        if (o == null) {
+            return null;
+        }
+        AttachmentDef.Screen screen = new AttachmentDef.Screen(o.vec3("at", new Vector3f()),
+                o.reqNum("height", Range.POS), rgb(o, "color", s, false));
+        o.end();
+        return screen;
     }
 
     @Nullable

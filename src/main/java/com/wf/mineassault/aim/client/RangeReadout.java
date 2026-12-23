@@ -23,6 +23,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 
 import java.util.List;
 import java.util.Locale;
@@ -45,6 +46,12 @@ public final class RangeReadout {
     private static long readAt;
     @Nullable
     private static List<Slot> readPath;
+    /** This frame's {@link AttachmentDef.Screen}, view space; text null => none. */
+    private static final Matrix4f SCREEN = new Matrix4f();
+    @Nullable
+    private static String screenText;
+    private static float screenHeight;
+    private static int screenColor;
 
     private RangeReadout() {
     }
@@ -87,12 +94,35 @@ public final class RangeReadout {
         return block.getType() == HitResult.Type.MISS ? 0 : (float) from.distanceTo(to);
     }
 
+    /** Hand pass: {@code a}'s screen, mounted at {@code path}; {@code pose}: its model -> view. Keeps the last reading. */
+    public static void screen(AttachmentDef a, List<Slot> path, Matrix4fc pose) {
+        AttachmentDef.Screen screen = a.rangefinder() == null ? null : a.rangefinder().screen();
+        if (screen == null || !path.equals(readPath)) {
+            return;
+        }
+        screenText = reading > 0 ? metres(reading) : NO_RETURN;
+        screenHeight = screen.height();
+        screenColor = 0xFF000000 | screen.color();
+        SCREEN.set(pose).translate(screen.at());
+    }
+
+    public static boolean hasScreen() {
+        return screenText != null;
+    }
+
+    /** After the hand models: hand projection, identity model view. */
+    public static void drawScreen() {
+        String text = screenText;
+        screenText = null;
+        draw(text, SCREEN, 0, 0, screenHeight, screenColor, false);
+    }
+
     /** Readout for the active {@code sight} of {@code s}; null => none. */
     @Nullable
     public static String label(GunState s, Sights.Sight sight) {
         Mount m = sight.path() == null ? null : Tree.mount(s.attachments(), sight.path());
         AttachmentDef.Rangefinder rf = m == null ? null : m.def().rangefinder();
-        if (rf == null) {
+        if (rf == null || rf.screen() != null) {
             return null;
         }
         if (sight.path().equals(readPath) && System.nanoTime() - readAt < SHOW_NANOS) {
