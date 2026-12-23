@@ -206,6 +206,8 @@ src/main/java/com/wf/mineassault/gun/gametest/GunGameTest.java:net.minecraft.net
 src/main/java/com/wf/mineassault/gun/gametest/GunGameTest.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/mineassault/gun/gametest/GunGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/mineassault/gun/gametest/GunGameTest.java:net.neoforged.neoforge.network.connection.ConnectionType
+src/main/java/com/wf/mineassault/gun/gametest/OffHandGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/mineassault/gun/gametest/OffHandGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/mineassault/gun/gametest/ReloadGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/mineassault/gun/gametest/ReloadGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/mineassault/gun/gametest/WearGameTest.java:net.minecraft.gametest.framework.GameTest
