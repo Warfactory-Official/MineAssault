@@ -7,9 +7,11 @@ import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.gun.client.MagLoadClient;
 import com.wf.mineassault.gun.debug.GunCommands;
 import com.wf.mineassault.gun.gametest.GunGameTest;
+import com.wf.mineassault.gun.gametest.OffHandGameTest;
 import com.wf.mineassault.gun.gametest.ReloadGameTest;
 import com.wf.mineassault.gun.gametest.WearGameTest;
 import com.wf.mineassault.pack.gametest.GameTestSetup;
+import com.wf.wflib.armor.api.shield.Shields;
 import com.wf.wflib.carry.api.Shoulder;
 import com.wf.wflib.magazine.api.LoadPreset;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,12 +43,13 @@ public final class GunSystem implements MineAssaultSystem {
 
     @Override
     public Set<String> requires() {
-        return Set.of("pack", "wflib:backpack", "wflib:barrel", "wflib:magazine", "wflib:nvg", "wflib:sight", "wflib:sway");
+        return Set.of("pack", "wflib:armor", "wflib:backpack", "wflib:barrel", "wflib:magazine", "wflib:nvg", "wflib:sight", "wflib:sway");
     }
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        GameTestSetup.tests(modBus, GunGameTest.class, ReloadGameTest.class, WearGameTest.class);
+        GameTestSetup.tests(modBus, GunGameTest.class, ReloadGameTest.class, WearGameTest.class,
+                OffHandGameTest.class);
         Cells.registerBuiltIn();
         GunContent.COMPONENTS.register(modBus);
         GunContent.ENTITIES.register(modBus);
@@ -70,6 +73,10 @@ public final class GunSystem implements MineAssaultSystem {
         NeoForge.EVENT_BUS.addListener(MagLoad::onDamage);
         NeoForge.EVENT_BUS.addListener(MagLoad::onLogout);
         NeoForge.EVENT_BUS.addListener(MagLoad::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(OffHand::onRightClickItem);
+        NeoForge.EVENT_BUS.addListener(OffHand::onRightClickBlock);
+        NeoForge.EVENT_BUS.addListener(OffHand::onSwap);
+        Shields.STOWED.register(MineAssault.id("two_handed_gun"), 0, OffHand::slung);
         NeoForge.EVENT_BUS.addListener(GunCommands::onRegister);
         Shoulder.WEAPONS.register(MineAssault.id("shoulder_only"), 0, new Shoulder.Weapon() {
             @Override

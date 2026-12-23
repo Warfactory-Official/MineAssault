@@ -290,8 +290,10 @@ final class ShotSession {
         kick(def, shot.after(), round, ShotRules.loadedKg(f.host(), f.hostState(), weapon, shot.after()), t, b, lo,
                 hi);
         float air = WalkSway.air(onGround, landAge);
-        float c0 = ShotRules.cone(def, gs, round, b.posture(), lo, moving, air, f.tick(), f.durability());
-        float c1 = ShotRules.cone(def, gs, round, b.posture(), hi, moving, air, f.tick(), f.durability());
+        float c0 = ShotRules.cone(def, gs, round, b.posture(), lo, moving, air, f.tick(), f.durability(),
+                b.offhandBusy());
+        float c1 = ShotRules.cone(def, gs, round, b.posture(), hi, moving, air, f.tick(), f.durability(),
+                b.offhandBusy());
         float cone = Math.clamp(f.shot().cone(), Math.min(c0, c1), Math.max(c0, c1));
         return new Judged(ServerFire.Verdict.FIRED, new Fired(weapon, shot, round, geometry, origin, lock, seed, cone,
                 eff, charge));

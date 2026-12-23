@@ -160,7 +160,7 @@ public final class Crosshair {
         }
         float cone = ShotRules.cone(armed.def(), armed.state(), shapeRound, AhfStance.posture(p), LocalGun.ads(pt),
                 ShotRules.moving(p.getX() - p.xo, p.getZ() - p.zo), LocalGun.air(), p.level().getGameTime(),
-                Durability.client());
+                Durability.client(), !p.getOffhandItem().isEmpty());
         var win = Minecraft.getInstance().getWindow();
         float target = Math.max(px(cone, ViewPort.get().worldFov(), win.getHeight()) / (float) win.getGuiScale(),
                 MIN_GAP);

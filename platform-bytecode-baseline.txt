@@ -506,6 +506,10 @@ com.wf.mineassault.gun.gametest.GunGameTest -> net.neoforged.neoforge.common.Neo
 com.wf.mineassault.gun.gametest.GunGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.mineassault.gun.gametest.GunGameTest -> net.neoforged.neoforge.network.connection.ConnectionType
 com.wf.mineassault.gun.gametest.GunGameTest -> net.neoforged.neoforge.registries.DeferredHolder
+com.wf.mineassault.gun.gametest.OffHandGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.mineassault.gun.gametest.OffHandGameTest -> net.minecraft.world.item.ItemStack#<init>
+com.wf.mineassault.gun.gametest.OffHandGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.mineassault.gun.gametest.OffHandGameTest -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.mineassault.gun.gametest.ReloadGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.mineassault.gun.gametest.ReloadGameTest -> net.minecraft.gametest.framework.GameTestHelper#fail
 com.wf.mineassault.gun.gametest.ReloadGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
@@ -784,6 +788,8 @@ com.wf.mineassault.view.ItemExtensions -> net.neoforged.neoforge.client.extensio
 com.wf.mineassault.view.Jiggle -> net.minecraft.client.Camera#getPosition
 com.wf.mineassault.view.NodePoints -> com.mojang.blaze3d.systems.RenderSystem#getProjectionMatrix
 com.wf.mineassault.view.NodePoints -> net.minecraft.client.gui.GuiGraphics
+com.wf.mineassault.view.OffHandView -> net.minecraft.client.Minecraft#getItemRenderer
+com.wf.mineassault.view.OffHandView -> net.minecraft.client.renderer.entity.ItemRenderer
 com.wf.mineassault.view.PackItemAppearance -> com.mojang.blaze3d.vertex.PoseStack#mulPose
 com.wf.mineassault.view.PackItemFx -> net.minecraft.client.Camera#getPosition
 com.wf.mineassault.view.PackItemFx -> net.minecraft.client.DeltaTracker

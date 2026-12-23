@@ -2,12 +2,14 @@ package com.wf.mineassault.anim;
 
 import com.wf.ahf.hook.AhfHooks;
 import com.wf.ahf.pose.GunPoses;
+import com.wf.ahf.pose.PoseClip;
 import com.wf.ahf.rig.ArmSolver;
 import com.wf.gemrender.gltf.GltfSkeleton;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
+import com.wf.mineassault.gun.OffHand;
 import com.wf.mineassault.pack.Content;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.pack.RigRole;
@@ -15,7 +17,9 @@ import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.HeldPose;
+import com.wf.wflib.armor.api.shield.Shields;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -50,6 +54,8 @@ public final class ServerGunMotion {
     private static final Vector3f BUTT = new Vector3f(), GRIP = new Vector3f(), LINE = new Vector3f();
     /** Arm on grip_right of the last {@link #seat}. */
     private static HumanoidArm mainArm;
+    /** Its support arm is on the off-hand item. */
+    private static boolean offArm;
 
     private static final class Entry {
         GunItem held;
@@ -81,7 +87,14 @@ public final class ServerGunMotion {
             FRAME.transformPosition(GOALS.main, mainArm == HumanoidArm.RIGHT ? right : leftHand);
             mask |= 1 << mainArm.ordinal();
         }
-        if (GOALS.supportActive) {
+        if (offArm) {
+            HumanoidArm other = mainArm.getOpposite();
+            Vector3f wrist = other == HumanoidArm.RIGHT ? right : leftHand;
+            float[] arm = SEAT.part[other == HumanoidArm.RIGHT ? PoseClip.RIGHT_ARM : PoseClip.LEFT_ARM];
+            OffHand.wrist(e, Mth.wrapDegrees(e.getYHeadRot() - e.yBodyRot), e.getXRot(), Shields.raised(e) ? 1 : 0,
+                    wrist.set(arm[0], arm[1], arm[2]).div(16));
+            mask |= 1 << other.ordinal();
+        } else if (GOALS.supportActive) {
             HumanoidArm other = mainArm.getOpposite();
             FRAME.transformPosition(GOALS.support, other == HumanoidArm.RIGHT ? right : leftHand);
             mask |= 1 << other.ordinal();
@@ -112,7 +125,7 @@ public final class ServerGunMotion {
         GunState s = Guns.state(stack);
         entry(p, item, s, now).track.sample(s, now, SAMPLE);
         GunPoses.Selection sel = GunPoses.select(p, Math.min(GunPoses.walkSpeed(p), 1.0F));
-        boolean left = PoseSets.leftShoulder(sel);
+        boolean busy = OffHand.busy(p), left = !busy && PoseSets.leftShoulder(sel);
         poser.solveHands(GunPoser.grip(item.def(), s), GunPoser.armed(item.def(), s, content.skeletons()::get), SAMPLE,
                 left, IDENTITY);
         HumanoidArm arm = stack == p.getMainHandItem() ? p.getMainArm() : p.getMainArm().getOpposite();
@@ -120,9 +133,11 @@ public final class ServerGunMotion {
         // Left shoulder: the other arm takes the grip_right hand
         mainArm = left ? arm.getOpposite() : arm;
         GOALS.solve(poser, left, null, null, false);
+        offArm = false;
         if (!GOALS.hasMain || !poser.rightGrip(GRIP)) {
             return FRAME;
         }
+        offArm = busy && !GunSeat.acting(SAMPLE.action);
         frame.upper(SEAT.waist);
         for (int b = 0; b < SEAT.part.length; b++) {
             frame.part(b, SEAT.part[b]);
@@ -138,7 +153,7 @@ public final class ServerGunMotion {
         SEAT.place(FRAME, p.getViewXRot(1), p.getViewYRot(1), TO_MODEL,
                 mainArm == HumanoidArm.RIGHT, rig.has(RigRole.BUTT) && poser.rolePoint(RigRole.BUTT, BUTT) ? BUTT : null,
                 GRIP, eye == null ? null : eye.getTranslation(LINE), GOALS.main,
-                GOALS.supportActive ? GOALS.support : null, aim, p.isSprinting() && !acting ? 1 - aim : 0,
+                GOALS.supportActive && !offArm ? GOALS.support : null, aim, p.isSprinting() && !acting ? 1 - aim : 0,
                 GunSeat.kick(SAMPLE.action, SAMPLE.actionElapsed), PoseSets.of(item.def()).equals(PoseSets.RPG));
         return FRAME;
     }

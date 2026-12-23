@@ -24,6 +24,9 @@
   "time": 0.15
  },
  "massKg": 0.9,
+ "pose": {
+  "hold": "pistol"
+ },
  "coopReload": false,
  "flash": "pistol",
  "model": "matestb:models/gun.gltf"

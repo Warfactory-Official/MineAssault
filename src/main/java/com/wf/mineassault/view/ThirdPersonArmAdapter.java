@@ -9,6 +9,7 @@ import com.wf.ahf.client.body.BodyRenderer;
 import com.wf.ahf.hook.AhfHooks;
 import com.wf.ahf.pose.PoseClip;
 import com.wf.ahf.rig.ArmSolver;
+import com.wf.mineassault.gun.OffHand;
 import com.wf.mineassault.aim.Recoil;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.ArmGoals;
@@ -28,6 +29,8 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -106,6 +109,8 @@ public final class ThirdPersonArmAdapter {
     @Nullable
     public static State prepare(Player player, PlayerModel<?> model, Matrix4fc entityPose, boolean drawn,
                                 boolean leftShoulder) {
+        boolean busy = OffHand.busy(player);
+        leftShoulder &= !busy;
         lastContactPlayer = player;
         if (seated == player) seated = null;
         CONTACT[0] = CONTACT[1] = 0;
@@ -164,10 +169,13 @@ public final class ThirdPersonArmAdapter {
                 rig.has(RigRole.GRIP_LEFT));
         // One-hand grip, idle: support arm off the gun (the item arm carries the gun: kept).
         STATE.supportActive = GOALS.supportActive && !(supportSide != heldArm && !(posed && ThirdPersonGuns.acting())
-                && Guns.state(stack).oneHand() && Recoil.oneHandAllowed(definition));
+                && !busy && Guns.state(stack).oneHand() && Recoil.oneHandAllowed(definition));
+        float off = ease(OFF, player, busy && !(posed && ThirdPersonGuns.acting()) ? 1 : 0,
+                Minecraft.getInstance().getTimer().getRealtimeDeltaTicks() / 20F, OFF_SETTLE_S);
         boolean supportGoal = GOALS.hasSupport;
         seat(player, model, stack, definition, appearance, context, rig, mainSide, posed && ThirdPersonGuns.acting(),
-                posed ? ThirdPersonGuns.kick() : 0, entityPose, STATE.supportActive, pt, ITEM_POSE.last().pose());
+                posed ? ThirdPersonGuns.kick() : 0, entityPose, STATE.supportActive && off < 0.5F, pt,
+                ITEM_POSE.last().pose());
         ITEM_TO_ENTITY.set(ENTITY_INVERSE).mul(ITEM_POSE.last().pose());
         MAIN_GOAL.set(GOALS.main);
         CONTACT_GOAL[leftMain ? 1 : 0].set(MAIN_GOAL);
@@ -176,6 +184,15 @@ public final class ThirdPersonArmAdapter {
             SUPPORT_GOAL.set(GOALS.support);
             CONTACT_GOAL[supportArm].set(SUPPORT_GOAL);
             ITEM_TO_ENTITY.transformPosition(SUPPORT_GOAL);
+        }
+        if (busy) {
+            ModelPart arm = supportSide == HumanoidArm.LEFT ? model.leftArm : model.rightArm;
+            float body = player.yBodyRotO + pt * Mth.wrapDegrees(player.yBodyRot - player.yBodyRotO);
+            OffHand.wrist(player, Mth.wrapDegrees(player.getViewYRot(pt) - body), player.getViewXRot(pt),
+                    OffHandView.raise((AbstractClientPlayer) player), OFF_GOAL.set(arm.x, arm.y, arm.z).div(16));
+            if (STATE.supportActive) SUPPORT_GOAL.lerp(OFF_GOAL, off);
+            else SUPPORT_GOAL.set(OFF_GOAL);
+            STATE.supportActive = true;
         }
         if (!part(STATE.main, model, mainSide, MAIN_GOAL, leftMain)) return null;
         target(player, mainSide, MAIN_GOAL);
@@ -193,7 +210,7 @@ public final class ThirdPersonArmAdapter {
                     supportSide == HumanoidArm.LEFT);
             if (STATE.supportActive) {
                 target(player, supportSide, SUPPORT_GOAL);
-                contact(STATE.support, entityPose);
+                if (!busy) contact(STATE.support, entityPose);
             }
             // The item arm carries the gun transform: turning it would move the gun.
             if (STATE.supportActive && supportSide != heldArm) followSolvedArm(STATE.support);
@@ -232,6 +249,10 @@ public final class ThirdPersonArmAdapter {
 
     /** ADS / lowered-carry weights settle in this many seconds. */
     private static final float SETTLE_S = 0.15F, CARRY_SETTLE_S = 0.25F;
+    /** Support arm gun <-> off-hand item. */
+    private static final float OFF_SETTLE_S = 0.08F;
+    private static final Map<Player, float[]> OFF = new WeakHashMap<>();
+    private static final Vector3f OFF_GOAL = new Vector3f();
     private static final Vector3f POLE = new Vector3f();
     private static final GunSeat SEATER = new GunSeat();
     private static final Matrix3f TO_MODEL = new Matrix3f();

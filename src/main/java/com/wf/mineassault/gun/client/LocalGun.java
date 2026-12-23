@@ -1,5 +1,8 @@
 package com.wf.mineassault.gun.client;
 
+import net.minecraft.world.InteractionHand;
+import com.wf.wflib.armor.api.shield.Shields;
+import com.wf.mineassault.gun.OffHand;
 import com.wf.wflib.core.api.client.KeyClaims;
 import com.wf.mineassault.fire.AltFeature;
 import com.wf.mineassault.fire.TriggerClock;
@@ -670,7 +673,7 @@ public final class LocalGun {
                         round = Round.of(sh.round());
                         origin = origin(p, def, host, round, tmp2);
                         float cone = ShotRules.cone(w, s, round, AhfStance.posture(p), ads.v(), moving, air(), gameTime,
-                                Durability.client());
+                                Durability.client(), !p.getOffhandItem().isEmpty());
                         return new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) origin.x, (float) origin.y,
                                 (float) origin.z, SIGHT_FLEX[0], SIGHT_FLEX[1], cone);
                     }
@@ -951,15 +954,16 @@ public final class LocalGun {
         } else if (mc.screen != null) {
             rmb.cancel();
         } else {
-            rmb.tick(mc.options.keyUse.isDown(), ticks);
+            rmb.tick(mc.options.keyUse.isDown(), ticks, OffHand.shield(p) ? SHIELD_HOLD_TICKS : AimInput.HOLD_TICKS);
         }
-        boolean target = rmb.ads && !blocked && !Gates.adsRefused(p, def, s) && ActionGate.adsFree(act);
+        boolean shieldUp = raiseShield(mc, p, rmb.hold && act == null);
+        boolean target = rmb.ads && !shieldUp && !blocked && !Gates.adsRefused(p, def, s) && ActionGate.adsFree(act);
         if (rmb.ads && p.isSprinting()) {
             p.setSprinting(false);
         }
         requestAds(p, target);
         GunSoundEvents.localAds(p, def, target);
-        hold.step(rmb.hold ? 1 : 0, AimInput.HOLD_STEP);
+        hold.step(rmb.hold && !shieldUp ? 1 : 0, AimInput.HOLD_STEP);
         if (!target) {
             scrollWanted = 1;
         }
@@ -990,6 +994,26 @@ public final class LocalGun {
         anim.jammed(s.bolt() == Bolt.JAMMED, now);
         anim.hints(ads.v());
         anim.stride(stride.v());
+    }
+
+    /** Right click held this long raises the off-hand shield; shorter toggles ADS. */
+    private static final int SHIELD_HOLD_TICKS = 2;
+
+    /** Raised = vanilla item use, off hand (synced; released by vanilla with the key). @return up; ADS dropped */
+    private static boolean raiseShield(Minecraft mc, LocalPlayer p, boolean wanted) {
+        boolean up = Shields.raised(p);
+        if (up && !wanted) {
+            mc.gameMode.releaseUsingItem(p);
+            return false;
+        }
+        if (!wanted || !OffHand.shield(p)) {
+            return false;
+        }
+        if (!up) {
+            mc.gameMode.useItem(p, InteractionHand.OFF_HAND);
+        }
+        rmb.ads = false;
+        return true;
     }
 
     /** Takeoff / landing => {@link WalkSway#impact}; landing strength from the last airborne fall speed. */

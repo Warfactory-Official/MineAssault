@@ -585,7 +585,9 @@ trigger (`type` first):
 - Server times every trigger from the owner's press (`TriggerInput`, clock-checked like shots): a shot before `time` / full spin => `TRIGGER` refusal.
 - Mode object: `{mode (req), volley: int [1, 16] = 1, delivery?, trigger?}`; `volley` = rounds one shot launches together (one per round of feed, same instant: double barrel); absent fields = the gun's. `burst` mode: `burst` shots, each a volley.
 - `altFire`: `{feature: RL}` (must be in `features`; `GunFeature.alt`) or `{volley: int [1, 16] = 1, delivery?, trigger?}` (one shot per press, no burst / auto; absent fields = the current mode's), without switching. Alt-fire key (default mouse 5).
-- One hand (`oneHand`, default: pistol brace): grip key (default I) toggles it; support hand off the gun (first + third person). Cone x 1.6 (`brace: pistol`) / x 2.5; recoil scale x 1.6 / x 2.5, flip return x 1.8 / x 3, yaw x 1.3 / x 1.8; sway x 1.3 / x 1.8; ADS refused unless `brace: pistol`. Off hand busy + `brace: pistol` = one-handed too, toggle or not.
+- One hand (`oneHand`, default: pistol brace): grip key (default unbound) toggles it; support hand off the gun (first + third person). Cone x 1.6 (`brace: pistol`) / x 2.5; recoil scale x 1.6 / x 2.5, flip return x 1.8 / x 3, yaw x 1.3 / x 1.8; sway x 1.3 / x 1.8; ADS refused unless `brace: pistol`. Off hand busy + `brace: pistol` = one-handed too, toggle or not; the off-hand item stays in the hand.
+- Two-handed gun: off-hand item slung (kept in its slot, not drawn, not usable); swapping such a gun into the off hand refused.
+- Shield (`wflib:riot_shield`) in the off hand + one-handed gun: hold right click = raised, tap = ADS; lowered while the support hand works.
 
 ### features
 `"features": {"<ns>:<id>": <config>}` on guns and armour: code extensions registered by mods in `mineassault:features` (`PackFeature`: `codec`, `targets` gun / armor) before packs load. Unknown id, wrong target, config not decoding => load error. Hooks (server): gun `launch` (replaces the delivery's launch), `shot`, `held` (replaces held emission), `alt`; armour `tick` (worn), `hurt` (incoming damage before armour).

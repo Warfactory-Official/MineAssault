@@ -59,6 +59,11 @@ public final class ShotRules {
      */
     public static float cone(GunDef def, GunState gs, @Nullable Round rd, Posture posture, float ads, boolean moving,
                              float air, long now, boolean durability) {
+        return cone(def, gs, rd, posture, ads, moving, air, now, durability, false);
+    }
+
+    public static float cone(GunDef def, GunState gs, @Nullable Round rd, Posture posture, float ads, boolean moving,
+                             float air, long now, boolean durability, boolean offhandBusy) {
         GunDef.Spread sp = def.spread();
         float base = moving ? sp.move() : switch (posture) {
             case STAND -> sp.stand();
@@ -66,7 +71,7 @@ public final class ShotRules {
             case PRONE, DOWNED -> sp.prone();
         };
         float gun = Stats.eval(gs, Stat.SPREAD, base + (sp.ads() - base) * ads) * (1 + WalkSway.AIR_SPREAD * air)
-                * Recoil.oneHand(def, gs, false).cone()
+                * Recoil.oneHand(def, gs, offhandBusy).cone()
                 + Durability.effective(gs.barrel().at(def.barrel(), now), durability).spread(def.barrel());
         return rd == null ? gun : gun * rd.coneMul();
     }
