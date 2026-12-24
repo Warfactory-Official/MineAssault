@@ -166,6 +166,15 @@ public final class ItemExtensions {
 
                     private void live(ItemStack stack, ItemDisplayContext ctx, PoseStack pose,
                                       MultiBufferSource buffers, int light, int overlay) {
+                        if (ctx == ItemDisplayContext.GUI) {
+                            GunModels.gui(() -> loaded(stack, ctx, pose, buffers, light, overlay));
+                        } else {
+                            loaded(stack, ctx, pose, buffers, light, overlay);
+                        }
+                    }
+
+                    private void loaded(ItemStack stack, ItemDisplayContext ctx, PoseStack pose,
+                                        MultiBufferSource buffers, int light, int overlay) {
                         super.renderByItem(stack, ctx, pose, buffers, light, overlay);
                         appearance.mounts(stack, ctx, light, overlay);
                     }

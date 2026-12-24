@@ -116,7 +116,7 @@ public final class PackItemAppearance implements ItemAppearance {
         if (m == null) {
             GunModels.missed();
         }
-        return m;
+        return GunModels.staged(m);
     }
 
     /** Model as authored. */
@@ -141,12 +141,13 @@ public final class PackItemAppearance implements ItemAppearance {
         if (looks == null) {
             looks = SkinModels.plain(display.model(), skins);
         }
-        GemRenderGltfModel m = looks.get(i).get();
-        if (m == null) {
+        GemRenderGltfModel look = looks.get(i).get();
+        if (look == null) {
             GunModels.missed();
             return base;
         }
-        return m;
+        GemRenderGltfModel m = GunModels.staged(look);
+        return m == null ? base : m;
     }
 
     private void prepare(GemRenderGltfModel m) {

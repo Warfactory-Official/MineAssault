@@ -2,6 +2,7 @@ package com.wf.mineassault.view;
 
 import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
+import com.wf.gemrender.direct.DirectStaging;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfSkeleton;
 import com.wf.mineassault.MineAssault;
@@ -23,6 +24,8 @@ public final class GunModels {
     private static final Map<MagazineDef, MagRig> MAG_RIGS = new IdentityHashMap<>();
 
     private static int misses;
+    /** Inside {@link #gui}. */
+    private static boolean gui;
 
     private GunModels() {
     }
@@ -34,7 +37,28 @@ public final class GunModels {
         if (m == null) {
             missed();
         }
-        return m;
+        return staged(m);
+    }
+
+    /** Runs a slot's draw: a model whose first draw would load on this thread is null there, and prepared off it. */
+    static void gui(Runnable draw) {
+        boolean outer = gui;
+        gui = true;
+        try {
+            draw.run();
+        } finally {
+            gui = outer;
+        }
+    }
+
+    /** {@code m}; null inside {@link #gui} until its textures and meshes are uploaded. */
+    @Nullable
+    static GemRenderGltfModel staged(@Nullable GemRenderGltfModel m) {
+        if (!gui || m == null || DirectStaging.ready(m)) {
+            return m;
+        }
+        missed();
+        return null;
     }
 
     /** Models asked for before they were loaded, so far. */

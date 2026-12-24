@@ -93,7 +93,8 @@ final class BarrelItems {
                                 return;
                             }
                             if (ctx == ItemDisplayContext.GUI && ItemIcons.draw(stack, pose, buffers, light,
-                                    (s, p, b) -> super.renderByItem(s, ctx, p, b, light, overlay), (s, p) -> {
+                                    (s, p, b) -> GunModels.gui(() -> super.renderByItem(s, ctx, p, b, light, overlay)),
+                                    (s, p) -> {
                                     })) {
                                 return;
                             }
