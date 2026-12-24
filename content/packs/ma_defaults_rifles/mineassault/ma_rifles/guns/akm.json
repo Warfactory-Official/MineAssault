@@ -58,10 +58,22 @@
   "massKg": 3.1,
   "model": "ma_rifles:models/akm.glb",
   "skins": [
-    {"name": "Factory", "texture": "ma_rifles:textures/gun/akm.png"},
-    {"name": "Black", "texture": "ma_rifles:textures/gun/skins/akm_black.png"},
-    {"name": "Plum", "texture": "ma_rifles:textures/gun/skins/akm_plum.png"},
-    {"name": "Tan", "texture": "ma_rifles:textures/gun/skins/akm_tan.png"}
+    {
+      "name": "Factory",
+      "texture": "ma_rifles:textures/gun/akm.png"
+    },
+    {
+      "name": "Black",
+      "texture": "ma_rifles:textures/gun/skins/akm_black.png"
+    },
+    {
+      "name": "Plum",
+      "texture": "ma_rifles:textures/gun/skins/akm_plum.png"
+    },
+    {
+      "name": "Tan",
+      "texture": "ma_rifles:textures/gun/skins/akm_tan.png"
+    }
   ],
   "display": {
     "thirdPerson": {
@@ -193,23 +205,25 @@
       "event": "ma_motions_ak:ak47/ak47_put_away",
       "range": 16
     },
-    "reloadTactical.0": {
-      "event": "ma_stalker:h/ak47m/reload/magout.a0",
-      "range": 16,
-      "delay": 0.42
+    "reloadTactical.0.0": {
+      "event": "ma_motions_ak:ak47/ak47_reload_raise_shoulder",
+      "range": 16
     },
-    "reloadTactical.1": {
-      "event": "ma_stalker:h/ak47m/reload/magout.a1",
+    "reloadTactical.0.1": {
+      "event": "ma_motions_ak:ak47/ak47_reload_magout",
       "range": 16,
-      "delay": 0.17
+      "delay": 0.4
     },
     "reloadTactical.2": {
-      "event": "ma_stalker:h/ak47m/reload/magout.a2",
-      "range": 16,
-      "delay": 0.08
+      "event": "ma_motions_ak:ak47/ak47_reload_mvt",
+      "range": 16
     },
     "reloadTactical.3": {
-      "event": "ma_stalker:h/ak47m/reload/magin.a0",
+      "event": "ma_motions_ak:ak47/ak47_reload_magin",
+      "range": 16
+    },
+    "reloadTactical.4": {
+      "event": "ma_motions_ak:ak47/ak47_reload_mvt2",
       "range": 16
     },
     "reloadEmpty.0.0": {

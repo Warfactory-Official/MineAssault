@@ -620,12 +620,16 @@
  },
  "foley/ak47_ak47_reload_empty_chamber_home": {
   "sounds": [
-   "ma_synth:foley/ak47_ak47_reload_empty_chamber_home"
+   {
+    "name": "ma_synth:foley/ak/slam"
+   }
   ]
  },
  "foley/ak47_ak47_reload_empty_chamber_pull": {
   "sounds": [
-   "ma_synth:foley/ak47_ak47_reload_empty_chamber_pull"
+   {
+    "name": "ma_synth:foley/ak/pull"
+   }
   ]
  },
  "foley/aug_aug_reload_empty_boltlock_home": {

@@ -100,14 +100,14 @@
  "ak47/ak47_reload_magin": {
   "sounds": [
    {
-    "name": "ma_motions_ak:ak47/ak47_reload_magin"
+    "name": "ma_synth:foley/ak/magin"
    }
   ]
  },
  "ak47/ak47_reload_magout": {
   "sounds": [
    {
-    "name": "ma_motions_ak:ak47/ak47_reload_magout"
+    "name": "ma_synth:foley/ak/magout"
    }
   ]
  },
