@@ -397,9 +397,20 @@ final class DefParser {
             beltObject.end();
         }
         float loadSeconds = definitionObject.num("loadSecondsPerRound", 0, Range.POS);
+        JsonObjectReader loadObject = definitionObject.obj("load");
+        MagazineDef.Load load = null;
+        if (loadObject != null) {
+            load = new MagazineDef.Load(loadObject.vec3("at", new Vector3f()), loadObject.vec3("up", new Vector3f(0, 1, 0)),
+                    loadObject.vec3("nose", new Vector3f(0, 0, -1)));
+            loadObject.end();
+            if (Math.abs(load.up().dot(load.nose())) > 1e-3F || load.up().lengthSquared() < 1e-6F
+                    || load.nose().lengthSquared() < 1e-6F) {
+                s.add("load", "up and nose must be square to each other");
+            }
+        }
         definitionObject.end();
         return new MagazineDef(id, display, calibre, capacity, feed, maxLinks, massKg, hud, coupled, roundNodes,
-                massProperties, belt, loadSeconds);
+                massProperties, belt, loadSeconds, load);
     }
 
     static GrenadeDef grenade(ResourceLocation id, JsonElement e, Sink s) {
@@ -911,7 +922,10 @@ final class DefParser {
         }
         GunDef.Jiggle j = new GunDef.Jiggle(o.num("hz", 6, JIGGLE_HZ), o.num("damping", 0.15, Range.POS),
                 o.num("limit", 10, JIGGLE_LIMIT), axis == null ? null : axis.normalize(),
-                o.num("gravity", 0, Range.NONNEG), o.bool("open", false));
+                o.num("gravity", 0, Range.NONNEG), o.bool("open", false), o.num("belt", 0, Range.NONNEG),
+                o.bool("feed", false));
+        if (j.belt() > 0 && axis == null) s.add(o.at("belt"), "needs axis");
+        if (j.feed() && j.belt() == 0) s.add(o.at("feed"), "needs belt");
         o.end();
         return j;
     }

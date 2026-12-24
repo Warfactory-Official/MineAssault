@@ -342,9 +342,10 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
      * Loose part swinging about its node origin: tip (subtree mesh centre) = damped spring toward its animated place,
      * {@code hz} natural frequency, {@code damping} ratio, {@code limit} deg off it; {@code axis} (node-local, unit) =>
      * hinge, else free cone; {@code gravity} x g on the tip. {@code open}: a lid, loose only while opened off its
-     * reference pose.
+     * reference pose. {@code belt}: deg about {@code axis} a one-piece belt's fired links hold it open; swings only past that,
+     * without them only past shut. 0 => not over the belt. {@code feed}: held by the loaded belt at its entry instead.
      */
-    public record Jiggle(float hz, float damping, float limit, @Nullable Vector3fc axis, float gravity, boolean open) {
+    public record Jiggle(float hz, float damping, float limit, @Nullable Vector3fc axis, float gravity, boolean open, float belt, boolean feed) {
     }
 
     /** {@code scale}: fraction of the node's rotation applied to the camera. */

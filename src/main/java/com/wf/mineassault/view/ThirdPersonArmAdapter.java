@@ -71,6 +71,10 @@ public final class ThirdPersonArmAdapter {
 
     private ThirdPersonArmAdapter() { }
 
+    static boolean leftHanded(Player player) {
+        return player.getMainArm() == HumanoidArm.LEFT;
+    }
+
     /** Per player: last draw's solved wrist goals, model space; client rig solves its arms to them. */
     private static final Map<Player, Targets> TARGETS = new WeakHashMap<>();
 

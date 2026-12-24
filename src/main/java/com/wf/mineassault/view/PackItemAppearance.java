@@ -12,6 +12,7 @@ import com.wf.mineassault.anim.GunPoser;
 import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.fx.client.MuzzleFx;
+import com.wf.mineassault.gun.PackMagazineItem;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
@@ -295,6 +296,13 @@ public final class PackItemAppearance implements ItemAppearance {
                 if (seat != null && gun != null) {
                     pose.last().pose().set(seat);
                     pose.last().normal().set(seat).normal();
+                } else if (stack.getItem() instanceof PackMagazineItem mag && display.thirdPerson() != null) {
+                    boolean left = ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
+                    MagRig rig = GunModels.magRig(mag.def());
+                    if (rig == null) return;
+                    HeldPose.arm(left, HELD.identity());
+                    rig.inFist(left, HeldPose.MW_UNIT * HeldPose.THIRD_PERSON_SCALE * display.thirdPerson().scale().x(), HELD);
+                    pose.mulPose(HELD);
                 } else {
                     transformHeldPose(ctx, pose);
                 }

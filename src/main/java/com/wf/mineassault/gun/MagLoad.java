@@ -2,6 +2,7 @@ package com.wf.mineassault.gun;
 
 import com.wf.mineassault.pack.ServerConfig;
 import com.wf.wflib.ammo.api.AmmoItems;
+import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.magazine.api.LoadPreset;
 import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.MagFill;
@@ -12,6 +13,7 @@ import com.wf.wflib.magazine.api.RoundStore;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -234,6 +236,8 @@ public final class MagLoad {
         MagContents c = step(MagFill.contents(s.mag), s.preset, perLink, store);
         if (c != null) {
             s.mag.set(MagazineItems.CONTENTS.get(), c);
+            SoundSpec sound = PackingSound.of(s.mag, s.preset == null);
+            p.playSound(SoundEvent.createFixedRangeEvent(sound.event(), sound.range()), sound.volume(), 1);
         } else {
             c = MagFill.contents(s.mag);
         }

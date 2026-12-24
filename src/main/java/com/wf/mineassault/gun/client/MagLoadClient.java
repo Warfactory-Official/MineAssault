@@ -2,10 +2,12 @@ package com.wf.mineassault.gun.client;
 
 import com.wf.gemrender.ui.Canvas;
 import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.fx.client.GunAudio;
 import com.wf.mineassault.gun.LoadEnded;
 import com.wf.mineassault.gun.LoadMag;
 import com.wf.mineassault.gun.MagLoad;
 import com.wf.mineassault.gun.PackMagazineItem;
+import com.wf.mineassault.gun.PackingSound;
 import com.wf.mineassault.gun.StopMagLoad;
 import com.wf.mineassault.gun.UnloadMag;
 import com.wf.mineassault.pack.ServerConfig;
@@ -152,7 +154,8 @@ public final class MagLoadClient {
                 : "gui.mineassault.load.last_n", name(m.round()), m.count()).getString();
     }
 
-    static float progress(float pt) {
+    /** Round in hand, 0 -> 1. */
+    public static float progress(float pt) {
         return active == null ? 0 : Math.min(1, (clock - roundFrom + pt) / active.ticks());
     }
 
@@ -294,6 +297,17 @@ public final class MagLoadClient {
             return;
         }
         track(p, mag);
+        sound(p, mag);
+    }
+
+    /** At the contact inside this tick; the others hear the server's. */
+    private static void sound(LocalPlayer p, ItemStack mag) {
+        boolean unload = active.preset == null;
+        float at = (unload ? PackingSound.OUT : PackingSound.SEATED) * active.ticks - (clock - roundFrom);
+        if (at >= 0 && at < 1 && left > 0) {
+            GunAudio.at(GunAudio.Kind.ACTION, GunAudio.point(PackingSound.of(mag, unload), p.getX(), p.getEyeY() - 0.2,
+                    p.getZ()), at / 20, "packing");
+        }
     }
 
     private static void track(LocalPlayer p, ItemStack mag) {

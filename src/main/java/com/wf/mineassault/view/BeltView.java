@@ -95,6 +95,10 @@ final class BeltView {
     /** Fired links of a one-piece belt. */
     @Nullable
     private BeltChain empty;
+    private boolean exiting;
+    /** Off arm drawn with the gun, {@code m}'s space; no elbow => none known. */
+    private final Vector3f armElbow = new Vector3f(), armWrist = new Vector3f();
+    private boolean armKnown;
     /** Shared: first and third person draw one gun through different views. */
     private static final BeltSpent SPENT = new BeltSpent();
     @Nullable
@@ -108,6 +112,24 @@ final class BeltView {
     @Nullable
     private MagRig mouthMag;
     private final Vector3f mouthAt = new Vector3f(), mouthInto = new Vector3f();
+
+    /** Forearm the fired belt falls over; before each {@link #draw}. */
+    void arm(Matrix4fc pose, Vector3fc elbow, Vector3fc wrist) {
+        pose.transformPosition(elbow, armElbow);
+        pose.transformPosition(wrist, armWrist);
+        armKnown = true;
+    }
+
+    /** Last draw: fired links hang from the gun's exit. */
+    boolean leaving() {
+        return empty != null && exiting;
+    }
+
+    /** Last draw: loaded belt lies in the feed and reaches past {@code reach} m from it. */
+    boolean entered(float reach) {
+        return chain != null && stage == Stage.FED && chain.links() > 0
+                && chain.position(chain.links() - 1).distance(chain.position(0)) > reach;
+    }
 
     @Nullable
     BeltChain chain() {
@@ -256,6 +278,7 @@ final class BeltView {
             float lifted = held == null || stage == Stage.FED ? 0
                     : lift ? stage == Stage.LOOSE ? 1 : smooth((clipTime - held.from()) / (held.to() - held.from()))
                     : boxed ? 0 : stage == Stage.LOOSE ? 1 : 1 - smooth((clipTime - held.to()) / LAY_S + 1);
+            exiting = Math.max(lifted, pulled) < 0.5F;
             drawEmpty(loose, b, rig, m, exit, fired, Math.max(lifted, pulled), pulled, dt, light, clip, floor, pass);
         }
         if (link != null) {
@@ -316,8 +339,10 @@ final class BeltView {
         double above = WORLD.transformPosition(C.set(EMPTY_ROOT)).y + origin.y - floor;
         int count = emptyLinks(fired, above, b.pitch());
         if (routed) route(EXIT_GUIDE, EMPTY_ROOT, via, count);
+        else if (exiting) BeltDrape.over(armKnown ? armElbow : null, armWrist, EMPTY_ROOT, EMPTY_OUT, C.set(G).normalize().negate(), EXIT_GUIDE);
+        else EXIT_GUIDE.clear();
         if (empty == null) empty = new BeltChain(b.pitch());
-        empty.update(EMPTY_ROOT, EMPTY_OUT, EMPTY_AXIS, routed ? EXIT_GUIDE : List.of(), null, null, count, G, WORLD, dt);
+        empty.update(EMPTY_ROOT, EMPTY_OUT, EMPTY_AXIS, EXIT_GUIDE, null, null, count, G, WORLD, dt);
         // advance: the new link leaves the port
         BeltRenderer.submit(link, empty, empty.links(), -shift, FRAME.identity(), clip, light,
                 OverlayTexture.NO_OVERLAY, ViewObservers.get().tint(ViewObserver.Part.BELT), pass);

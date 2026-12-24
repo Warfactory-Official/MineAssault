@@ -552,7 +552,7 @@ public final class ViewmodelRenderer {
         view.handTargets(rig.palette, m, rig.playerArmMotionTargetSlot(0), rig.playerArmMotionTargetSlot(1));
         long pose = System.nanoTime() - w0;
 
-        Jiggle.apply(rig, JIGGLE, m, cam);
+        Jiggle.apply(rig, JIGGLE, m, cam, BELT);
         DirectRenderer.submitPalette(ItemExtensions.appearance(stack.getItem()).skinned(stack, rig.model), rig.palette,
                 rig.morphs, m, light, OverlayTexture.NO_OVERLAY, view.tint(ViewObserver.Part.GUN), DirectPass.HAND, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         SightFocusFx.gun(def, s, rig, m, rig.palette, ads);
@@ -568,6 +568,8 @@ public final class ViewmodelRenderer {
         if (magDrawn != null) {
             view.nodes("mag", magRig.model.layout().nodeTable(), magRig.semantic, magRig.palette, magDrawn);
         }
+        int off = leftArms ? 0 : 1;
+        BELT.arm(BASE, ARM_ELBOW[off], ARM_WRIST[off]);
         DRAW_STATE.drawBelt(BELT, def, s, rig, m, cam, now, light,
                 BELT_CLIP.set(HAND_PROJ).mul(RenderSystem.getModelViewMatrix()),
                 Mth.lerp(pt, p.yOld, p.getY()), DirectPass.HAND, true);

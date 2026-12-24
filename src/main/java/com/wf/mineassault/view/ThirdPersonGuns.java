@@ -222,7 +222,7 @@ public final class ThirdPersonGuns {
         pose.translate(0.5F, 0.5F, 0.5F);
         appearance.transform(stack, ctx, pose);
         Matrix4f m = pose.last().pose();
-        Jiggle.apply(rig, ps.jiggle(), m, Minecraft.getInstance().gameRenderer.getMainCamera());
+        Jiggle.apply(rig, ps.jiggle(), m, Minecraft.getInstance().gameRenderer.getMainCamera(), ps.belt());
         DirectRenderer.submitPalette(appearance.skinned(stack, rig.model), rig.palette, rig.morphs, m, light, overlay, appearance.tint(stack, ctx),
                 DirectPass.LEVEL, appearance.variant(stack, ctx), TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         ds.drawDrop(m, light, overlay, 0xFFFFFFFF, DirectPass.LEVEL);

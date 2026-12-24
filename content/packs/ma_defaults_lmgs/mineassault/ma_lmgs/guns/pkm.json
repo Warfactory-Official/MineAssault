@@ -487,6 +487,29 @@
       "hz": 4,
       "damping": 0.4,
       "limit": 12
+    },
+    "belt_flap": {
+      "axis": [
+        0,
+        0,
+        -1
+      ],
+      "hz": 5,
+      "damping": 0.12,
+      "limit": 25,
+      "belt": 52
+    },
+    "feed_flap": {
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "hz": 5,
+      "damping": 0.12,
+      "limit": 25,
+      "belt": 55,
+      "feed": true
     }
   },
   "animations": {

@@ -59,6 +59,7 @@ final class ViewClient {
         NeoForge.EVENT_BUS.addListener(PipScope::onLogout);
         NeoForge.EVENT_BUS.addListener(HelpingHandsViewmodel::onRenderHand);
         NeoForge.EVENT_BUS.addListener(ZoneHandsViewmodel::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(MagViewmodel::onRenderHand);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderHand);
         NeoForge.EVENT_BUS.addListener(ViewmodelRenderer::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(ViewmodelTrace::onCommands);

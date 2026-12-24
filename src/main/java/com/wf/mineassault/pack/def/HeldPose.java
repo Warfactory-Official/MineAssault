@@ -22,8 +22,12 @@ public final class HeldPose {
      * {@code Rx(-90) Ry(180) T(+-1/16, 0.125, -0.625)} undone, then {@code t} ({@code display.thirdPerson}) x {@link #THIRD_PERSON_SCALE}.
      */
     public static Matrix4f thirdPerson(@Nullable Transform t, boolean left, Matrix4f m) {
-        m.translate((left ? 1 : -1) / 16F, -0.125F, 0.625F).rotateY((float) -Math.PI).rotateX((float) (Math.PI / 2));
-        return display(t, m).scale(THIRD_PERSON_SCALE);
+        return display(t, arm(left, m)).scale(THIRD_PERSON_SCALE);
+    }
+
+    /** {@code m} (item frame) -> arm part frame. */
+    public static Matrix4f arm(boolean left, Matrix4f m) {
+        return m.translate((left ? 1 : -1) / 16F, -0.125F, 0.625F).rotateY((float) -Math.PI).rotateX((float) (Math.PI / 2));
     }
 
     /** {@code m} x display transform {@code t} (null => unit scale only). */

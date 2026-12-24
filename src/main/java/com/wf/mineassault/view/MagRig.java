@@ -9,14 +9,23 @@ import com.wf.mineassault.pack.def.MagazineDef;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 /** Magazine model at rest, its {@code roundNodes} drawn by the rounds each coupled half holds. */
 public final class MagRig {
     public final GemRenderGltfModel model;
     final MagazineDef def;
     public final SemanticRig semantic;
+    private static final float PAN_WIDTH = 0.12F;
+    /** Third-person arm, blocks: its end, half its width; hang point inside it. */
+    private static final float FIST_END = 10 / 16F, FIST_HALF = 2 / 16F, SUNK = 0.03F;
     private final Matrix4f mountFrame;
     @Nullable final Matrix4fc beltMouth;
+    @Nullable private Matrix4f loadInverse;
+    /** Body box in the mouth frame, model units; after {@link #loadFrame}. */
+    final Vector3f lo = new Vector3f(Float.POSITIVE_INFINITY), hi = new Vector3f(Float.NEGATIVE_INFINITY);
+    private final Vector3f body = new Vector3f();
     public final Matrix4f[] palette;
     private final NodeTable table;
     private final float[] a;
@@ -45,6 +54,68 @@ public final class MagRig {
             }
             counts[i++] = en.getValue();
         }
+    }
+
+    /** Flat, wide => held level from underneath / by its rim. */
+    boolean pan() {
+        loadFrame(new Matrix4f());
+        float wide = hi.x - lo.x;
+        return beltMouth == null && wide * def.metresPerUnit() > PAN_WIDTH && wide > 1.5F * -lo.y;
+    }
+
+    /** {@code m} (third-person arm, blocks, y down) -> model space: box hangs from the fist, pan by its rim, others stand in it. */
+    void inFist(boolean left, float scale, Matrix4f m) {
+        float side = left ? 1 : -1;
+        Vector3f x = new Vector3f(), y = new Vector3f(), z = new Vector3f(), grip = new Vector3f(), at = new Vector3f(side / 16, 0, 0);
+        boolean pan = pan();
+        if (pan) {
+            y.set(side, 0, 0);
+            z.set(0, 1, 0);
+            grip.set((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z);
+            at.y = FIST_END - SUNK;
+        } else if (beltMouth != null) {
+            y.set(0, -1, 0);
+            z.set(1, 0, 0);
+            grip.set((lo.x + hi.x) / 2, hi.y, (lo.z + hi.z) / 2);
+            at.y = FIST_END - SUNK;
+        } else {
+            y.set(0, -0.25F, -0.97F).normalize();
+            z.set(0, 0.97F, -0.25F).normalize();
+            grip.set((lo.x + hi.x) / 2, 0.65F * lo.y, (lo.z + hi.z) / 2);
+            at.y = FIST_END - FIST_HALF;
+            at.z = -FIST_HALF;
+        }
+        x.set(y).cross(z);
+        m.translate(at).mul(new Matrix4f(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, 0, 0, 0, 1)).scale(scale)
+                .translate(grip.negate()).mul(loadInverse);
+    }
+
+    /** {@code m} (mouth frame, model units) -> model space; returns the body's bottom centre from the mouth, model units. */
+    Vector3fc loadFrame(Matrix4f m) {
+        if (loadInverse == null) {
+            MagazineDef.Load l = def.load();
+            Vector3f at = l != null ? new Vector3f(l.at())
+                    : (beltMouth != null ? beltMouth : mountFrame).getTranslation(new Vector3f());
+            Vector3f y = l == null ? new Vector3f(0, 1, 0) : new Vector3f(l.up()).normalize();
+            Vector3f z = l == null ? new Vector3f(0, 0, 1) : new Vector3f(l.nose()).normalize().negate();
+            Vector3f x = new Vector3f(y).cross(z);
+            loadInverse = new Matrix4f(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, at.x, at.y, at.z, 1).invertAffine();
+            pose(0);
+            float[] box = new float[6];
+            Matrix4f to = new Matrix4f();
+            for (int i = 0; i < model.bounds().size(); i++) {
+                model.bounds().box(i, box);
+                to.set(loadInverse).mul(palette[model.bounds().slot(i)]);
+                for (int k = 0; k < 8; k++) {
+                    to.transformPosition(at.set(box[(k & 1) * 3], box[1 + (k >> 1 & 1) * 3], box[2 + (k >> 2 & 1) * 3]));
+                    lo.min(at);
+                    hi.max(at);
+                }
+            }
+            body.set((lo.x + hi.x) / 2, lo.y, (lo.z + hi.z) / 2);
+        }
+        m.mul(loadInverse);
+        return body;
     }
 
     public Matrix4fc mountFrame() {

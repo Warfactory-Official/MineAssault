@@ -2,6 +2,7 @@ package com.wf.mineassault.view;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.wf.gemrender.gltf.skin.SkinnedBounds;
+import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.client.Camera;
 import net.minecraft.world.phys.Vec3;
@@ -47,6 +48,8 @@ final class Jiggle {
     static final float HELD_M = 0.07F;
     /** Swing share ramp out / back in, s. */
     private static final float LET_GO_S = 0.15F, TAKE_S = 0.08F;
+    /** {@code belt} flap: pushed open by the first link / dropped shut, s. */
+    private static final float PUSH_S = 0.06F, SHUT_S = 0.12F;
 
     final int[] slots;
     /** Per bone: its slot + descendants, rotated with it. */
@@ -164,9 +167,9 @@ final class Jiggle {
 
     /**
      * Steps {@code st} on {@code rig}'s posed palette drawn at {@code m} (pose space) and rotates each jiggle subtree
-     * there; once per {@link GunRig#pose}.
+     * there; once per {@link GunRig#pose}. {@code belt}: its last draw.
      */
-    static void apply(GunRig rig, State st, Matrix4fc m, Camera cam) {
+    static void apply(GunRig rig, State st, Matrix4fc m, Camera cam, BeltView belt) {
         Jiggle j = rig.jiggle;
         if (j == null || rig.jiggled) return;
         rig.jiggled = true;
@@ -182,6 +185,13 @@ final class Jiggle {
         WORLD.invertAffine(WORLD_INV);
         for (int k = 0; k < j.slots.length; k++) {
             NODE.set(WORLD).mul(rig.palette[j.slots[k]]);
+            float held = 0;
+            if (j.params[k].belt() > 0) {
+                float to = (j.params[k].feed() ? belt.entered(entry(rig, j.slots[k])) : belt.leaving()) ? 1 : 0;
+                st.push[k] = snap ? to : to > st.push[k] ? Math.min(to, st.push[k] + dt / PUSH_S) : Math.max(to, st.push[k] - dt / SHUT_S);
+                held = st.push[k] * (float) Math.toRadians(j.params[k].belt());
+                NODE.rotate(held, j.params[k].axis());
+            }
             NODE.getTranslation(P);
             NODE.transformPosition(j.tip[k], T);
             Vector3fc axis = j.params[k].axis();
@@ -203,12 +213,23 @@ final class Jiggle {
             if (!(FROM.lengthSquared() > 0 && TO.lengthSquared() > 0)) continue;
             Q.rotationTo(WORLD_INV.transformDirection(FROM), WORLD_INV.transformDirection(TO));
             if (st.w[k] < 1) Q.slerp(IDENTITY, 1 - st.w[k]);
+            if (j.params[k].belt() > 0) {
+                rig.palette[j.slots[k]].transformDirection(axis, AXIS).normalize();
+                float swing = 2 * (float) Math.atan2(AXIS.dot(Q.x, Q.y, Q.z), Q.w);
+                Q.rotationAxis(held + Math.max(0, swing), AXIS);
+            }
             rig.palette[j.slots[k]].getTranslation(PM);
             DELTA.translation(PM).rotate(Q).translate(-PM.x, -PM.y, -PM.z);
             for (int d : j.subtree[k]) {
                 rig.palette[d].mulLocal(DELTA);
             }
         }
+    }
+
+    /** Belt feed -> hinge {@code slot}, m. */
+    private static float entry(GunRig rig, int slot) {
+        rig.palette[rig.roleSlot(RigRole.BELT_FEED)].getTranslation(PM);
+        return rig.palette[slot].getTranslation(END_M).distance(PM) * rig.def.metresPerUnit();
     }
 
     private static float share(GunRig rig, Jiggle j, int k) {
@@ -237,6 +258,8 @@ final class Jiggle {
         Vector3f[] x = {}, v = {}, p0 = {}, t0 = {};
         /** Swing share shown. */
         float[] w = {};
+        /** {@code belt} flap: share pushed open. */
+        float[] push = {};
         private final Vector3f vp = new Vector3f(), vt = new Vector3f(), pivot = new Vector3f(),
                 rest = new Vector3f(), r = new Vector3f(), u = new Vector3f(), a = new Vector3f(), pf = new Vector3f(),
                 tf = new Vector3f(), arm = new Vector3f();
@@ -250,6 +273,7 @@ final class Jiggle {
             p0 = fresh(n);
             t0 = fresh(n);
             w = new float[n];
+            push = new float[n];
         }
 
         private static Vector3f[] fresh(int n) {

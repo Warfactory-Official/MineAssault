@@ -1838,5 +1838,77 @@
     "name": "mineassault:gun/gear/draw/11"
    }
   ]
+ },
+ "load.belt": {
+  "sounds": [
+   {
+    "name": "mineassault:load/belt_0"
+   },
+   {
+    "name": "mineassault:load/belt_1"
+   }
+  ]
+ },
+ "load.big": {
+  "sounds": [
+   {
+    "name": "mineassault:load/big_0"
+   },
+   {
+    "name": "mineassault:load/big_1"
+   },
+   {
+    "name": "mineassault:load/big_2"
+   }
+  ]
+ },
+ "load.out": {
+  "sounds": [
+   {
+    "name": "mineassault:load/out_0"
+   },
+   {
+    "name": "mineassault:load/out_1"
+   }
+  ]
+ },
+ "load.pistol": {
+  "sounds": [
+   {
+    "name": "mineassault:load/pistol_0"
+   },
+   {
+    "name": "mineassault:load/pistol_1"
+   },
+   {
+    "name": "mineassault:load/pistol_2"
+   }
+  ]
+ },
+ "load.rifle": {
+  "sounds": [
+   {
+    "name": "mineassault:load/rifle_0"
+   },
+   {
+    "name": "mineassault:load/rifle_1"
+   },
+   {
+    "name": "mineassault:load/rifle_2"
+   },
+   {
+    "name": "mineassault:load/rifle_3"
+   }
+  ]
+ },
+ "load.shell": {
+  "sounds": [
+   {
+    "name": "mineassault:load/shell_0"
+   },
+   {
+    "name": "mineassault:load/shell_1"
+   }
+  ]
  }
 }
