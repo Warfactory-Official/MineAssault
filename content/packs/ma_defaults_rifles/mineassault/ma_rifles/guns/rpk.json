@@ -57,6 +57,12 @@
   },
   "massKg": 4.4,
   "model": "ma_rifles:models/rpk.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_rifles:textures/gun/rpk.png"},
+    {"name": "Black", "texture": "ma_rifles:textures/gun/skins/rpk_black.png"},
+    {"name": "Plum", "texture": "ma_rifles:textures/gun/skins/rpk_plum.png"},
+    {"name": "Tan", "texture": "ma_rifles:textures/gun/skins/rpk_tan.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

@@ -60,7 +60,7 @@ public final class PackArmorItem extends ArmorPieceItem implements ViewOverlay.S
     }
 
     private static List<Skin> skins(ArmorDef def) {
-        return def.display().skins().stream().map(s -> new Skin(s.name(), s.texture(), s.glow())).toList();
+        return def.display().skins();
     }
 
     @Override

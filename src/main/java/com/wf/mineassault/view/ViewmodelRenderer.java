@@ -552,8 +552,8 @@ public final class ViewmodelRenderer {
         long pose = System.nanoTime() - w0;
 
         Jiggle.apply(rig, JIGGLE, m, cam);
-        DirectRenderer.submitPalette(rig.model, rig.palette, rig.morphs, m, light, OverlayTexture.NO_OVERLAY,
-                view.tint(ViewObserver.Part.GUN), DirectPass.HAND, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
+        DirectRenderer.submitPalette(ItemExtensions.appearance(stack.getItem()).skinned(stack, rig.model), rig.palette,
+                rig.morphs, m, light, OverlayTexture.NO_OVERLAY, view.tint(ViewObserver.Part.GUN), DirectPass.HAND, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         SightFocusFx.gun(def, s, rig, m, rig.palette, ads);
         DRAW_STATE.drawHeldRounds(rig, m, light, DirectPass.HAND);
         DRAW_STATE.drawChamber(rig, m, light, DirectPass.HAND);

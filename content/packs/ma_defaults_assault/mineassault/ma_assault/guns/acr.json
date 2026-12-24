@@ -44,6 +44,11 @@
   },
   "massKg": 3.6,
   "model": "ma_assault:models/acr.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_assault:textures/gun/acr.png"},
+    {"name": "Tan", "texture": "ma_assault:textures/gun/skins/acr_tan.png"},
+    {"name": "Olive drab", "texture": "ma_assault:textures/gun/skins/acr_olive.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

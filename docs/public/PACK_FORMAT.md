@@ -66,7 +66,7 @@ Source of truth: `content/packs/<pack-id>/` (tracked: `ma_defaults_*`, `ma_motio
 | `vec3` | `[x, y, z]` |
 | `transform` | `{translate: vec3 = 0, rotate: vec3 deg XYZ = 0, scale: vec3 = 1}` |
 | `modelRef` | RL to `.glb` (preferred) or `.gltf` under `assets/<ns>/` (`ns:models/.../x.glb`) |
-| `skin` | `{name: string, texture: RL .png, glow: RL .png?}` = GemRender variant: glTF base image -> `texture`, emissive image -> `glow` (absent => none); each size == the glTF image it replaces (no emissive => base); `skins[0]` default |
+| `skin` | `{name: string, texture: RL .png, glow: RL .png?}` = GemRender variant: glTF base image -> `texture`, emissive image -> `glow` (absent => none); each size == the glTF image it replaces (no emissive => base); `skins[0]` default (gun: the model's own texture saves a second copy of the model); chosen per stack with WFLib's skin key |
 | `display` | `{gui, ground, frame, thirdPerson: transform}`, each optional; model units |
 
 Display fields on magazine, gun, attachment defs (all optional; absent `model` => flat item icon `<ns>:item/<path>`, pack texture absent => MineAssault silhouette of the def kind):

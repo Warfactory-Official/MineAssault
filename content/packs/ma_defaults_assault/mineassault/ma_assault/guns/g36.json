@@ -43,6 +43,11 @@
   },
   "massKg": 3.6,
   "model": "ma_assault:models/g36.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_assault:textures/gun/g36.png"},
+    {"name": "Tan", "texture": "ma_assault:textures/gun/skins/g36_tan.png"},
+    {"name": "Olive drab", "texture": "ma_assault:textures/gun/skins/g36_olive.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

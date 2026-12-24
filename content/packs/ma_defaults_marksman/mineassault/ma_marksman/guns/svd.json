@@ -56,6 +56,11 @@
   },
   "massKg": 4.3,
   "model": "ma_marksman:models/svd.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_marksman:textures/gun/svd.png"},
+    {"name": "Black", "texture": "ma_marksman:textures/gun/skins/svd_black.png"},
+    {"name": "Plum", "texture": "ma_marksman:textures/gun/skins/svd_plum.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

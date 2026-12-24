@@ -42,6 +42,12 @@
   },
   "massKg": 4.3,
   "model": "ma_rifles:models/ar10a4.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_rifles:textures/gun/ar10a4.png"},
+    {"name": "Tan", "texture": "ma_rifles:textures/gun/skins/ar10a4_tan.png"},
+    {"name": "Olive drab", "texture": "ma_rifles:textures/gun/skins/ar10a4_olive.png"},
+    {"name": "Walnut", "texture": "ma_rifles:textures/gun/skins/ar10a4_walnut.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

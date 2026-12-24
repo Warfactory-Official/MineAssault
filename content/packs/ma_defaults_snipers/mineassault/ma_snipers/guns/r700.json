@@ -43,6 +43,12 @@
   },
   "massKg": 3.6,
   "model": "ma_snipers:models/r700.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_snipers:textures/gun/r700.png"},
+    {"name": "Tan", "texture": "ma_snipers:textures/gun/skins/r700_tan.png"},
+    {"name": "Olive drab", "texture": "ma_snipers:textures/gun/skins/r700_olive.png"},
+    {"name": "Walnut", "texture": "ma_snipers:textures/gun/skins/r700_walnut.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

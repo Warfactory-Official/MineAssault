@@ -50,6 +50,12 @@
   },
   "massKg": 3.6,
   "model": "ma_shotguns:models/saiga12.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_shotguns:textures/gun/saiga12.png"},
+    {"name": "Laminated wood", "texture": "ma_shotguns:textures/gun/skins/saiga12_laminate.png"},
+    {"name": "Tan", "texture": "ma_shotguns:textures/gun/skins/saiga12_tan.png"},
+    {"name": "Olive drab", "texture": "ma_shotguns:textures/gun/skins/saiga12_olive.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

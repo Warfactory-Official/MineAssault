@@ -5,6 +5,7 @@ import com.wf.wflib.armor.api.*;
 import com.wf.wflib.armor.api.exo.ExoSpec;
 import com.wf.wflib.armor.api.module.ModuleSlot;
 import com.wf.wflib.backpack.api.WornGear;
+import com.wf.wflib.skin.api.Skinnable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import org.jetbrains.annotations.Nullable;
@@ -81,7 +82,7 @@ public record ArmorDef(ResourceLocation id, Display display, ArmorSlot slot, int
 
     /** Fixed at item registration: a change needs a restart. */
     public record Frozen(ArmorSlot slot, int durability, ResourceLocation model, boolean nvgMount,
-                         Set<ArmorSlot> occupies, List<Display.Skin> skins, boolean exoBattery,
+                         Set<ArmorSlot> occupies, List<Skinnable.Skin> skins, boolean exoBattery,
                          boolean exoBelt, boolean selfDress, ArmorSounds sounds, boolean unbreakable) {
     }
 

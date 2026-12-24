@@ -45,6 +45,11 @@
   },
   "massKg": 3.6,
   "model": "ma_bullpups:models/aug.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_bullpups:textures/gun/aug.png"},
+    {"name": "Black", "texture": "ma_bullpups:textures/gun/skins/aug_black.png"},
+    {"name": "Tan", "texture": "ma_bullpups:textures/gun/skins/aug_tan.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

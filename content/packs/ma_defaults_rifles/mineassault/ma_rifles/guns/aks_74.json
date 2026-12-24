@@ -56,6 +56,12 @@
   },
   "massKg": 3.0,
   "model": "ma_rifles:models/aks_74.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_rifles:textures/gun/aks_74.png"},
+    {"name": "Black", "texture": "ma_rifles:textures/gun/skins/aks_74_black.png"},
+    {"name": "Plum", "texture": "ma_rifles:textures/gun/skins/aks_74_plum.png"},
+    {"name": "Tan", "texture": "ma_rifles:textures/gun/skins/aks_74_tan.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

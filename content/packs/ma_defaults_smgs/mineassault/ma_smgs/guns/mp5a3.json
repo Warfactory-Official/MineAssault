@@ -43,6 +43,12 @@
   },
   "massKg": 2.5,
   "model": "ma_smgs:models/mp5a3.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_smgs:textures/gun/mp5a3.png"},
+    {"name": "Tan", "texture": "ma_smgs:textures/gun/skins/mp5a3_tan.png"},
+    {"name": "Olive drab", "texture": "ma_smgs:textures/gun/skins/mp5a3_olive.png"},
+    {"name": "Walnut", "texture": "ma_smgs:textures/gun/skins/mp5a3_walnut.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

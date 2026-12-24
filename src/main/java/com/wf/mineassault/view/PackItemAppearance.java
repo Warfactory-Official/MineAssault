@@ -3,6 +3,7 @@ package com.wf.mineassault.view;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.wf.gemrender.direct.ItemAppearance;
+import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.NodeTable;
@@ -47,6 +48,8 @@ public final class PackItemAppearance implements ItemAppearance {
 
     private final Display display;
     private final List<Skinnable.Skin> skins;
+    @Nullable
+    private List<ModelCache.Handle<GemRenderGltfModel>> looks;
     @Nullable
     private final GunDef gun;
     private final PackItemClips clips;
@@ -94,11 +97,11 @@ public final class PackItemAppearance implements ItemAppearance {
     @Override
     public GemRenderGltfModel model(ItemStack stack, ItemDisplayContext ctx) {
         if (skins.isEmpty()) {
-            GemRenderGltfModel m = GunModels.model(display.model());
-            if (m != null && m != cached) {
-                prepare(m);
-            }
-            return m;
+            return base();
+        }
+        if (gun != null) {
+            GemRenderGltfModel m = base();
+            return m == null ? null : skinned(stack, m);
         }
         // Skin models share skin 0's nodes: prepared once on it, not per stack's skin.
         var models = SkinModels.plain(display.model(), skins);
@@ -107,6 +110,32 @@ public final class PackItemAppearance implements ItemAppearance {
             prepare(first);
         }
         return first == null ? null : models.get(Skins.index(stack)).get();
+    }
+
+    /** Model as authored. */
+    @Nullable
+    GemRenderGltfModel base() {
+        GemRenderGltfModel m = GunModels.model(display.model());
+        if (m != null && m != cached) {
+            prepare(m);
+        }
+        return m;
+    }
+
+    /** Gun {@code base} in {@code stack}'s look (same nodes, palette and morphs); {@code base} while it loads. */
+    GemRenderGltfModel skinned(ItemStack stack, GemRenderGltfModel base) {
+        if (skins.isEmpty()) {
+            return base;
+        }
+        int i = Skins.index(stack);
+        if (skins.get(i).glow() == null && base.textures().contains(skins.get(i).texture())) {
+            return base;
+        }
+        if (looks == null) {
+            looks = SkinModels.plain(display.model(), skins);
+        }
+        GemRenderGltfModel m = looks.get(i).get();
+        return m == null ? base : m;
     }
 
     private void prepare(GemRenderGltfModel m) {

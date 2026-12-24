@@ -50,6 +50,12 @@
   },
   "massKg": 4.2,
   "model": "ma_shotguns:models/vepr12.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_shotguns:textures/gun/vepr12.png"},
+    {"name": "Laminated wood", "texture": "ma_shotguns:textures/gun/skins/vepr12_laminate.png"},
+    {"name": "Tan", "texture": "ma_shotguns:textures/gun/skins/vepr12_tan.png"},
+    {"name": "Olive drab", "texture": "ma_shotguns:textures/gun/skins/vepr12_olive.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

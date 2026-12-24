@@ -13,6 +13,7 @@ import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.api.feature.FeatureConfig;
 import com.wf.mineassault.pack.api.feature.PackFeature;
 import com.wf.mineassault.pack.def.*;
+import com.wf.wflib.skin.api.Skinnable;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import com.wf.wflib.armor.api.module.ModuleSlot;
 import com.wf.mineassault.wear.Curve;
@@ -107,7 +108,7 @@ final class DefParser {
 
     static Display display(JsonObjectReader definitionObject) {
         ResourceLocation model = definitionObject.rl("model");
-        List<Display.Skin> skins = definitionObject.list("skins", DefParser::skin, true, false);
+        List<Skinnable.Skin> skins = definitionObject.list("skins", DefParser::skin, true, false);
         JsonObjectReader displayObject = definitionObject.obj("display");
         Transform gui = null, ground = null, frame = null, third = null;
         if (displayObject != null) {
@@ -121,13 +122,13 @@ final class DefParser {
     }
 
     @Nullable
-    private static Display.Skin skin(JsonElement e, String path, Sink s) {
+    private static Skinnable.Skin skin(JsonElement e, String path, Sink s) {
         JsonObjectReader definitionObject = JsonObjectReader.of(e, path, s);
         String name = definitionObject.reqStr("name");
         ResourceLocation texture = definitionObject.reqRl("texture");
         ResourceLocation glow = definitionObject.rl("glow");
         definitionObject.end();
-        return texture == null ? null : new Display.Skin(name, texture, glow);
+        return texture == null ? null : new Skinnable.Skin(name, texture, glow);
     }
 
     // ------------------------------------------------------------------ round

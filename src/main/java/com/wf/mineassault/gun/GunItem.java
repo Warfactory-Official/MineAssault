@@ -8,6 +8,7 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Maintenance;
 import com.wf.mineassault.wear.PartRole;
 import com.wf.wflib.barrel.api.Barrels;
+import com.wf.wflib.skin.api.Skinnable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -24,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
 
-public final class GunItem extends Item implements PackItem {
+public final class GunItem extends Item implements PackItem, Skinnable {
     private volatile GunDef def;
 
     public GunItem(GunDef def) {
@@ -39,6 +40,11 @@ public final class GunItem extends Item implements PackItem {
     @Override
     public Display display() {
         return def().display();
+    }
+
+    @Override
+    public List<Skin> skins() {
+        return def.display().skins();
     }
 
     @Override

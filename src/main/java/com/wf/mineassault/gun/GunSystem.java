@@ -43,7 +43,7 @@ public final class GunSystem implements MineAssaultSystem {
 
     @Override
     public Set<String> requires() {
-        return Set.of("pack", "wflib:armor", "wflib:backpack", "wflib:barrel", "wflib:magazine", "wflib:nvg", "wflib:sight", "wflib:sway");
+        return Set.of("pack", "wflib:armor", "wflib:backpack", "wflib:barrel", "wflib:magazine", "wflib:nvg", "wflib:sight", "wflib:skin", "wflib:sway");
     }
 
     @Override

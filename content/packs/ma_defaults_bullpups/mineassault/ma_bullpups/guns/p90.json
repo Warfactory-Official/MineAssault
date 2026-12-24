@@ -43,6 +43,11 @@
   },
   "massKg": 2.6,
   "model": "ma_bullpups:models/p90.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_bullpups:textures/gun/p90.png"},
+    {"name": "Tan", "texture": "ma_bullpups:textures/gun/skins/p90_tan.png"},
+    {"name": "Olive drab", "texture": "ma_bullpups:textures/gun/skins/p90_olive.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

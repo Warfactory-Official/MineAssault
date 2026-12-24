@@ -56,6 +56,12 @@
   },
   "massKg": 3.2,
   "model": "ma_assault:models/ak_105.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_assault:textures/gun/ak_105.png"},
+    {"name": "Laminated wood", "texture": "ma_assault:textures/gun/skins/ak_105_laminate.png"},
+    {"name": "Plum", "texture": "ma_assault:textures/gun/skins/ak_105_plum.png"},
+    {"name": "Olive drab", "texture": "ma_assault:textures/gun/skins/ak_105_olive.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

@@ -57,6 +57,12 @@
   },
   "massKg": 3.1,
   "model": "ma_rifles:models/akm.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_rifles:textures/gun/akm.png"},
+    {"name": "Black", "texture": "ma_rifles:textures/gun/skins/akm_black.png"},
+    {"name": "Plum", "texture": "ma_rifles:textures/gun/skins/akm_plum.png"},
+    {"name": "Tan", "texture": "ma_rifles:textures/gun/skins/akm_tan.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

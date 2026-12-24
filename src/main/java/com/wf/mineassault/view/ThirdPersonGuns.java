@@ -213,7 +213,7 @@ public final class ThirdPersonGuns {
         Posed ps = posed;
         if (ps == null || ThirdPersonAnim.drawing() != ps.player()
                 || ctx != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND && ctx != ItemDisplayContext.THIRD_PERSON_LEFT_HAND
-                || appearance.model(stack, ctx) != ps.rig().model) {
+                || appearance.base() != ps.rig().model) {
             return false;
         }
         GunRig rig = ps.rig();
@@ -223,7 +223,7 @@ public final class ThirdPersonGuns {
         appearance.transform(stack, ctx, pose);
         Matrix4f m = pose.last().pose();
         Jiggle.apply(rig, ps.jiggle(), m, Minecraft.getInstance().gameRenderer.getMainCamera());
-        DirectRenderer.submitPalette(rig.model, rig.palette, rig.morphs, m, light, overlay, appearance.tint(stack, ctx),
+        DirectRenderer.submitPalette(appearance.skinned(stack, rig.model), rig.palette, rig.morphs, m, light, overlay, appearance.tint(stack, ctx),
                 DirectPass.LEVEL, appearance.variant(stack, ctx), TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         ds.drawDrop(m, light, overlay, 0xFFFFFFFF, DirectPass.LEVEL);
         ds.drawMag(m, light, overlay, 0xFFFFFFFF, DirectPass.LEVEL);

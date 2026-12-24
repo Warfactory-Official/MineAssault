@@ -43,6 +43,11 @@
   },
   "massKg": 2.84,
   "model": "ma_smgs:models/colt9mm.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_smgs:textures/gun/colt9mm.png"},
+    {"name": "Tan", "texture": "ma_smgs:textures/gun/skins/colt9mm_tan.png"},
+    {"name": "Olive drab", "texture": "ma_smgs:textures/gun/skins/colt9mm_olive.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

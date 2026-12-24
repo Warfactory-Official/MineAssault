@@ -40,6 +40,11 @@
   },
   "massKg": 6.9,
   "model": "ma_snipers:models/awm.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_snipers:textures/gun/awm.png"},
+    {"name": "Black", "texture": "ma_snipers:textures/gun/skins/awm_black.png"},
+    {"name": "Tan", "texture": "ma_snipers:textures/gun/skins/awm_tan.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

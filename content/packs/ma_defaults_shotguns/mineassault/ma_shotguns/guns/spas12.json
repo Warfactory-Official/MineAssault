@@ -51,6 +51,11 @@
   },
   "massKg": 4.4,
   "model": "ma_shotguns:models/spas12.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_shotguns:textures/gun/spas12.png"},
+    {"name": "Tan", "texture": "ma_shotguns:textures/gun/skins/spas12_tan.png"},
+    {"name": "Walnut", "texture": "ma_shotguns:textures/gun/skins/spas12_walnut.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

@@ -56,6 +56,12 @@
   },
   "massKg": 3.4,
   "model": "ma_rifles:models/ak_74m.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_rifles:textures/gun/ak_74m.png"},
+    {"name": "Laminated wood", "texture": "ma_rifles:textures/gun/skins/ak_74m_laminate.png"},
+    {"name": "Plum", "texture": "ma_rifles:textures/gun/skins/ak_74m_plum.png"},
+    {"name": "Olive drab", "texture": "ma_rifles:textures/gun/skins/ak_74m_olive.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

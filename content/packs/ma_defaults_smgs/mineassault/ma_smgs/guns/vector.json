@@ -45,6 +45,11 @@
   },
   "massKg": 2.7,
   "model": "ma_smgs:models/vector.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_smgs:textures/gun/vector.png"},
+    {"name": "Tan", "texture": "ma_smgs:textures/gun/skins/vector_tan.png"},
+    {"name": "Olive drab", "texture": "ma_smgs:textures/gun/skins/vector_olive.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

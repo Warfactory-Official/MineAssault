@@ -17,6 +17,7 @@ import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.Calibre;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.round.api.ImpactTrigger;
+import com.wf.wflib.skin.api.Skinnable;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -495,7 +496,7 @@ final class Validator {
             }
         }
         int[] texture = size(owner, m.texture), glow = size(owner, m.glow);
-        for (Display.Skin s : disp.skins()) {
+        for (Skinnable.Skin s : disp.skins()) {
             skinImage(d, s, "texture", s.texture(), texture);
             if (s.glow() != null) {
                 skinImage(d, s, "glow", s.glow(), glow);
@@ -504,7 +505,7 @@ final class Validator {
         return m;
     }
 
-    private void skinImage(RawDef d, Display.Skin s, String kind, ResourceLocation rl, @Nullable int[] expected) {
+    private void skinImage(RawDef d, Skinnable.Skin s, String kind, ResourceLocation rl, @Nullable int[] expected) {
         Pack o = ownerOfAsset(d.pack(), rl, "");
         if (o == null) {
             err(d, "skins: skin " + s.name() + " " + kind + " " + rl + " missing");

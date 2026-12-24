@@ -43,6 +43,12 @@
   },
   "massKg": 4.5,
   "model": "ma_marksman:models/m14.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_marksman:textures/gun/m14.png"},
+    {"name": "Black", "texture": "ma_marksman:textures/gun/skins/m14_black.png"},
+    {"name": "Tan", "texture": "ma_marksman:textures/gun/skins/m14_tan.png"},
+    {"name": "Olive drab", "texture": "ma_marksman:textures/gun/skins/m14_olive.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [

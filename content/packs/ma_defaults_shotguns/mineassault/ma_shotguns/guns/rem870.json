@@ -51,6 +51,12 @@
   },
   "massKg": 3.6,
   "model": "ma_shotguns:models/rem870.glb",
+  "skins": [
+    {"name": "Factory", "texture": "ma_shotguns:textures/gun/rem870.png"},
+    {"name": "Black", "texture": "ma_shotguns:textures/gun/skins/rem870_black.png"},
+    {"name": "Tan", "texture": "ma_shotguns:textures/gun/skins/rem870_tan.png"},
+    {"name": "Olive drab", "texture": "ma_shotguns:textures/gun/skins/rem870_olive.png"}
+  ],
   "display": {
     "thirdPerson": {
       "translate": [
