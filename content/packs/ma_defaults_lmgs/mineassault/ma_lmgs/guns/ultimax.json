@@ -377,6 +377,51 @@
       "event": "ma_synth:foley/rpk_rpk_reload_empty_charge_home",
       "range": 16,
       "delay": 0.257
+    },
+    "barrelChange.0": {
+      "event": "ma_motions_barrel:barrel/latch",
+      "range": 16,
+      "delay": 0.397
+    },
+    "barrelChange.1.0": {
+      "event": "ma_motions_barrel:barrel/unlock",
+      "range": 16,
+      "delay": 0.011
+    },
+    "barrelChange.1.1": {
+      "event": "ma_motions_barrel:barrel/slide",
+      "range": 16,
+      "delay": 0.291
+    },
+    "barrelChange.2": {
+      "event": "ma_motions_barrel:barrel/seat",
+      "range": 16,
+      "delay": 0.788
+    },
+    "barrelChange.3": {
+      "event": "ma_motions_barrel:barrel/lock",
+      "range": 16,
+      "delay": 0.518
+    },
+    "barrelAssist.0.0": {
+      "event": "ma_motions_barrel:barrel/latch",
+      "range": 16,
+      "delay": 0.273
+    },
+    "barrelAssist.0.1": {
+      "event": "ma_motions_barrel:barrel/slide",
+      "range": 16,
+      "delay": 0.365
+    },
+    "barrelAssist.1.0": {
+      "event": "ma_motions_barrel:barrel/seat",
+      "range": 16,
+      "delay": 0.067
+    },
+    "barrelAssist.1.1": {
+      "event": "ma_motions_barrel:barrel/lock",
+      "range": 16,
+      "delay": 0.513
     }
   },
   "barrel": {
@@ -396,5 +441,51 @@
     "wear": {
       "spread": 0.362
     }
+  },
+  "animations": {
+    "barrelChange": [
+      {
+        "clip": "@motion/ma_motions_barrel:barrel_handle_tactical/barrel_change",
+        "start": 0.0,
+        "end": 1.04,
+        "speed": 1.1556
+      },
+      {
+        "clip": "@motion/ma_motions_barrel:barrel_handle_tactical/barrel_change",
+        "start": 1.04,
+        "end": 2.3,
+        "speed": 1.1556
+      },
+      {
+        "clip": "@motion/ma_motions_barrel:barrel_handle_tactical/barrel_change",
+        "start": 2.3,
+        "end": 3.56,
+        "speed": 1.1556
+      },
+      {
+        "clip": "@motion/ma_motions_barrel:barrel_handle_tactical/barrel_change",
+        "start": 3.56,
+        "end": 5.2,
+        "speed": 1.1556
+      }
+    ],
+    "barrelAssist": [
+      {
+        "clip": "@motion/ma_motions_barrel:barrel_handle_tactical/barrel_assist",
+        "start": 0.0,
+        "end": 0.95,
+        "speed": 1.1667
+      },
+      {
+        "clip": "@motion/ma_motions_barrel:barrel_handle_tactical/barrel_assist",
+        "start": 0.95,
+        "end": 2.1,
+        "speed": 1.1667
+      }
+    ]
+  },
+  "commit": {
+    "barrelChange": 1.99,
+    "barrelAssist": 0.814
   }
 }

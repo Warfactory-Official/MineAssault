@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_barrel:barrel_bare_tactical",
+  "action": "barrelChange",
+  "model": "ma_motions_barrel:models/motions/barrel_bare_tactical/barrel_change.glb",
+  "clip": "barrelChange",
+  "start": 0.0,
+  "end": 5.2,
+  "speed": 1.0,
+  "framed": true,
+  "commit": 2.3,
+  "cuts": [
+    1.04,
+    2.3,
+    3.56
+  ]
+}

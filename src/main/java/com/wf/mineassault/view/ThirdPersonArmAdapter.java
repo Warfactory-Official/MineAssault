@@ -121,8 +121,9 @@ public final class ThirdPersonArmAdapter {
         }
         ThirdPersonGuns.unpose();
         if (!drawn) return null;
+        float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         ItemStack stack = Guns.held(player);
-        if (stack == null) return null;
+        if (stack == null) return helping(player, model, entityPose, pt);
         HumanoidArm heldArm = stack == player.getMainHandItem() ? player.getMainArm() : player.getMainArm().getOpposite();
         GunDef definition = ((GunItem) stack.getItem()).def();
         SemanticRig rig = MineAssault.content().semanticRigs().get(definition.id());
@@ -148,7 +149,6 @@ public final class ThirdPersonArmAdapter {
         appearance.transformHeldPose(context, ITEM_POSE);
         ENTITY_INVERSE.set(entityPose).invertAffine();
 
-        float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         // Posed family motion (reload, inspect, ...): hands on its contacts; else the idle grips.
         boolean posed = ThirdPersonGuns.pose(player, stack, (GunItem) stack.getItem(), pt);
         // Left shoulder (`_mirror` clips): the left arm takes the grip_right hand (motions too: draw, bolt, reload),
@@ -194,6 +194,13 @@ public final class ThirdPersonArmAdapter {
             else SUPPORT_GOAL.set(OFF_GOAL);
             STATE.supportActive = true;
         }
+        if (posed && HelpingHands.helped(player)) barrelGrab(player);
+        float help = HelpingHands.weight(player, pt);
+        if (help > 0 && helpGoal(player, pt)) {
+            if (STATE.supportActive) SUPPORT_GOAL.lerp(HELP_GOAL, help);
+            else SUPPORT_GOAL.set(HELP_GOAL);
+            STATE.supportActive = true;
+        }
         if (!part(STATE.main, model, mainSide, MAIN_GOAL, leftMain)) return null;
         target(player, mainSide, MAIN_GOAL);
         contact(STATE.main, entityPose);
@@ -217,6 +224,51 @@ public final class ThirdPersonArmAdapter {
         }
         if (!STATE.supportActive && supportGoal) authored(model, supportSide, entityPose);
         return STATE;
+    }
+
+    private static final Vector3f HELP_GOAL = new Vector3f();
+
+    /** Drawn gun's {@code barrel_grab} -> {@link HelpingHands#drawn}. */
+    private static void barrelGrab(Player gunner) {
+        Minecraft mc = Minecraft.getInstance();
+        if (gunner == mc.player && mc.options.getCameraType().isFirstPerson()) return;
+        GunPoser poser = ThirdPersonGuns.poser();
+        int slot = poser.roleSlot(RigRole.BARREL_GRAB);
+        if (slot < 0) return;
+        ITEM_POSE.last().pose().transformPosition(poser.palette[slot].getTranslation(WRIST));
+        HelpingHands.drawn(gunner, Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
+                .add(WRIST.x, WRIST.y, WRIST.z));
+    }
+
+    /** {@link HelpingHands#goal} -> {@link #HELP_GOAL}, entity frame ({@link #ENTITY_INVERSE} set). */
+    private static boolean helpGoal(Player player, float pt) {
+        Vec3 at = HelpingHands.goal(player, pt);
+        if (at == null) return false;
+        Vec3 d = at.subtract(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+        ENTITY_INVERSE.transformPosition(HELP_GOAL.set((float) d.x, (float) d.y, (float) d.z));
+        return true;
+    }
+
+    /** No gun: both arms on the barrel; null => not helping. */
+    @Nullable
+    private static State helping(Player player, PlayerModel<?> model, Matrix4fc entityPose, float pt) {
+        float w = HelpingHands.weight(player, pt);
+        ENTITY_INVERSE.set(entityPose).invertAffine();
+        if (w <= 0 || !helpGoal(player, pt)) return null;
+        if (!helpingArm(STATE.main, model, HumanoidArm.RIGHT, w)) return null;
+        STATE.supportActive = helpingArm(STATE.support, model, HumanoidArm.LEFT, w);
+        return STATE;
+    }
+
+    /** Vanilla arm's fist end -> goal by {@code w}. */
+    private static boolean helpingArm(PartState state, PlayerModel<?> model, HumanoidArm side, float w) {
+        boolean left = side == HumanoidArm.LEFT;
+        AUTHORED.setIdentity();
+        (left ? model.leftArm : model.rightArm).translateAndRotate(AUTHORED);
+        AUTHORED.last().pose().transformPosition((left ? 1 : -1) / 16F, 10 / 16F, 0, POINT);
+        if (!part(state, model, side, SUPPORT_GOAL.set(POINT).lerp(HELP_GOAL, w), left)) return false;
+        followSolvedArm(state);
+        return true;
     }
 
     private static void contact(PartState state, Matrix4fc entityPose) {

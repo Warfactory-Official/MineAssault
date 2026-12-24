@@ -27,6 +27,8 @@ public enum MotionChannel {
     SLIDE("slide", RigRole.SLIDE, RigRole.SLIDE, null),
     /** Telescoping stock; motion rest = extended; {@link #optional}. */
     STOCK("stock", RigRole.STOCK, RigRole.STOCK, null),
+    /** Quick-change barrel assembly; motion rest = seated; {@link #optional}. */
+    BARREL("barrel", RigRole.BARREL, RigRole.BARREL, RigRole.BARREL_GRAB),
     /** Underbarrel folding sight; motion rest = raised. */
     SIGHT("sight", RigRole.SIGHT_FOLD, RigRole.SIGHT_FOLD, null),
     /** Round carried by the loading hand; seated rest at LOAD_SOCKET. */
@@ -91,8 +93,8 @@ public enum MotionChannel {
         throw new IllegalArgumentException("unknown MineAssault motion channel '" + key + "'");
     }
 
-    /** Family motion keys it, guns without the part role skip it (fixed-stock family members). */
+    /** Family motion keys it, guns without the part role skip it (fixed stock, fixed barrel). */
     public boolean optional() {
-        return this == STOCK;
+        return this == STOCK || this == BARREL;
     }
 }

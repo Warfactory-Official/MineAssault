@@ -79,6 +79,22 @@ class ActionClockTest {
     }
 
     @Test
+    void barrelChangeCommitsAtItsAuthoredPointElseAtTheEnd() {
+        GunDef d = gun("matestg:rifle");
+        ActionClock c = ActionClock.barrel(d.withAnimations(clips(GunAction.BARREL_CHANGE, 5F),
+                Map.of(GunAction.BARREL_CHANGE, 2F), Map.of()), 100);
+        assertEquals(40, ticksUntil(c, c::claimDueCommit));
+        assertFalse(c.claimCommit(), "end does not exchange again");
+        ActionClock bare = ActionClock.barrel(d, 100);
+        for (int i = 0; i < 99; i++) {
+            bare.countdown();
+            assertFalse(bare.claimDueCommit());
+        }
+        assertTrue(bare.countdown());
+        assertTrue(bare.claimCommit());
+    }
+
+    @Test
     void commitAtTheStartIsTakenAtTheEndNotMidRun() {
         GunDef d = gun("matestg:rifle").withAnimations(clips(GunAction.RELOAD_TACTICAL, 2F, GunAction.CHARGE, 0.5F),
                 Map.of(GunAction.RELOAD_TACTICAL, 5F), Map.of());

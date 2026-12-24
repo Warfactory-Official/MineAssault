@@ -13,7 +13,8 @@
       "ma_attachments",
       "ma_defaults_lmgs",
       "ma_recoil",
-      "ma_motions_ak"
+      "ma_motions_ak",
+      "ma_motions_barrel"
     ]
   }
 }

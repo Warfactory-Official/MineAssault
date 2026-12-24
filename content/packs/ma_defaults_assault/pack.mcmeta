@@ -17,7 +17,8 @@
       "ma_motions_scar",
       "ma_attachments",
       "ma_sounds_stalker",
-      "ma_recoil"
+      "ma_recoil",
+      "ma_motions_barrel"
     ]
   }
 }

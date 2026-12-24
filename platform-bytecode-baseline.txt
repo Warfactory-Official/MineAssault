@@ -88,10 +88,16 @@ com.wf.mineassault.attach.gametest.AttachGameTest -> net.neoforged.neoforge.regi
 com.wf.mineassault.coop.CoopBarrel -> net.minecraft.server.level.ServerPlayer#displayClientMessage
 com.wf.mineassault.coop.CoopBarrel -> net.minecraft.world.level.Level#getGameTime
 com.wf.mineassault.coop.CoopBarrel -> net.neoforged.neoforge.network.PacketDistributor#sendToPlayer
+com.wf.mineassault.coop.CoopBarrel -> net.neoforged.neoforge.network.PacketDistributor#sendToPlayersTrackingEntityAndSelf
+com.wf.mineassault.coop.CoopHands -> net.minecraft.network.codec.ByteBufCodecs
+com.wf.mineassault.coop.CoopHands -> net.minecraft.network.codec.StreamCodec
+com.wf.mineassault.coop.CoopHands -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
 com.wf.mineassault.coop.CoopReload -> net.minecraft.server.level.ServerPlayer#displayClientMessage
 com.wf.mineassault.coop.CoopReload -> net.neoforged.neoforge.network.PacketDistributor#sendToPlayer
 com.wf.mineassault.coop.CoopSystem -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.mineassault.coop.CoopSystem -> net.neoforged.neoforge.common.NeoForge
+com.wf.mineassault.coop.CoopSystem -> net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
+com.wf.mineassault.coop.CoopSystem -> net.neoforged.neoforge.network.registration.PayloadRegistrar
 com.wf.mineassault.coop.client.CoopProbe -> net.minecraft.world.level.Level#getGameTime
 com.wf.mineassault.coop.debug.CoopCommands -> net.minecraft.commands.CommandSourceStack#hasPermission
 com.wf.mineassault.coop.gametest.BarrelGameTest -> net.minecraft.gametest.framework.GameTest

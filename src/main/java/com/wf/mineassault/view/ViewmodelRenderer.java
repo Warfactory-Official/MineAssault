@@ -67,6 +67,8 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+import org.joml.Quaternionf;
 import org.joml.*;
 
 import java.lang.Math;
@@ -530,6 +532,7 @@ public final class ViewmodelRenderer {
         Matrix4f armGun = HAND.armGun;
         touch(f, def, s, rig, now, pt, armGun);
         rig.resolveArmTargets(ARM_VIEW.set(BASE_INVERSE).mul(armGun), SAMPLE);
+        helping = p == local && helpGoal(local, pt, HELP) ? HelpingHands.weight(local, pt) : 0;
         supportOff((armed || s != null && s.oneHand() && Recoil.oneHandAllowed(def)) && anim.action(now) == null);
         offHand = armed ? p.getOffhandItem() : ItemStack.EMPTY;
         offHandUp = raised;
@@ -609,6 +612,10 @@ public final class ViewmodelRenderer {
         MUZZLE.getTranslation(MUZZLE_VIEW);
         screen(MUZZLE_VIEW, MUZZLE_PX);
         Vec3 muzzle = toWorld(cam, MUZZLE_DRAWN.getTranslation(TIP));
+        int grab = rig.roleSlot(RigRole.BARREL_GRAB);
+        if (grab >= 0 && HelpingHands.helped(p)) {
+            HelpingHands.drawn(p, toWorld(cam, DRAW.set(DRAWN_X).mul(rig.palette[grab]).getTranslation(TIP)));
+        }
         Vec3 eject = MountRender.under(def, s, rig.palette, UNDER_NODE, RigRole.EJECT)
                 ? toWorld(cam, DRAW.set(DRAWN_X).mul(UNDER_NODE).getTranslation(TIP))
                 : rig.eject < 0 ? null
@@ -1373,6 +1380,12 @@ public final class ViewmodelRenderer {
     private static final Vector3f PARKED = new Vector3f();
     /** 0 = support hand on its grip .. 1 = parked. */
     private static float supportOff;
+    /** Support hand off the gun, on a gunner's barrel ({@link HelpingHands}); goal in view space. */
+    private static float helping;
+    private static final Vector3f HELP = new Vector3f();
+    private static final Quaternionf HELP_TURN = new Quaternionf();
+    /** Nearer goal => forearms fill the screen, m ahead of the eye. */
+    private static final float HELP_NEAR = 0.55F;
     private static ItemStack offHand = ItemStack.EMPTY;
     private static float offHandUp;
     private static final Vector3f SHIFT = new Vector3f();
@@ -1416,7 +1429,8 @@ public final class ViewmodelRenderer {
                 }
                 wrist.lerp(PARKED, off);
             }
-            GOALS.oriented[arm] = rig.playerArmOriented(side) && !(side == 1 && supportOff > 0.5F);
+            if (side == 1 && helping > 0) wrist.lerp(withinReach(HELP, shoulder, arms.lengths), helping);
+            GOALS.oriented[arm] = rig.playerArmOriented(side) && !(side == 1 && Math.max(supportOff, helping) > 0.5F);
             if (GOALS.oriented[arm]) rig.playerArmRotation(side, ARM_DRAWN_ROTATION, GOALS.hand[arm]);
             GOALS.hinted[arm] = false;
             if (rig.playerArmPoleView(side, BASE_INVERSE, renderMatrix, poleOut) != null) {
@@ -1640,5 +1654,28 @@ public final class ViewmodelRenderer {
         public void brow(Vector3f out) {
             NVG_VIEW.set(BASE_INVERSE).mul(m).invertAffine().transformPosition(NvgHand.BROW, out);
         }
+    }
+
+    /** {@link HelpingHands#goal} in view space; false => none. */
+    static boolean helpGoal(LocalPlayer p, float pt, Vector3f out) {
+        Vec3 at = HelpingHands.goal(p, pt);
+        if (at == null) {
+            return false;
+        }
+        Camera cam = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Vec3 d = at.subtract(cam.getPosition());
+        cam.rotation().conjugate(HELP_TURN).transform(out.set((float) d.x, (float) d.y, (float) d.z));
+        out.z = Math.min(out.z, -HELP_NEAR);
+        return true;
+    }
+
+    /** {@code goal} out of the arm's reach -> toward the eye until in it: same screen point, shoulder stays off screen. */
+    static Vector3f withinReach(Vector3f goal, Vector3fc shoulder, PlayerArms.Lengths lengths) {
+        float reach = (lengths.upper() + lengths.forearm()) * ArmViewPose.MAX_REACH;
+        if (goal.distanceSquared(shoulder) <= reach * reach) {
+            return goal;
+        }
+        float a = goal.lengthSquared(), b = goal.dot(shoulder), c = shoulder.lengthSquared() - reach * reach;
+        return goal.mul((b + (float) Math.sqrt(b * b - a * c)) / a);
     }
 }

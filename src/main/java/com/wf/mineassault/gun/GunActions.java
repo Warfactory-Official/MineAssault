@@ -28,7 +28,7 @@ import java.util.*;
 
 /**
  * Timed gun actions on the held gun's armed weapon ({@link Underbarrel}), server thread only. Effect applies when the
- * timer ends, or a one-step magazine reload at its {@link GunDef#commits} point; switching slot, item or armed weapon,
+ * timer ends, or a one-step magazine reload / barrel change at its {@link GunDef#commits} point; switching slot, item or armed weapon,
  * death, removal, weapons blocked => cancelled, nothing applied unless committed.
  */
 public final class GunActions {
@@ -122,8 +122,11 @@ public final class GunActions {
             case null -> null;
             case ActionAdmission.StopLoad x -> null;
             case ActionAdmission.Clip c -> {
-                Running run = new Running(c.kind(), inv.selected, g, c.kind() == Kind.UNLOAD
-                        ? ActionClock.unload(def, c.ticks()) : ActionClock.main(c.ticks()));
+                Running run = new Running(c.kind(), inv.selected, g, switch (c.kind()) {
+                    case UNLOAD -> ActionClock.unload(def, c.ticks());
+                    case BARREL -> ActionClock.barrel(def, c.ticks());
+                    default -> ActionClock.main(c.ticks());
+                });
                 run.clip = c.clip();
                 yield run;
             }
@@ -374,11 +377,8 @@ public final class GunActions {
                     return true;
                 }
                 case BARREL -> {
-                    ItemStack spare = spare(p, def);
-                    if (spare != null) {
-                        long now = p.level().getGameTime();
-                        set(gun, armed, s.withBarrel(Barrels.exchange(spare, Optional.empty(), s.barrel().at(def.barrel(), now), now).state()));
-                        p.getInventory().setChanged();
+                    if (r.clock.claimCommit()) {
+                        commit(p, r);
                     }
                     return true;
                 }
@@ -445,7 +445,9 @@ public final class GunActions {
     private static void commit(ServerPlayer p, Running r) {
         ItemStack gun = p.getMainHandItem();
         Underbarrel.Armed armed = Underbarrel.armed(((GunItem) gun.getItem()).def(), Guns.state(gun));
-        if (r.kind == Kind.UNLOAD || !r.clock.main()) {
+        if (r.kind == Kind.BARREL) {
+            exchangeBarrel(p, gun, armed);
+        } else if (r.kind == Kind.UNLOAD || !r.clock.main()) {
             set(gun, armed, armed.state().withSpent(0));
         } else if (r.cell) {
             finishCell(p, r, gun, armed);
@@ -454,6 +456,18 @@ public final class GunActions {
         } else if (GunLogic.quick(armed.def(), armed.state())) {
             set(gun, armed, GunLogic.flip(armed.def(), armed.state(), autoChamber(armed.def(), r.manualCharge)));
         }
+    }
+
+    private static void exchangeBarrel(ServerPlayer p, ItemStack gun, Underbarrel.Armed armed) {
+        GunDef def = armed.def();
+        ItemStack spare = spare(p, def);
+        if (spare == null) {
+            return;
+        }
+        GunState s = armed.state();
+        long now = p.level().getGameTime();
+        set(gun, armed, s.withBarrel(Barrels.exchange(spare, Optional.empty(), s.barrel().at(def.barrel(), now), now).state()));
+        p.getInventory().setChanged();
     }
 
     private static void finishSwap(ServerPlayer p, Running r, ItemStack gun, Underbarrel.Armed armed) {

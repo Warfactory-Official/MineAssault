@@ -66,6 +66,8 @@ ROLE_HINTS = {
     'bolt_grab': 'hand on the bolt (operation bolt_manipulation)',
     'cover_grab': 'hand on the feed cover',
     'stock_grab': 'hand on the folding stock, under its extras.mineassaultStow node',
+    'barrel': 'quick-change barrel assembly moving node, rest = seated; muzzle + barrel sockets under it; driven by motion channel barrel',
+    'barrel_grab': 'hand on the quick-change barrel, under barrel',
     'chamber_grab': 'hand hold on the chamber part (MGL front frame): rides its swing',
     'slide': 'moving slide (operation slide)',
     'trigger': 'trigger (operation trigger)',
@@ -533,7 +535,7 @@ CASE_CARRIERS = ('bolt', 'slide', 'charging_handle')
 
 def gun_rig(path, data):
     """(errors, warnings): right fist off the trigger; fire modes > 1 without selector data (role + op + detents);
-    moving part role without mesh; `extractor` off the cylinder; `chamber_seat` placement; pull-hand override on the far side's grab; iron line yawed off the bore (frame on a hood ear: picture centred, line not)."""
+    moving part role / `jiggle` node without mesh; `extractor` off the cylinder; `chamber_seat` placement; pull-hand override on the far side's grab; iron line yawed off the bore (frame on a hood ear: picture centred, line not)."""
     import numpy as np
     errors, warnings = [], []
     if 'animationFamily' not in data:
@@ -551,6 +553,11 @@ def gun_rig(path, data):
         fixed = [n['name'] for n in gltf.nodes if n.get('name') in (data.get(key) or {}) and 'matrix' in n]
         if fixed:
             errors.append(f'{key} {fixed}: matrix nodes never hide (gun-edit trs)')
+    names = [n.get('name') for n in gltf.nodes]
+    for name in data.get('jiggle') or {}:
+        meshed = lambda i: 'mesh' in gltf.nodes[i] or any(map(meshed, gltf.nodes[i].get('children', ())))
+        if name in names and not meshed(names.index(name)):
+            errors.append(f'jiggle {name}: no mesh under it (client throws on the first draw)')
     if 'trigger' in roles and 'grip_right' in roles:
         fist = (to_root @ world[roles['grip_right']])[:3, 3] * mm
         points = gltf.subtree_points(roles['trigger'], world, frame=world[roles['root']], used=True) * mm \

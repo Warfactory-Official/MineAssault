@@ -799,7 +799,7 @@ public class GunPoser {
 
     /**
      * Left shoulder ({@link #mirrorBody(Matrix4f[], int, Matrix4f[], boolean[], int, Vector3fc, float, Matrix4f,
-     * Matrix4f, Vector3f)}); rest = {@link GunAnimator#reference} pose; free = magazine / dropped magazine / held round
+     * Matrix4f, Vector3f)}); rest = {@link GunAnimator#reference} pose; free = barrel / magazine / dropped magazine / held round
      * subtrees; pinned by {@link #rightWork} trigger hold about grip_right rest. Unmirrored palette; resolves hands
      * ({@code sample}) for the hold.
      */
@@ -810,7 +810,7 @@ public class GunPoser {
             Matrix4f[] rest = pose(ref);
             if (grip[0] >= 0) rest[grip[0]].getTranslation(gripRest);
             restInverse = restInverses(rest, table.parentSlots());
-            free = free(table.parentSlots(), roleSlot(MotionChannel.MAGAZINE.part()),
+            free = free(table.parentSlots(), roleSlot(MotionChannel.BARREL.part()), roleSlot(MotionChannel.MAGAZINE.part()),
                     roleSlot(MotionChannel.MAGAZINE_DROP.part()), roleSlot(MotionChannel.ROUND.part()));
             round = free(table.parentSlots(), roleSlot(MotionChannel.ROUND.part()));
         }

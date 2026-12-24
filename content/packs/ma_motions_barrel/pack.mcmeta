@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "[MA] Quick-change barrel motions: solo swap, gunner side of a helped swap"
+  },
+  "mineassault": {
+    "id": "ma_motions_barrel"
+  }
+}

@@ -15,7 +15,8 @@
       "ma_defaults_rifles",
       "ma_defaults_assault",
       "ma_recoil",
-      "ma_motions_scar"
+      "ma_motions_scar",
+      "ma_motions_barrel"
     ]
   }
 }

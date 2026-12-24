@@ -751,13 +751,13 @@ def op_reparent(gun: Gun, to: str, role: str | None = None, node: str | None = N
     return f'{role or gun.body.names[slot]} {gun.body.names[old]} -> {gun.body.names[hits[0]]}'
 
 
-def op_piece(gun: Gun, name: str, box, proud=None, under=None, nodes=None, islands=False, pivot=None):
+def op_piece(gun: Gun, name: str, box, proud=None, under=None, nodes=None, islands=False, pivot=None, largest=None):
     """Triangles wholly inside `box` (root mm) split off to new node `name` beside their mesh node (same transform):
     welded part (lever fused into the receiver: Beryl). `box` list of boxes => every vertex in one of them (L-shaped
     PKM carry handle). `proud` mm: only triangles reaching |x| >= proud (part raised off a side face; its walls come
     along, the face under it stays). `under` role: node parented there, world pose kept (GB SCAR handle knob welded
     into the receiver => rides the `bolt`). `nodes`: only those meshes; `islands`: welded islands whose vertex centroid
-    is inside, whole (MG3 cover shell + feed arm). `pivot` mm: `name` = empty root-frame node there, split meshes
+    is inside, whole (MG3 cover shell + feed arm); `largest` [x, y] mm: only islands no wider / taller. `pivot` mm: `name` = empty root-frame node there, split meshes
     (`name mesh`) under it, world kept (def `jiggle` swings about it); `name` existing at `pivot` => joined."""
     body, sc = gun.body, gun.body.scene
     boxes = [np.asarray(b, float) for b in (box if np.ndim(box) == 3 else [box])]
@@ -784,7 +784,7 @@ def op_piece(gun: Gun, name: str, box, proud=None, under=None, nodes=None, islan
             tri = sc.triangles(prim).reshape(-1, 3)
             p = sc.positions(slot, prim) * gun.mm
             if islands:
-                inside = island_mask(tri, p, lo, hi)
+                inside = island_mask(tri, p, lo, hi, largest)
             else:
                 held = np.zeros(tri.shape, bool)
                 for b_lo, b_hi in boxes:
@@ -861,13 +861,14 @@ def op_piece(gun: Gun, name: str, box, proud=None, under=None, nodes=None, islan
     return f'{found} triangles -> {name}' + (f' pivoted at {np.round(pivot, 2).tolist()}' if pivot is not None else '')
 
 
-def island_mask(tri: np.ndarray, p: np.ndarray, lo, hi) -> np.ndarray:
+def island_mask(tri: np.ndarray, p: np.ndarray, lo, hi, largest=None) -> np.ndarray:
     """Triangles of welded islands whose vertex centroid lies in [lo, hi]."""
     from malib.sketchfab_attachments import components
     mask = np.zeros(len(tri), bool)
     for faces in components(tri, p):
-        c = p[np.unique(tri[faces])].mean(0)
-        if np.all((c >= lo) & (c <= hi)):
+        points = p[np.unique(tri[faces])]
+        c = points.mean(0)
+        if np.all((c >= lo) & (c <= hi)) and (largest is None or np.all(np.ptp(points, axis=0)[:2] <= largest)):
             mask[faces] = True
     return mask
 
@@ -1047,6 +1048,43 @@ def op_move(gun: Gun, nodes, by):
 
 def stow_nodes(gun: Gun) -> list[int]:
     return [i for i, n in enumerate(gun.body.doc['nodes']) if 'mineassaultStow' in (n.get('extras') or {})]
+
+
+def op_barrel(gun: Gun, picks: list[dict], back: float, grab, whole=(), turn=None):
+    """Quick-change barrel: node `ma_barrel` (role `barrel`) on the bore at z `back` mm. `picks`: op_piece args per welded
+    part (`nodes` = raw name prefixes); `whole`: raw names moved unsplit (def names them: jiggle, slot `hide`). `muzzle`
+    + barrel sockets ride it. `grab` mm: hand contact, `turn` its root-axis euler xyz deg."""
+    body = gun.body
+    raw = lambda: [n.get('name') or '' for n in body.doc['nodes']]
+    if 'ma_barrel' in raw():
+        raise ValueError(f'{gun.id}: barrel exists')
+    kept = {i for n in whole for i in body.scene.subtree(raw().index(n))}
+    for pick in picks:
+        prefixes = tuple(pick.get('nodes', ('',)))
+        nodes = [f'raw:^{re.escape(n)}$' for i, n in enumerate(raw())
+                 if i not in kept and n.startswith(prefixes) and n not in whole and 'barrel piece' not in n]
+        op_piece(gun, 'barrel piece', **{**pick, 'nodes': nodes})
+    names = raw()
+    x, y, _ = gun.at(gun.slot('muzzle'))
+    ride = [i for i, n in enumerate(names) if n.startswith('barrel piece') or n in whole]
+    ride += [gun.slot(role) for role in ('muzzle', 'mount_socket:barrel')]
+    slot = gun.wrap(ride, 'ma_barrel', 'barrel', [float(x), float(y), back])
+    body.frame('ma_barrel_grab', 'barrel_grab', np.asarray(grab, float) / gun.mm)
+    body.rescan()
+    hold = len(body.doc['nodes']) - 1
+    if turn:
+        a = np.radians(np.asarray(turn, float)) / 2
+        q = [quaternion_matrix(np.r_[np.eye(3)[k] * np.sin(a[k]), np.cos(a[k])]) for k in range(3)]
+        m = np.eye(4)
+        m[:3, :3] = q[2][:3, :3] @ q[1][:3, :3] @ q[0][:3, :3]
+        body.doc['nodes'][hold]['rotation'] = decompose(m)[1].tolist()
+        body.rescan()
+    t, r, k = decompose(np.linalg.inv(gun.to_root(slot)) @ gun.to_root(hold))
+    body.doc['nodes'][gun.parent(hold)]['children'].remove(hold)
+    body.doc['nodes'][slot].setdefault('children', []).append(hold)
+    body.doc['nodes'][hold].update(translation=t.tolist(), rotation=r.tolist(), scale=k.tolist())
+    body.rescan()
+    return f'{len(ride)} nodes on ma_barrel at {np.round([x, y, back], 1).tolist()}, grab {grab}'
 
 
 def op_stow(gun: Gun, name: str, nodes, hinge, turn: float = 0, axis='x', move=None, on: str | None = None, span=None,
@@ -2656,7 +2694,7 @@ OPS = {'frame': op_frame, 'muzzle-device': op_muzzle_device, 'part': op_part, 's
        'chamber-seat': op_chamber_seat, 'port': op_port, 'bolt-body': op_bolt_body, 'round-frames': op_round_frames,
        'squeeze': op_squeeze, 'swell': op_swell, 'backing': op_backing, 'flip': op_flip,
        'mag-rounds': op_mag_rounds, 'stow': op_stow, 'stow-open': op_stow_open,
-       'butt-plate': op_butt_plate}
+       'butt-plate': op_butt_plate, 'barrel': op_barrel}
 
 
 def apply(gun_id: str, ops: list[dict], write: bool, force: bool = False, journal: bool = True) -> list[str]:

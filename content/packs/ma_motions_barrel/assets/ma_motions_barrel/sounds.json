@@ -1,0 +1,37 @@
+{
+ "barrel/latch": {
+  "sounds": [
+   {
+    "name": "ma_motions_barrel:barrel/latch"
+   }
+  ]
+ },
+ "barrel/unlock": {
+  "sounds": [
+   {
+    "name": "ma_motions_barrel:barrel/unlock"
+   }
+  ]
+ },
+ "barrel/slide": {
+  "sounds": [
+   {
+    "name": "ma_motions_barrel:barrel/slide"
+   }
+  ]
+ },
+ "barrel/seat": {
+  "sounds": [
+   {
+    "name": "ma_motions_barrel:barrel/seat"
+   }
+  ]
+ },
+ "barrel/lock": {
+  "sounds": [
+   {
+    "name": "ma_motions_barrel:barrel/lock"
+   }
+  ]
+ }
+}

@@ -87,3 +87,6 @@
 {"gun": "gpmg/mg3", "op": "frame", "role": "belt_exit", "rotation": [-0.0, 0.0, -0.084927, 0.996387], "time": "2026-12-23T19:38:42+00:00"}
 {"gun": "gpmg/rpd", "op": "frame", "role": "belt_exit", "at": [16, 55, 75], "time": "2026-12-23T19:38:50+00:00"}
 {"gun": "gpmg/rpd", "op": "frame", "role": "belt_exit", "rotation": [0.0, 0.0, 0.0, 1.0], "time": "2026-12-23T19:38:50+00:00"}
+{"gun": "gpmg/mg3", "op": "barrel", "picks": [{"box": [[-13, 17, -565], [30, 53, 52]], "islands": true, "nodes": ["mg3 trim", "mg3 dark"]}], "back": 50, "grab": [8, 35, 25], "whole": [], "time": "2026-12-23T23:08:09+00:00"}
+{"gun": "gpmg/hk21e", "op": "barrel", "picks": [], "back": 18, "grab": [36, 18, -88], "whole": ["barrel_long"], "time": "2026-12-23T23:08:15+00:00"}
+{"gun": "gpmg/m240b", "op": "barrel", "picks": [{"box": [[-60, -90, -640], [60, 100, -385]], "islands": true}, {"box": [[-60, 25, -640], [60, 100, -190]], "islands": true}, {"box": [[0, -20, -392], [32, 40, -362]], "islands": true}], "back": 27, "grab": [88, 112, 0], "whole": ["carryhandle_5"], "time": "2026-12-23T23:13:07+00:00"}

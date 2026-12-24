@@ -489,3 +489,4 @@
 {"gun": "ww2/mp38", "op": "frame", "role": "sight_rear", "at": [9.6, 116.3, 141.5], "time": "2026-12-23T15:57:25+00:00"}
 {"gun": "ww2/mp38", "op": "frame", "role": "cheek", "at": [9.6, 116.3, 490], "time": "2026-12-23T15:57:25+00:00"}
 {"gun": "ww2/mp38", "op": "frame", "role": "elbow_left", "by": [0, 0, 291], "time": "2026-12-23T15:58:11+00:00"}
+{"gun": "ww2/bren", "op": "barrel", "picks": [{"box": [[-60, -60, -600], [60, 140, -320]], "islands": true}, {"box": [[-60, -60, -600], [60, 140, 20]], "islands": true, "nodes": ["Cylinder_0", "Cylinder.001"]}], "back": 66, "grab": [-6, 104, -55], "whole": [], "time": "2026-12-23T23:08:02+00:00"}

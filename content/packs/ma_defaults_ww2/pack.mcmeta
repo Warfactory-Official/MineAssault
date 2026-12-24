@@ -29,7 +29,8 @@
       "ma_motions_scar",
       "ma_motions_sks",
       "ma_motions_awp",
-      "ma_motions_stock"
+      "ma_motions_stock",
+      "ma_motions_barrel"
     ]
   }
 }

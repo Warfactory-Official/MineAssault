@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_barrel:barrel_bare_tactical",
+  "action": "barrelAssist",
+  "model": "ma_motions_barrel:models/motions/barrel_bare_tactical/barrel_assist.glb",
+  "clip": "barrelAssist",
+  "start": 0.0,
+  "end": 2.1,
+  "speed": 1.0,
+  "framed": true,
+  "commit": 0.95,
+  "cuts": [
+    0.95
+  ]
+}

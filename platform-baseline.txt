@@ -37,8 +37,12 @@ src/main/java/com/wf/mineassault/attach/client/AttachScreen.java:net.minecraft.c
 src/main/java/com/wf/mineassault/attach/gametest/AttachGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/mineassault/attach/gametest/AttachGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/mineassault/coop/CoopBarrel.java:net.neoforged.neoforge.event.tick.ServerTickEvent
+src/main/java/com/wf/mineassault/coop/CoopHands.java:net.minecraft.network.codec.ByteBufCodecs
+src/main/java/com/wf/mineassault/coop/CoopHands.java:net.minecraft.network.codec.StreamCodec
+src/main/java/com/wf/mineassault/coop/CoopHands.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
 src/main/java/com/wf/mineassault/coop/CoopReload.java:net.neoforged.neoforge.event.tick.ServerTickEvent
 src/main/java/com/wf/mineassault/coop/CoopSystem.java:net.neoforged.neoforge.common.NeoForge
+src/main/java/com/wf/mineassault/coop/CoopSystem.java:net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 src/main/java/com/wf/mineassault/coop/gametest/BarrelGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/mineassault/coop/gametest/BarrelGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/mineassault/coop/gametest/CoopFireGameTest.java:net.minecraft.gametest.framework.GameTest

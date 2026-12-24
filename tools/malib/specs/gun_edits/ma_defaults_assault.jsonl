@@ -650,3 +650,5 @@
 {"gun": "assault/ak_107", "op": "trs", "nodes": ["raw:^6P20_muzzle_brake_18$"], "time": "2026-12-23T17:41:36+00:00"}
 {"gun": "assault/ak_108", "op": "trs", "nodes": ["raw:^6P20_muzzle_brake_24$"], "time": "2026-12-23T17:41:39+00:00"}
 {"gun": "assault/ak_109", "op": "trs", "nodes": ["raw:^6P20_muzzle_brake_23$"], "time": "2026-12-23T17:41:50+00:00"}
+{"gun": "assault/hk433", "op": "barrel", "picks": [{"box": [[-60, 0, -445], [60, 90, -200]], "islands": true, "nodes": ["Object_14", "ma_muzzle"]}, {"box": [[-60, 0, -445], [60, 120, -290]], "islands": true}], "back": -75, "grab": [4, 56, -300], "whole": ["ma_muzzle_device", "ma_muzzle_device 2"], "time": "2026-12-23T23:28:02+00:00"}
+{"gun": "assault/arx160", "op": "barrel", "picks": [{"box": [[-60, -60, -470], [60, 120, -215]], "islands": true}, {"box": [[-18, 15, -400], [12, 48, 33]], "islands": true, "nodes": ["Beretta ARX160 1_"], "largest": [35, 45]}], "back": 32, "grab": [-4, 33, -262], "whole": ["ma_muzzle_device", "Beretta ARX160 1 Sling Swivel 1"], "time": "2026-12-23T23:52:49+00:00"}

@@ -94,6 +94,10 @@ public enum RigRole {
     STOCK,
     /** Hand contact on the folding stock, under a {@link SemanticRig.Stow} node. */
     STOCK_GRAB,
+    /** Quick-change barrel assembly moving node, rest = seated; muzzle, its sockets and devices under it. */
+    BARREL,
+    /** Hand contact on {@link #BARREL}. */
+    BARREL_GRAB,
     BIPOD,
     BIPOD_LEFT_CONTACT,
     BIPOD_RIGHT_CONTACT,

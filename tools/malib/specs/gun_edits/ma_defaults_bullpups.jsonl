@@ -281,3 +281,4 @@
 {"gun": "bullpups/tavor", "op": "muzzle-device", "back": 48.0, "time": "2026-12-23T16:28:14+00:00"}
 {"gun": "bullpups/vhs2", "op": "muzzle-device", "back": 41.0, "time": "2026-12-23T16:28:28+00:00"}
 {"gun": "bullpups/rm277", "op": "muzzle-device", "back": 90.0, "radius": 34, "time": "2026-12-23T16:36:09+00:00"}
+{"gun": "bullpups/aug", "op": "barrel", "picks": [{"box": [[-90, -120, -400], [90, 100, -135]], "islands": true}], "back": -135, "grab": [7, -10, -150], "whole": ["ma_muzzle_device"], "time": "2026-12-23T23:08:02+00:00"}

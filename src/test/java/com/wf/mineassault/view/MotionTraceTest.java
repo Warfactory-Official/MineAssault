@@ -405,7 +405,8 @@ class MotionTraceTest {
             pitch = json.has("pitch") ? series(json.get("pitch")) : new float[]{0};
             weapon = table.slotOfName(semantic.require(RigRole.ROOT).gltfNodeName());
             restInverse = GunPoser.restInverses(base, table.parentSlots());
-            free = GunPoser.free(table.parentSlots(), slot(semantic, table, MotionChannel.MAGAZINE),
+            free = GunPoser.free(table.parentSlots(), slot(semantic, table, MotionChannel.BARREL),
+                    slot(semantic, table, MotionChannel.MAGAZINE),
                     slot(semantic, table, MotionChannel.MAGAZINE_DROP), slot(semantic, table, MotionChannel.ROUND));
             parts = ShoulderSwap.parts(semantic, table::slotOfName);
             mirrored = palette(base.length);

@@ -38,6 +38,12 @@ final class ActionClock {
         return new ActionClock(Phase.MAIN, ticks, false, false);
     }
 
+    static ActionClock barrel(GunDef def, int ticks) {
+        ActionClock c = main(ticks);
+        c.commitLeft = commitLeft(def, ticks, GunAction.BARREL_CHANGE);
+        return c;
+    }
+
     /** UNLOAD; cylinder: commit (spent cases gone) at the eject stroke. */
     static ActionClock unload(GunDef def, int ticks) {
         ActionClock c = main(ticks);

@@ -3,6 +3,7 @@ package com.wf.mineassault.coop;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.fx.ServerGunFx;
 import com.wf.mineassault.gun.*;
+import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.barrel.api.Barrels;
 import com.wf.wflib.probe.api.ProbeActions;
@@ -32,7 +33,18 @@ public final class CoopBarrel {
     /** Gunner -> running change. */
     private static final Map<UUID, Change> CHANGES = new HashMap<>();
 
-    private record Change(ServerPlayer assistant, ServerPlayer gunner, int until) {
+    private static final class Change {
+        final ServerPlayer assistant, gunner;
+        /** Server ticks. */
+        final int commitAt, until;
+        boolean applied;
+
+        Change(ServerPlayer assistant, ServerPlayer gunner, int commitAt, int until) {
+            this.assistant = assistant;
+            this.gunner = gunner;
+            this.commitAt = commitAt;
+            this.until = until;
+        }
     }
 
     public record Plan(int ticks) {
@@ -100,7 +112,11 @@ public final class CoopBarrel {
                 }
                 ServerPlayer gunner = (ServerPlayer) entity;
                 ServerGunFx.coopBarrel(gunner);
-                CHANGES.put(gunner.getUUID(), new Change(player, gunner, player.server.getTickCount() + p.ticks + 1));
+                int now = player.server.getTickCount();
+                Float commit = ((GunItem) gunner.getMainHandItem().getItem()).def().commits().get(GunAction.BARREL_ASSIST);
+                CHANGES.put(gunner.getUUID(), new Change(player, gunner,
+                        now + (commit == null ? p.ticks : Math.round(commit * 20)), now + p.ticks + 1));
+                hands(player, gunner, p.ticks);
                 return p.ticks;
             }
 
@@ -111,8 +127,9 @@ public final class CoopBarrel {
 
             @Override
             public boolean perform(ServerPlayer player, Entity entity, int arg) {
-                boolean ok = plan(player, entity, null) != null && apply(player, (Player) entity);
                 Change c = CHANGES.remove(entity.getUUID());
+                boolean ok = c != null && c.applied
+                        || plan(player, entity, null) != null && apply(player, (Player) entity);
                 if (!ok && c != null) {
                     cancelClip(c.gunner);
                 }
@@ -121,7 +138,7 @@ public final class CoopBarrel {
         });
     }
 
-    /** Job gone (cancelled, or overran) without finishing. */
+    /** Commit due => barrels exchanged; job gone (cancelled, or overran) without finishing => clip cancelled. */
     public static void onServerTick(ServerTickEvent.Post e) {
         if (CHANGES.isEmpty()) {
             return;
@@ -130,7 +147,10 @@ public final class CoopBarrel {
         CHANGES.values().removeIf(c -> {
             boolean over = !ProbeJobs.busy(c.assistant) || now > c.until;
             if (over) {
+                hands(c.assistant, c.gunner, 0);
                 cancelClip(c.gunner);
+            } else if (!c.applied && now >= c.commitAt && plan(c.assistant, c.gunner, null) != null) {
+                c.applied = apply(c.assistant, c.gunner);
             }
             return over;
         });
@@ -138,6 +158,11 @@ public final class CoopBarrel {
 
     public static void onServerStopped(ServerStoppedEvent e) {
         CHANGES.clear();
+    }
+
+    private static void hands(ServerPlayer assistant, ServerPlayer gunner, int ticks) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(assistant,
+                new CoopHands(assistant.getId(), gunner.getId(), ticks));
     }
 
     private static void cancelClip(ServerPlayer gunner) {
