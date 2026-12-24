@@ -1,12 +1,16 @@
 package com.wf.mineassault.grenade;
 
 import com.wf.ahf.lagcomp.EntityHistory;
+import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.gun.Gates;
+import com.wf.mineassault.pack.RigRole;
+import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.def.GrenadeDef;
 import com.wf.wflib.grenade.api.Grenades;
 import com.wf.wflib.grenade.api.ThrownCharge;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.player.Inventory;
@@ -28,11 +32,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * Server-authoritative grenade in hand: IDLE -> PRIMED (pin out, spoon held) -> COOKING (spoon off, fuse running) ->
  * thrown. PRIMED + item switch => re-pinned; COOKING + switch, death or logout => dropped live; fuse out while held
  * => goes off in the hand.
+ * <p>A {@link LiveGrenade#lit} grenade has no pin: IDLE -> LIGHTING (lighter struck; letting go or switching away
+ * costs nothing) -> COOKING once the wick catches.
  */
 public final class GrenadeHandling {
 
     public enum State {
-        IDLE, PRIMED, COOKING;
+        IDLE, PRIMED, COOKING, LIGHTING;
 
         public static final State[] VALUES = values();
     }
@@ -45,6 +51,8 @@ public final class GrenadeHandling {
     }
 
     static final int THROW_COOLDOWN = 10;
+    /** Lighter struck to wick caught. */
+    public static final int LIGHT_TICKS = 24;
     /** Hand: below and right of the eye, metres. */
     static final double HAND_DOWN = 0.35;
     static final double HAND_RIGHT = 0.3;
@@ -61,6 +69,7 @@ public final class GrenadeHandling {
         final ItemStack stack;
         final boolean cocked;
         State state = State.PRIMED;
+        /** Spoon off / wick caught; while LIGHTING, when the lighter was struck. */
         long spoonAt = -1;
 
         Hold(int slot, ItemStack stack, boolean cocked) {
@@ -109,15 +118,27 @@ public final class GrenadeHandling {
                 if (h == null && !Gates.inactive(p) && p.getMainHandItem().getItem() instanceof GrenadeItem g
                         && !p.getCooldowns().isOnCooldown(g)) {
                     boolean cocked = c == Command.PULL_PIN_COCKED;
-                    HOLDS.put(p.getUUID(), new Hold(p.getInventory().selected, p.getMainHandItem(), cocked));
-                    sound(p, Grenades.PIN.get(), 1.0f);
+                    Hold pulled = new Hold(p.getInventory().selected, p.getMainHandItem(), cocked);
+                    HOLDS.put(p.getUUID(), pulled);
+                    LiveGrenade live = LiveGrenade.of(g.def());
+                    if (live != null && live.lit(pulled.stack)) {
+                        pulled.state = State.LIGHTING;
+                        pulled.spoonAt = now;
+                        // lid flick; the strikes and the snap shut follow in the tick
+                        sound(p, SoundEvents.IRON_TRAPDOOR_OPEN, 1.9f);
+                    } else {
+                        SoundEvent pin = live == null ? null : live.pinSound(pulled.stack);
+                        sound(p, pin != null ? pin : Grenades.PIN.get(), 1.0f);
+                    }
                     body(p, GrenadePoses.Move.PIN, cocked);
                 }
             }
             case REPIN -> {
-                if (h != null && h.state == State.PRIMED) {
+                if (h != null && (h.state == State.PRIMED || h.state == State.LIGHTING)) {
                     HOLDS.remove(p.getUUID());
-                    sound(p, Grenades.PIN.get(), 0.8f);
+                    if (h.state == State.PRIMED) {
+                        sound(p, Grenades.PIN.get(), 0.8f);
+                    }
                     body(p, GrenadePoses.Move.NONE, false);
                 }
             }
@@ -125,11 +146,11 @@ public final class GrenadeHandling {
                 if (h != null && h.state == State.PRIMED) {
                     h.state = State.COOKING;
                     h.spoonAt = now;
-                    sound(p, Grenades.SPOON.get(), 1.0f);
+                    lever(p, h);
                 }
             }
             case THROW -> {
-                if (h != null) {
+                if (h != null && h.state != State.LIGHTING) {
                     throwIt(p, h, now);
                 }
             }
@@ -140,7 +161,7 @@ public final class GrenadeHandling {
     private static void throwIt(ServerPlayer p, Hold h, long now) {
         HOLDS.remove(p.getUUID());
         if (h.state == State.PRIMED) {
-            sound(p, Grenades.SPOON.get(), 1.0f);
+            lever(p, h);
         }
         GrenadeDef def = h.item.def();
         LiveGrenade live = LiveGrenade.of(def);
@@ -159,9 +180,9 @@ public final class GrenadeHandling {
         return p.getInventory().selected == h.slot && h.is(p.getMainHandItem()) && !Gates.inactive(p);
     }
 
-    /** PRIMED => re-pinned; COOKING => dropped live. */
+    /** PRIMED / LIGHTING => back to safe; COOKING => dropped live. */
     private static void lost(ServerPlayer p, Hold h) {
-        if (h.state == State.PRIMED) {
+        if (h.state != State.COOKING) {
             HOLDS.remove(p.getUUID());
             body(p, GrenadePoses.Move.NONE, false);
         } else {
@@ -255,6 +276,14 @@ public final class GrenadeHandling {
             live.launch(p, look, hand(p), toss, h.cooked(now));
         }
         if (h.state == State.PRIMED) {
+            lever(p, h);
+        }
+    }
+
+    /** The lever flying off; grenades without one are silent here. */
+    private static void lever(ServerPlayer p, Hold h) {
+        SemanticRig rig = MineAssault.content().semanticRigs().get(h.item.def().id());
+        if (rig == null || rig.has(RigRole.SPOON)) {
             sound(p, Grenades.SPOON.get(), 1.0f);
         }
     }
@@ -282,6 +311,19 @@ public final class GrenadeHandling {
         if (!holds(p, h)) {
             lost(p, h);
             sync(p);
+        } else if (h.state == State.LIGHTING) {
+            if (now - h.spoonAt == LIGHT_TICKS / 3) {
+                sound(p, SoundEvents.FLINTANDSTEEL_USE, 0.8f);
+            } else if (now - h.spoonAt == LIGHT_TICKS / 2) {
+                // the second strike is the one that catches
+                sound(p, SoundEvents.FLINTANDSTEEL_USE, 1.1f);
+            } else if (now - h.spoonAt >= LIGHT_TICKS) {
+                h.state = State.COOKING;
+                h.spoonAt = now;
+                sound(p, SoundEvents.TNT_PRIMED, 1.4f);
+                sound(p, SoundEvents.IRON_TRAPDOOR_CLOSE, 1.9f);
+                sync(p);
+            }
         } else if (h.state == State.COOKING && h.fuseLeft(now) <= 0) {
             HOLDS.remove(p.getUUID());
             body(p, GrenadePoses.Move.NONE, false);
@@ -313,9 +355,10 @@ public final class GrenadeHandling {
                 return;
             }
             Hold h = HOLDS.get(p.getUUID());
-            if (h != null) {
+            if (h != null && h.state != State.LIGHTING) {
                 dropLive(p, h, take(p, h));
             }
+            HOLDS.remove(p.getUUID());
         }
     }
 

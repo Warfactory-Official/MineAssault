@@ -1,5 +1,10 @@
 package com.wf.mineassault.grenade.client;
 
+import com.wf.mineassault.MineAssault;
+import com.wf.mineassault.grenade.LiveGrenade;
+import com.wf.mineassault.grenade.GrenadeItem;
+import com.wf.mineassault.pack.RigRole;
+import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.grenade.*;
 import com.wf.wflib.grenade.api.ThrownCharge;
 import net.minecraft.client.KeyMapping;
@@ -20,13 +25,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * IDLE    --LMB down--> HOLD    (pin out, arm cocked) --LMB up--> throw; --RMB--> re-pin
  * IDLE    --RMB down--> PRIMED  (pin out)             --RMB--> re-pin;  --LMB--> COOKING (spoon off)
  * COOKING --LMB down--> throw
+ * lit wick: IDLE --LMB/RMB down--> LIGHTING (button let go => IDLE) --server: caught--> HOLD (LMB) / COOKING (RMB)
  * </pre>
  * Not IDLE => hotbar locked.
  */
 public final class LocalGrenade {
 
     public enum Mode {
-        IDLE, HOLD, PRIMED, COOKING
+        IDLE, HOLD, PRIMED, COOKING, LIGHTING
     }
 
     /** Channel ticks 0 -> 1. */
@@ -40,6 +46,9 @@ public final class LocalGrenade {
     static final int SPOON_LIFE = 60;
 
     static Mode mode = Mode.IDLE;
+    /** Ticks since the lighter was struck; the button that struck it. */
+    static int lighting;
+    private static boolean litByAttack;
     private static int slot = -1;
     private static boolean lmbWas;
     private static boolean rmbWas;
@@ -121,12 +130,19 @@ public final class LocalGrenade {
                 if (ready && (lDown || rDown)) {
                     send(lDown ? GrenadeHandling.Command.PULL_PIN_COCKED : GrenadeHandling.Command.PULL_PIN);
                     GrenadePoses.apply(p, GrenadePoses.Move.PIN, lDown);
-                    mode = lDown ? Mode.HOLD : Mode.PRIMED;
+                    mode = lit(p) ? Mode.LIGHTING : lDown ? Mode.HOLD : Mode.PRIMED;
+                    lighting = 0;
+                    litByAttack = lDown;
                     slot = p.getInventory().selected;
                 }
             }
+            case LIGHTING -> {
+                if (litByAttack ? !lmb : !rmb) {
+                    repin(p);
+                }
+            }
             case HOLD -> {
-                if (rDown) {
+                if (rDown && !lit(p)) {
                     repin(p);
                 } else if (lUp) {
                     spoonOff(p);
@@ -148,8 +164,13 @@ public final class LocalGrenade {
                 }
             }
         }
+        // runs on past the catch: the lighter shuts and leaves the hand
+        if (mode != Mode.IDLE) {
+            lighting++;
+        }
         raise = step(raise, toss >= 0 ? raise : 1, RAISE_TICKS);
-        pin = step(pin, mode != Mode.IDLE ? 1 : toss >= 0 ? pin : 0, PIN_TICKS);
+        // hands stay together while the wick is being lit
+        pin = step(pin, mode == Mode.LIGHTING ? 0.5F : mode != Mode.IDLE ? 1 : toss >= 0 ? pin : 0, PIN_TICKS);
         cock = step(cock, mode == Mode.HOLD ? 1 : toss >= 0 ? cock : 0, COCK_TICKS);
         spoon = step(spoon, mode == Mode.COOKING ? 1 : 0, SPOON_TICKS);
         if (toss >= 0) {
@@ -162,8 +183,25 @@ public final class LocalGrenade {
         }
     }
 
+    /** The held grenade has a lit wick, not a pin. */
+    static boolean lit(LocalPlayer p) {
+        if (!(p.getMainHandItem().getItem() instanceof GrenadeItem item)) {
+            return false;
+        }
+        LiveGrenade live = LiveGrenade.of(item.def());
+        return live != null && live.lit(p.getMainHandItem());
+    }
+
     /** Spoon spring-off: the spoon alone as client debris, kicked right and up from the hand. */
     private static void spoonOff(LocalPlayer p) {
+        // without a lever node the spoon-only look would be the whole grenade flying off
+        if (!(p.getMainHandItem().getItem() instanceof GrenadeItem item)) {
+            return;
+        }
+        SemanticRig rig = MineAssault.content().semanticRigs().get(item.def().id());
+        if (rig == null || !rig.has(RigRole.SPOON)) {
+            return;
+        }
         ItemStack look = p.getMainHandItem().copyWithCount(1);
         look.set(GrenadeContent.GRENADE_SPOON.get(), Unit.INSTANCE);
         Vec3 fwd = p.getLookAngle();
@@ -208,7 +246,16 @@ public final class LocalGrenade {
                     mode = Mode.PRIMED;
                 }
             }
-            case COOKING -> mode = Mode.COOKING;
+            case COOKING -> {
+                if (mode == Mode.LIGHTING) {
+                    mode = litByAttack ? Mode.HOLD : Mode.COOKING;
+                } else if (mode != Mode.HOLD) {
+                    mode = Mode.COOKING;
+                }
+            }
+            case LIGHTING -> {
+                // predicted locally
+            }
         }
     }
 

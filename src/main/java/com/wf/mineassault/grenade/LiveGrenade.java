@@ -3,6 +3,7 @@ package com.wf.mineassault.grenade;
 import com.wf.mineassault.pack.def.GrenadeDef;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -30,6 +31,19 @@ public interface LiveGrenade {
 
     /** Throw speed, blocks/tick. */
     double throwSpeed(ItemStack stack);
+
+    /** Sound of the pin or seal coming out; null = MineAssault's pin. */
+    default @Nullable SoundEvent pinSound(ItemStack stack) {
+        return null;
+    }
+
+    /**
+     * A wick, not a pin: it has to be lit ({@link GrenadeHandling#LIGHT_TICKS}), the fuse runs from the catch,
+     * there is no re-pinning and nothing comes off.
+     */
+    default boolean lit(ItemStack stack) {
+        return false;
+    }
 
     /**
      * Thrown, dropped or cooked off. {@code cooked} = ticks the fuse has already run; {@code >= fuseTicks} must go off
