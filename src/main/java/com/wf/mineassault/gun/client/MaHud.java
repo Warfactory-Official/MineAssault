@@ -258,7 +258,7 @@ public final class MaHud {
         Signals.bool(SUBJECT, "sensors", g -> {
             Sights.Sight s = sight(g);
             Mount m = s.path() == null || !s.pip() ? null : Tree.mount(memoHost.attachments(), s.path());
-            return m != null && !m.def().sensors().isEmpty();
+            return m != null && m.def().sensorModes() > 1;
         });
         Signals.bool(SUBJECT, "rangefinder", g -> {
             Sights.Sight s = sight(g);

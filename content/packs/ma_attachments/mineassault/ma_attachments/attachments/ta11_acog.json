@@ -63,5 +63,12 @@
       }
     ]
   },
-  "rear": 50.3
+  "rear": 50.3,
+  "slots": {
+    "sight": {
+      "accepts": [
+        "ma_attachments:rmr"
+      ]
+    }
+  }
 }

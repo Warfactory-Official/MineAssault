@@ -63,7 +63,7 @@ public final class MountChain {
         }
         frame.set(SemanticMount.attach(frame, fitted.def().mountFrame(), parentMetresPerUnit,
                 fitted.def().metresPerUnit(parentMetresPerUnit), new Matrix4f(), new Matrix4f()));
-        if (fitted.def().magnifier() != null && !magnifierUp) {
+        if (fitted.def().magnifier() != null && !fitted.def().magnifierHinged() && !magnifierUp) {
             mw(frame, fitted.def().magnifier().folded());
         }
         return frame;

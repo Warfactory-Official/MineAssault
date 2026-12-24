@@ -17,6 +17,7 @@ import java.util.Map;
  * {@code rear}: body reach behind MOUNT along the parent rail (face clearance, sights); mm, {@code hostUnits} => model
  * units. {@code slots}: nested; rail = interface of this model. {@code weapon}: underbarrel weapon (internal feed; id + display + rig =
  * the attachment's), fired from its own MUZZLE while selected ({@code Underbarrel}). {@code durability}: suppressors only.
+ * {@code daylight}: plain picture before {@code sensors}; false => sensor-only sight, first sensor by default.
  * {@code device}: recoil behaviour replacing the gun's built-in muzzle device; null => not a muzzle device.
  */
 public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map<Stat, Modifier> modifiers,
@@ -24,7 +25,7 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
                             boolean hideFlash, float massKg, float rear, Map<Slot, GunDef.SlotDef> slots,
                             List<Sight> alternateSights, @Nullable SemanticRig semanticRig,
                             @Nullable MassProperties massProperties, boolean hostUnits, @Nullable Laser laser,
-                            List<Sensor> sensors, @Nullable Rangefinder rangefinder,
+                            List<Sensor> sensors, boolean daylight, @Nullable Rangefinder rangefinder,
                             @Nullable Flashlight flashlight, @Nullable GunDef weapon,
                             @Nullable Durability durability, @Nullable GunDef.Device device) {
 
@@ -36,7 +37,7 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
                          List<Sensor> sensors, @Nullable Rangefinder rangefinder,
                          @Nullable Flashlight flashlight, @Nullable GunDef weapon) {
         this(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear, slots,
-                alternateSights, semanticRig, massProperties, hostUnits, laser, sensors, rangefinder, flashlight, weapon,
+                alternateSights, semanticRig, massProperties, hostUnits, laser, sensors, true, rangefinder, flashlight, weapon,
                 suppressor ? Durability.SUPPRESSOR : null, suppressor ? GunDef.Device.SUPPRESSOR : null);
     }
 
@@ -47,20 +48,32 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
 
     public AttachmentDef withSemanticRig(SemanticRig rig) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
-                slots, alternateSights, rig, massProperties, hostUnits, laser, sensors, rangefinder, flashlight,
+                slots, alternateSights, rig, massProperties, hostUnits, laser, sensors, daylight, rangefinder, flashlight,
                 weapon == null ? null : weapon.withSemanticRig(rig), durability, device);
     }
 
     public AttachmentDef withWeapon(GunDef weapon) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
-                slots, alternateSights, semanticRig, massProperties, hostUnits, laser, sensors, rangefinder, flashlight,
+                slots, alternateSights, semanticRig, massProperties, hostUnits, laser, sensors, daylight, rangefinder, flashlight,
                 weapon, durability, device);
     }
 
     public AttachmentDef withMassProperties(@Nullable MassProperties properties) {
         return new AttachmentDef(id, display, slot, modifiers, sight, magnifier, suppressor, hideFlash, massKg, rear,
-                slots, alternateSights, semanticRig, properties, hostUnits, laser, sensors, rangefinder, flashlight,
+                slots, alternateSights, semanticRig, properties, hostUnits, laser, sensors, daylight, rangefinder, flashlight,
                 weapon, durability, device);
+    }
+
+    /** Picture modes the sensor key cycles. */
+    public int sensorModes() {
+        return sensors.isEmpty() ? 0 : sensors.size() + (daylight ? 1 : 0);
+    }
+
+    /** Picture mode; null => plain, or past the list (pack shortened since). */
+    @Nullable
+    public Sensor sensor(int mode) {
+        int i = daylight ? mode - 1 : mode;
+        return i >= 0 && i < sensors.size() ? sensors.get(i) : null;
     }
 
     public Sight sight(int channel) {
@@ -164,6 +177,11 @@ public record AttachmentDef(ResourceLocation id, Display display, Slot slot, Map
     /** Integrated magnifier channel? */
     public boolean magnified(Sight channel) {
         return magnifier != null && channel.channelId().equals(magnifier.channel());
+    }
+
+    /** Add-on magnifier whose {@code magnifier} role subtree folds, clamp staying. */
+    public boolean magnifierHinged() {
+        return magnifier != null && magnifier.channel() == null && semanticRig.has(RigRole.MAGNIFIER);
     }
 
     /** Integrated magnifier folded -> up, model space: {@code ref(magnifier_up) ref(magnifier)^-1}. */

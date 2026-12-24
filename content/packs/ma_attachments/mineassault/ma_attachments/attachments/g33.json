@@ -1,0 +1,66 @@
+{
+  "slot": "magnifier",
+  "model": "ma_attachments:models/g33.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0625,
+        0.625,
+        0.0
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.666666666666666,
+        10.666666666666666,
+        10.666666666666666
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        10,
+        10,
+        10
+      ]
+    },
+    "frame": {
+      "scale": [
+        20,
+        20,
+        20
+      ]
+    }
+  },
+  "massKg": 0.32,
+  "modifiers": {
+    "adsTime": {
+      "multiplier": 1.05
+    }
+  },
+  "magnifier": {
+    "zoom": 3.0,
+    "folded": {
+      "translate": [
+        8e-05,
+        0.03012,
+        0
+      ],
+      "rotate": [
+        0,
+        0,
+        -90
+      ]
+    }
+  },
+  "rear": 35.9
+}

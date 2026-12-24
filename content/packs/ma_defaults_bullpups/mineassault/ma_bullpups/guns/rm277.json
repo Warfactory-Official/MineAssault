@@ -435,8 +435,10 @@
     "sight": {
       "accepts": [
         "ma_attachments:atacr",
+        "ma_attachments:drs_th",
         "ma_attachments:elcan_specterdr",
         "ma_attachments:eotech_xps2",
+        "ma_attachments:reap_ir",
         "ma_attachments:reflex_rds",
         "ma_attachments:romeo_8t",
         "ma_attachments:ta11_acog",
@@ -503,6 +505,22 @@
             "mbus3 front sight 0"
           ]
         },
+        "ma_attachments:reap_ir": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0",
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0"
+          ]
+        },
+        "ma_attachments:drs_th": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0",
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0"
+          ]
+        },
         "ma_attachments:ta33_acog": {
           "hide": [
             "mbus3 rear sight 0",
@@ -542,7 +560,9 @@
     },
     "rail_top": {
       "accepts": [
+        "ma_attachments:g33",
         "ma_attachments:klesch_2d",
+        "ma_attachments:offset_mount",
         "ma_attachments:peq15",
         "ma_attachments:rail_laser",
         "ma_attachments:weapon_light"

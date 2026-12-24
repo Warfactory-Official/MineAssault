@@ -457,10 +457,22 @@
         "ma_attachments:okp7",
         "ma_attachments:pk_as",
         "ma_attachments:pso1",
-        "ma_attachments:ak_side_rail"
+        "ma_attachments:ak_side_rail",
+        "ma_attachments:pn58",
+        "ma_attachments:pn5x80"
       ],
       "placement": {
         "ma_attachments:pso1": {
+          "hide": [
+            "rear_sight_12"
+          ]
+        },
+        "ma_attachments:pn5x80": {
+          "hide": [
+            "rear_sight_12"
+          ]
+        },
+        "ma_attachments:pn58": {
           "hide": [
             "rear_sight_12"
           ]

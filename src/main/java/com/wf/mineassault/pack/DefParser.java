@@ -745,6 +745,7 @@ final class DefParser {
         AttachmentDef.Sight sight = null;
         List<AttachmentDef.Sight> alternateSights = List.of();
         List<Sensor> sensors = List.of();
+        boolean daylight = true;
         AttachmentDef.Rangefinder rangefinder = null;
         JsonObjectReader sightObject = definitionObject.obj("sight");
         if (sightObject != null) {
@@ -788,6 +789,10 @@ final class DefParser {
             sensors = sightObject.list("sensors", named(Sensor.class), false, true);
             if (!sensors.isEmpty() && !pip) {
                 s.add("sight.sensors", "sensors without pip");
+            }
+            daylight = sightObject.bool("daylight", true);
+            if (!daylight && sensors.isEmpty()) {
+                s.add("sight.daylight", "false without sensors");
             }
             JsonObjectReader rangeObject = sightObject.obj("rangefinder");
             if (rangeObject != null) {
@@ -849,7 +854,7 @@ final class DefParser {
         }
         definitionObject.end();
         return new AttachmentDef(id, display, slot, Map.copyOf(modifiers), sight, magnifier, suppressor, hideFlash,
-                massKg, rear, slots, alternateSights, null, massProperties, hostUnits, laser, sensors,
+                massKg, rear, slots, alternateSights, null, massProperties, hostUnits, laser, sensors, daylight,
                 rangefinder, flashlight, weapon, durability, device);
     }
 

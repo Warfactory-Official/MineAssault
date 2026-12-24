@@ -431,9 +431,13 @@
     "sight": {
       "accepts": [
         "ma_attachments:atacr",
+        "ma_attachments:drs_th",
         "ma_attachments:elcan_specterdr",
         "ma_attachments:eotech_xps2",
+        "ma_attachments:pn58",
+        "ma_attachments:pn5x80",
         "ma_attachments:pso1",
+        "ma_attachments:reap_ir",
         "ma_attachments:reflex_rds",
         "ma_attachments:romeo_8t",
         "ma_attachments:ta11_acog",
@@ -489,6 +493,22 @@
             "mbus3 front sight 0"
           ]
         },
+        "ma_attachments:pn5x80": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0",
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0"
+          ]
+        },
+        "ma_attachments:pn58": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0",
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0"
+          ]
+        },
         "ma_attachments:romeo_8t": {
           "hide": [
             "mbus3 rear sight 0",
@@ -514,6 +534,22 @@
           ]
         },
         "ma_attachments:ta31_acog": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0",
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0"
+          ]
+        },
+        "ma_attachments:reap_ir": {
+          "hide": [
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0",
+            "mbus3 rear sight 0",
+            "mbus3 front sight 0"
+          ]
+        },
+        "ma_attachments:drs_th": {
           "hide": [
             "mbus3 rear sight 0",
             "mbus3 front sight 0",

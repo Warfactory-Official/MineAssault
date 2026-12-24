@@ -23,7 +23,7 @@ import java.util.Optional;
 /**
  * One fitted attachment. {@code notch}: rail position (0 off-rail). {@code zero}: index into its sight's zeros.
  * {@code range}: m, active rangefinder zero; > 0 overrides {@code zero}.
- * {@code sensor}: 0 plain, else {@code def().sensors()[sensor - 1]}. {@code children}: its own slots.
+ * {@code sensor}: {@link AttachmentDef#sensor}. {@code children}: its own slots.
  * {@code rounds} / {@code chamber} / {@code bolt}: {@code def().weapon()} feed (links 1), chambered round, bolt;
  * {@code zero} then indexes {@code weapon.ads.zeros}. {@code used}: dp lost ({@code def().durability()}); {@code dirt}: fouling {@code [0, 1]}.
  */

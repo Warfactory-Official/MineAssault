@@ -502,8 +502,10 @@
     "sight": {
       "accepts": [
         "ma_attachments:atacr",
+        "ma_attachments:drs_th",
         "ma_attachments:elcan_specterdr",
         "ma_attachments:eotech_xps2",
+        "ma_attachments:reap_ir",
         "ma_attachments:reflex_rds",
         "ma_attachments:romeo_8t",
         "ma_attachments:ta11_acog",
@@ -577,6 +579,24 @@
             "rear sight"
           ]
         },
+        "ma_attachments:reap_ir": {
+          "hide": [
+            "frontsight_08",
+            "Object_8.frontsight_08",
+            "Object_9.frontsight_08",
+            "Object_10.frontsight_08",
+            "rear sight"
+          ]
+        },
+        "ma_attachments:drs_th": {
+          "hide": [
+            "frontsight_08",
+            "Object_8.frontsight_08",
+            "Object_9.frontsight_08",
+            "Object_10.frontsight_08",
+            "rear sight"
+          ]
+        },
         "ma_attachments:ta33_acog": {
           "hide": [
             "frontsight_08",
@@ -622,7 +642,9 @@
     },
     "rail_top": {
       "accepts": [
+        "ma_attachments:g33",
         "ma_attachments:klesch_2d",
+        "ma_attachments:offset_mount",
         "ma_attachments:peq15",
         "ma_attachments:rail_laser",
         "ma_attachments:weapon_light"

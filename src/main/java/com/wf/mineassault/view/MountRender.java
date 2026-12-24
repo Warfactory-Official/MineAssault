@@ -275,7 +275,8 @@ public final class MountRender {
             f.mul(SemanticMount.attach(socket, a.semanticRig().require(RigRole.MOUNT).referenceTransform(MOUNT_FRAME),
                     parentMetresPerUnit, a.metresPerUnit(parentMetresPerUnit), SEAT, MOUNT_INVERSE));
             boolean integrated = a.magnifier() != null && a.magnifier().channel() != null;
-            if (a.magnifier() != null && !integrated && flip < 1) {
+            boolean hinged = a.magnifier() != null && a.magnifierHinged();
+            if (a.magnifier() != null && !integrated && !hinged && flip < 1) {
                 f.mul(Hinge.partial(mw(HINGE.identity(), a.magnifier().folded()), 1 - flip, HINGE));
             }
             GemRenderGltfModel model = GunModels.model(a.display().model());
@@ -283,7 +284,7 @@ public final class MountRender {
             Posed posed = model == null ? null : a.slot().equals(Slot.BIPOD) && deployed > 0
                     ? bipodPosed(model, rest, a, deployed, pose != null && hasGround
                     ? PLANE_FRAME.set(pose).mul(f).transformTranspose(PLANE.set(GROUND)) : null)
-                    : posed(model, rest, a, integrated ? flip : 0);
+                    : posed(model, rest, a, integrated ? flip : hinged ? 1 - flip : 0);
             Matrix4f[] drawn = posed == null ? null : animPalette != null && path.equals(animPath) ? animPalette
                     : posed.drawn;
             if (model != null && visit != null) {
@@ -341,7 +342,7 @@ public final class MountRender {
     private record Posed(Matrix4f[] posed, Matrix4f[] drawn) {
     }
 
-    /** {@code flip} 0 => rest (cached), 1 => cached raised pose, between => per-model scratch recomputed. */
+    /** {@code flip} 0 => rest (cached), 1 => cached moved pose (raised; hinged add-on: folded), between => per-model scratch recomputed. */
     private static Posed posed(GemRenderGltfModel model, Matrix4f[] rest, AttachmentDef a, float flip) {
         if (flip <= 0) {
             return NO_LENS.computeIfAbsent(model, m -> new Posed(rest, drawn(m, rest, a)));
@@ -354,7 +355,8 @@ public final class MountRender {
             p = new Posed(fresh(rest.length), fresh(rest.length));
             (flip >= 1 ? UP : MID).put(model, p);
         }
-        Hinge.partial(a.magnifierUp(UP_DELTA), flip, HINGE);
+        Hinge.partial(a.magnifierHinged() ? mw(UP_DELTA.identity(), a.magnifier().folded())
+                : a.magnifierUp(UP_DELTA), flip, HINGE);
         for (int i = 0; i < rest.length; i++) {
             p.posed[i].set(rest[i]);
         }

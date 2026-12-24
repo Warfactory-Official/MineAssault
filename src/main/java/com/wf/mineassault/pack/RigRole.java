@@ -108,7 +108,10 @@ public enum RigRole {
     LASER,
     /** Weapon light, beam along -Z, cookie up +Y; repeatable. Attachment without one => its {@code mount}. */
     FLASHLIGHT,
-    /** Integrated flip magnifier: moving node (rest = folded) and its raised local pose (same parent). */
+    /**
+     * Integrated flip magnifier: moving node (rest = folded) and its raised local pose (same parent). Add-on magnifier:
+     * {@code MAGNIFIER} alone, rest = raised.
+     */
     MAGNIFIER,
     MAGNIFIER_UP,
     /** Underbarrel folding sight moving node: origin on its hinge, rest = raised (sight line). */

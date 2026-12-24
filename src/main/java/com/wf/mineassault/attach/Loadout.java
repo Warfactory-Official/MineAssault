@@ -102,7 +102,7 @@ public final class Loadout {
 
     public static Result sensor(GunState s, List<Slot> path, int sensor) {
         Mount m = mountAt(s, path);
-        if (m == null || sensor < 0 || sensor > m.def().sensors().size() || m.def().sensors().isEmpty()) {
+        if (m == null || sensor < 0 || sensor >= m.def().sensorModes()) {
             return no(Fit.Refusal.NO_SENSOR);
         }
         return ok(s.withTree(Tree.with(s.attachments(), path, m.withSensor(sensor))));

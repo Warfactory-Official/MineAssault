@@ -78,5 +78,12 @@
  "item.ma_attachments.brake_50": "Two-Port Brake .50",
  "item.ma_attachments.brake_50_hecate": "Hecate II Brake .50",
  "item.ma_attachments.brake_50_arrow": "Barrett Arrowhead Brake .50",
- "item.ma_attachments.pistol_comp": "Pistol Compensator"
+ "item.ma_attachments.pistol_comp": "Pistol Compensator",
+ "item.ma_attachments.reap_ir": "BAE REAP-IR 2.5x thermal",
+ "item.ma_attachments.drs_th": "Holosun DRS-TH",
+ "item.ma_attachments.pn5x80": "ZRAK PN 5x80 night sight",
+ "item.ma_attachments.pn58": "1PN58 night sight",
+ "item.ma_attachments.rmr": "Trijicon RMR",
+ "item.ma_attachments.offset_mount": "45-degree offset mount",
+ "item.ma_attachments.g33": "EOTECH G33 magnifier"
 }

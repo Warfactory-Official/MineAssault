@@ -263,7 +263,9 @@
   "slots": {
     "rail_top": {
       "accepts": [
+        "ma_attachments:g33",
         "ma_attachments:klesch_2d",
+        "ma_attachments:offset_mount",
         "ma_attachments:peq15",
         "ma_attachments:rail_laser",
         "ma_attachments:weapon_light"

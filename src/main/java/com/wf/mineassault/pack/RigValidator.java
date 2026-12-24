@@ -279,8 +279,8 @@ public final class RigValidator {
         boolean declared = attachment.magnifier() != null && attachment.magnifier().channel() != null;
         boolean roles = rig.has(RigRole.MAGNIFIER) || rig.has(RigRole.MAGNIFIER_UP);
         if (!declared) {
-            if (roles) {
-                errors.add("magnifier / magnifier_up roles require magnifier.channel");
+            if (rig.has(RigRole.MAGNIFIER_UP) || roles && attachment.magnifier() == null) {
+                errors.add("magnifier role requires magnifier, magnifier_up magnifier.channel");
             }
             return;
         }

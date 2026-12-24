@@ -8,6 +8,7 @@ import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Mount;
 import com.wf.mineassault.gun.Underbarrel;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Sensor;
 import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.view.ViewmodelRenderer;
 import net.minecraft.client.Minecraft;
@@ -250,7 +251,7 @@ public final class SightControl {
         PacketDistributor.sendToServer(new GunTune(GunTune.Op.RANGE, path, metres, 0));
     }
 
-    /** Active PiP sight with sensors: next of off -> sensors..., hand on the sight; ignored mid-touch. */
+    /** Active PiP sight with sensors: next picture mode, hand on the sight; ignored mid-touch. */
     public static void sensor(GunDef def, GunState s, float now) {
         if (touchPath != null && now - touchAt < TOUCH_S || flipping(now)) {
             return;
@@ -258,18 +259,19 @@ public final class SightControl {
         List<Sights.Sight> l = list(def, s);
         Sights.Sight sight = l.get(Sights.index(l, s));
         Mount m = sight.path() == null || !sight.pip() ? null : Tree.mount(s.attachments(), sight.path());
-        if (m == null || m.def().sensors().isEmpty()) {
+        if (m == null || m.def().sensorModes() < 2) {
             return;
         }
         clock = now;
         touchPath = sight.path();
         touchFrom = m.sensor();
-        touchTo = (m.sensor() + 1) % (m.def().sensors().size() + 1);
+        touchTo = (m.sensor() + 1) % m.def().sensorModes();
+        Sensor next = m.def().sensor(touchTo);
         touchAt = now;
         touchTicks = 0;
         PacketDistributor.sendToServer(new GunTune(GunTune.Op.SENSOR, touchPath, touchTo, 0));
         Minecraft.getInstance().player.displayClientMessage(Component.translatable("mineassault.sensor."
-                + (touchTo == 0 ? "off" : m.def().sensors().get(touchTo - 1).key())), true);
+                + (next == null ? "off" : next.key())), true);
     }
 
     /** Sight being touched; null => none. */

@@ -203,12 +203,26 @@ class Model:
             self.lens = pieces[-1] if entry['lens'].get('pick', 'rear') == 'rear' else pieces[0]
             if not entry['lens'].get('dropOthers'):  # opaque source glass => would draw as a solid disc
                 self.groups.setdefault('glass', []).extend(q for q in pieces if q is not self.lens)
+            field = entry['lens'].get('fieldMm')
+            if field:  # rectangular window: PiP field stop = half the lens box width => 0.3 mm triangles in the
+                # housing walls at +-fieldMm (glbpack strips zero-area ones)
+                q = self.lens
+                c = (q.p.min(0) + q.p.max(0)) / 2
+                n = len(q.p)
+                q.p = np.vstack([q.p, *(c + np.array([[sx * field, 0, 0], [sx * (field - 0.3), 0, 0],
+                                                  [sx * field, 0.3 * sx, 0]]) / 1000 for sx in (-1, 1))])
+                q.n = np.vstack([q.n, np.tile([0.0, 0.0, 1.0], (6, 1))])
+                q.uv = np.vstack([q.uv, np.zeros((6, 2))])
+                q.tri = np.vstack([q.tri, [[n, n + 1, n + 2], [n + 3, n + 4, n + 5]]])
         elif entry.get('lens', {}).get('disc'):
             self.lens = eyepiece(self.all())
         self.frames = {}
         getattr(self, entry['kind'])()
         for role, mm in entry.get('frames', {}).items():
             self.frame(role, *np.asarray(mm) / 1000)
+        for role, deg in entry.get('cant', {}).items():  # roll about +Z, deg
+            a = np.radians(deg)
+            self.frames[role][:2, :2] = [[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]
         origin = self.frames['mount'][:3, 3].copy()
         # `hold` {at mm off MOUNT, rotation [x, y, z, w]}: host left-hand grip frame (vertical grip)
         hold = entry.get('hold')
@@ -368,6 +382,14 @@ class Model:
             self.frame(f'sight_eye#{interface}', c[0], c[1], self.all()[:, 2].max() + self.entry.get('eyeMm', 0) / 1000)
             self.frame(f'sight_lens#{interface}', *c)
 
+    def adapter(self):
+        """Bottom rail clamp; children on spec `frames` `mount_socket#<slot>` (`cant` deg)."""
+        self.rail(face_top=False)
+
+    def magnifier(self):
+        """Bottom rail clamp of group `clamp`; group `magnifier` folds (def `magnifier.folded`)."""
+        self.rail(face_top=False)
+
     def grip(self):
         self.rail(face_top=True)
         for role in ('mount', 'mount_end'):
@@ -523,13 +545,15 @@ def build_glb(model: Model, ns: str, textures: Path) -> bytes:
     for group, parts in model.groups.items():
         offsets[group] = model.hinge if group == hinge else np.zeros(3)
         fields = {'translation': [float(v) for v in offsets[group]]} if group == hinge else {}
+        if group == 'magnifier':
+            fields['extras'] = {'mineassaultRole': group}
         parents[group] = node(0, group, mesh=mesh(group, parts, offsets[group]), **fields)
     role_groups = {**{r: 'barrel' for r in ON_BARREL}, **model.entry.get('parents', {})}
     slides = model.entry.get('slides', {})
     for key, f in model.frames.items():
         role, _, interface = key.partition('#')
         fields = {'extras': {'mineassaultRole': role}}
-        if role in ('sight_eye', 'sight_lens', 'laser', 'flashlight'):
+        if role in ('sight_eye', 'sight_lens', 'laser', 'flashlight', 'mount_socket'):
             fields['extras']['mineassaultInterface'] = interface or 'main'
         if role == 'sight_lens':
             fields['mesh'] = mesh(f'lens {interface}' if interface else 'lens',
@@ -582,7 +606,7 @@ def display():
 def definition(model: Model, ns: str) -> dict:
     e = model.entry
     d = {'slot': e['slot'], 'model': f'{ns}:models/{model.key}.glb', 'display': display(), **e.get('def', {})}
-    if e['kind'] in ('sight', 'grip', 'laser', 'flashlight') and model.rear_mm() > 0:
+    if e['kind'] in ('sight', 'grip', 'laser', 'flashlight', 'magnifier') and model.rear_mm() > 0:
         d['rear'] = model.rear_mm()
     if 'weapon' in d and e.get('clips'):
         d['weapon']['animations'] = animations(CLIPS[e['clips']][0])

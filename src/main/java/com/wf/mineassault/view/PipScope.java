@@ -13,6 +13,7 @@ import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.pack.client.ClientConfig;
 import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.pack.def.Sensor;
 import com.wf.wflib.cam.api.CameraMode;
 import com.wf.wflib.sight.api.client.PipLens;
 import com.wf.wflib.sight.api.client.ScopeMath;
@@ -149,9 +150,8 @@ public final class PipScope {
                 ? Tree.mount(s.attachments(), active.path()).def() : null;
         AttachmentDef.Sight mode = a == null ? null : a.sight(active.channel());
         Mount mount = a == null ? null : Tree.mount(s.attachments(), active.path());
-        // Saved index past a pack's shortened list => plain.
-        sensor = mount == null || mount.sensor() == 0 || mount.sensor() > a.sensors().size() ? null
-                : a.sensors().get(mount.sensor() - 1).mode();
+        Sensor picture = mount == null ? null : a.sensor(mount.sensor());
+        sensor = picture == null ? null : picture.mode();
         label = a == null ? null : RangeReadout.label(s, active);
         LENS.select(a, mode, sensor, label == null ? null : LABEL);
         if (a == null) {

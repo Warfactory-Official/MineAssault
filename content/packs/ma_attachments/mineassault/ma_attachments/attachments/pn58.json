@@ -1,0 +1,71 @@
+{
+  "slot": "sight",
+  "model": "ma_attachments:models/pn58.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0625,
+        0.625,
+        0.0
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.666666666666666,
+        10.666666666666666,
+        10.666666666666666
+      ]
+    },
+    "gui": {
+      "rotate": [
+        0,
+        -90,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        10,
+        10,
+        10
+      ]
+    },
+    "frame": {
+      "scale": [
+        20,
+        20,
+        20
+      ]
+    }
+  },
+  "massKg": 2.0,
+  "modifiers": {
+    "adsTime": {
+      "multiplier": 1.35
+    }
+  },
+  "sight": {
+    "zoom": [
+      3.5
+    ],
+    "pip": true,
+    "reticle": "ma_attachments:textures/reticle/night_pso.png",
+    "reticleSize": 180,
+    "sensors": [
+      "nvg"
+    ],
+    "daylight": false,
+    "channels": [
+      {
+        "id": "main",
+        "zoom": [
+          3.5
+        ]
+      }
+    ]
+  },
+  "rear": 54.7
+}

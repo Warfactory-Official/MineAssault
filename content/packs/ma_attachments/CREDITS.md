@@ -80,3 +80,10 @@
 - `models/brake_50_hecate.glb`: muzzle device cut from the `hecate2` gun model (see that pack's CREDITS)
 - `models/brake_50_arrow.glb`: muzzle device cut from the `m82a1` gun model (see that pack's CREDITS)
 - `models/pistol_comp.glb`: Original MineAssault model
+- `models/reap_ir.glb`: REAP-IR by Se_Oscar_Ya (https://sketchfab.com/Se_Oscar_Ya) (https://sketchfab.com/3d-models/reap-ir-060a8c828d7a48789fbade22b83a2f15)
+- `models/drs_th.glb`: HOLOSUN DRS-TH by Diamonddogkz (https://sketchfab.com/Diamonddogkz) (https://sketchfab.com/3d-models/holosun-drs-th-f1116ba11593424eabf60ca7eb366b02)
+- `models/pn5x80.glb`: ZRAK PN 5x80 Night Vision Scope by thecalcman (https://sketchfab.com/calcman) (https://sketchfab.com/3d-models/zrak-pn-5x80-night-vision-scope-19814492c86e4b8bb54c01daf1493969)
+- `models/pn58.glb`: Low-Poly NURS 1PN58 by Хлюпич (https://sketchfab.com/hlupich) (https://sketchfab.com/3d-models/low-poly-nurs-1pn58-20aace0ea711488896c76cad861e242b)
+- `models/rmr.glb`: Low-Poly Trijicon ACOG scope & RMR reflex sight by notcplkerry (https://sketchfab.com/notcplkerry) (https://sketchfab.com/3d-models/low-poly-trijicon-acog-scope-rmr-reflex-sight-bdc3487c2b5b40148347e1f68c2f1c86)
+- `models/offset_mount.glb`: WF2 offset mount (own model)
+- `models/g33.glb`: Low-Poly EOTech G33 magnifier by notcplkerry (https://sketchfab.com/notcplkerry) (https://sketchfab.com/3d-models/low-poly-eotech-g33-magnifier-0aef1d1c4bcd4499bc348dc3e9b8d9aa)
