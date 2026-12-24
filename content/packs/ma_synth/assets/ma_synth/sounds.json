@@ -981,5 +981,53 @@
   "sounds": [
    "ma_synth:foley/xm8_reload_empty_charge_pull"
   ]
+ },
+ "foley/pkm/charge": {
+  "sounds": [
+   {
+    "name": "ma_synth:foley/pkm/charge_0"
+   },
+   {
+    "name": "ma_synth:foley/pkm/charge_1"
+   },
+   {
+    "name": "ma_synth:foley/pkm/charge_2"
+   },
+   {
+    "name": "ma_synth:foley/pkm/charge_3"
+   }
+  ]
+ },
+ "foley/pkm/slam": {
+  "sounds": [
+   {
+    "name": "ma_synth:foley/pkm/slam_0"
+   },
+   {
+    "name": "ma_synth:foley/pkm/slam_1"
+   },
+   {
+    "name": "ma_synth:foley/pkm/slam_2"
+   },
+   {
+    "name": "ma_synth:foley/pkm/slam_3"
+   }
+  ]
+ },
+ "foley/pkm/box": {
+  "sounds": [
+   {
+    "name": "ma_synth:foley/pkm/box_0"
+   },
+   {
+    "name": "ma_synth:foley/pkm/box_1"
+   },
+   {
+    "name": "ma_synth:foley/pkm/box_2"
+   },
+   {
+    "name": "ma_synth:foley/pkm/box_3"
+   }
+  ]
  }
 }
