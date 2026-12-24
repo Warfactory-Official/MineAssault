@@ -45,6 +45,7 @@ import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.core.api.Seeded;
 import com.wf.wflib.recoil.api.RecoilResponse;
 import com.wf.wflib.recoil.api.RecoilRing;
+import com.wf.wflib.round.api.ImpactTrigger;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
 import com.wf.wflib.round.api.client.ClientRounds;
@@ -539,13 +540,15 @@ public final class LocalGun {
     /**
      * Local rounds: every pellet leaves now along the server's spread ({@code ClientRounds.predict}) from
      * {@code origin} (eye -> muzzle, clipped as the server does); the server rounds of this seq adopt them in pellet
-     * order, none within RTT + 2 ticks (refused) => gone. Rockets, guided: entity, not predicted.
+     * order, none within RTT + 2 ticks (refused) => gone. Rockets, guided, steered: not predicted.
      */
     private static void predict(LocalPlayer p, GunState s, GunDef def, SightGeometry geometry, Round rd, int shotSeq,
                                 long seed, float[] off, Vec3 origin, float sightYaw, float sightPitch, float cone,
                                 Mechanics.Trigger trigger, float charge) {
         KineticPreset preset = KineticPresets.get(rd.id());
-        if (rd.motor() != null || def.guided() != null || preset == null || featureLaunches(def)) {
+        // a FLIGHT effect may turn the round in the air (a steered rocket): a predicted copy would ignore the resync
+        if (rd.motor() != null || def.guided() != null || preset == null || featureLaunches(def)
+                || preset.hasEffects(ImpactTrigger.FLIGHT)) {
             return;
         }
         ShotRules.Launch l = ShotRules.launch(def, s, rd, trigger, charge);

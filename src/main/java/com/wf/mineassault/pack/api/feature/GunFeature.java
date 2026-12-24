@@ -1,5 +1,6 @@
 package com.wf.mineassault.pack.api.feature;
 
+import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.def.GunDef;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -22,6 +23,13 @@ public interface GunFeature<C> extends PackFeature<C> {
     default long[] launch(ServerPlayer p, ItemStack gun, GunDef def, C config, Vec3 origin, Vec3 dir, float charge,
                           boolean alt, long viewTick) {
         return launch(p, gun, def, config, origin, dir, charge);
+    }
+
+    /** {@link #launch} knowing the {@code round} spent on the shot: {@code gun} no longer holds it. */
+    @Nullable
+    default long[] launch(ServerPlayer p, ItemStack gun, GunDef def, C config, Round round, Vec3 origin, Vec3 dir,
+                          float charge, boolean alt, long viewTick) {
+        return launch(p, gun, def, config, origin, dir, charge, alt, viewTick);
     }
 
     /** After a launch; {@code launched}: its entity ids. {@code charge}: trigger charge 0..1, 1 = no charge trigger. */

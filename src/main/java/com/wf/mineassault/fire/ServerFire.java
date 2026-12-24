@@ -339,7 +339,7 @@ public final class ServerFire {
         long[][] keys = {null};
         Features.each(def.mechanics().features(), GunFeature.class, (feature, config) -> {
             if (keys[0] == null) {
-                keys[0] = launchHook(feature, p, gun, def, config, x.origin(), aim, x.charge(), f.alt(), f.viewTick());
+                keys[0] = launchHook(feature, p, gun, def, config, x.round(), x.origin(), aim, x.charge(), f.alt(), f.viewTick());
             }
         });
         if (keys[0] == null) {
@@ -359,8 +359,8 @@ public final class ServerFire {
     @SuppressWarnings("unchecked")
     @Nullable
     private static <C> long[] launchHook(GunFeature<C> f, ServerPlayer p, ItemStack gun, GunDef def, Object config,
-                                         Vec3 origin, Vec3 dir, float charge, boolean alt, long viewTick) {
-        return f.launch(p, gun, def, (C) config, origin, dir, charge, alt, viewTick);
+                                         Round round, Vec3 origin, Vec3 dir, float charge, boolean alt, long viewTick) {
+        return f.launch(p, gun, def, (C) config, round, origin, dir, charge, alt, viewTick);
     }
 
     @SuppressWarnings("unchecked")
