@@ -92,6 +92,11 @@ final class BarrelItems {
                                 FlatIcon.draw(pose, buffers, SPARE_ICON, light, overlay);
                                 return;
                             }
+                            if (ctx == ItemDisplayContext.GUI && ItemIcons.draw(stack, pose, buffers, light,
+                                    (s, p, b) -> super.renderByItem(s, ctx, p, b, light, overlay), (s, p) -> {
+                                    })) {
+                                return;
+                            }
                             super.renderByItem(stack, ctx, pose, buffers, light, overlay);
                         }
                     };

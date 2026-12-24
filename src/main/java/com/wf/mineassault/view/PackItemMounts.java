@@ -66,6 +66,16 @@ final class PackItemMounts {
         }
     }
 
+    /** {@code box} (min xyz, max xyz) widened to the attachments' and seated magazine's boxes through {@code at}. */
+    void grow(ItemStack stack, Matrix4f at, float[] box) {
+        MountRender.visit(gun, Guns.state(stack), idlePalette, (a, path, model, rest, frame) ->
+                PackItemBody.grow(model.bounds(), rest, new Matrix4f(at).mul(frame), box));
+        MagRig r = seatMag(stack, at);
+        if (r != null) {
+            PackItemBody.grow(r.model.bounds(), r.palette, magPose, box);
+        }
+    }
+
     /** Debug node overlay: gun ({@code table}), fitted attachments and seated magazine at {@code placed}. */
     void nodes(ItemStack stack, NodeTable table, Matrix4f placed, ViewObserver view) {
         view.nodes("gun", table, semanticGun, idlePalette, placed);

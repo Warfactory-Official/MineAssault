@@ -96,6 +96,22 @@ public final class PackItemBody {
         return (float) Math.sqrt(x * x + y * y + z * z);
     }
 
+    /** {@code out} widened to the posed boxes of {@code b} through {@code at}; hidden (collapsed) parts left out. */
+    static void grow(SkinnedBounds b, Matrix4f[] palette, Matrix4f at, float[] out) {
+        float[] part = new float[6];
+        for (int i = 0; i < b.size(); i++) {
+            b.box(i, part);
+            float[] seen = box(new Matrix4f(at).mul(palette[b.slot(i)]), part);
+            if (seen[3] - seen[0] + seen[4] - seen[1] + seen[5] - seen[2] < 1e-5F) {
+                continue;
+            }
+            for (int a = 0; a < 3; a++) {
+                out[a] = Math.min(out[a], seen[a]);
+                out[a + 3] = Math.max(out[a + 3], seen[a + 3]);
+            }
+        }
+    }
+
     /** Axis-aligned box of {@code b} (min xyz, max xyz) through {@code m}. */
     public static float[] box(Matrix4f m, float[] b) {
         float[] out = {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,

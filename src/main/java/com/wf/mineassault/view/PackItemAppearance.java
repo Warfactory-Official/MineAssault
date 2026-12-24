@@ -76,6 +76,9 @@ public final class PackItemAppearance implements ItemAppearance {
     private int[] roundSlots = {}, roundCounts = {};
     /** Pose of the last {@link #transform}: gun model space for {@link #mounts}. */
     private final Matrix4f placed = new Matrix4f();
+    private static final float ICON_TILT = 35;
+    /** Over the untilted icon. */
+    private static final float ICON_MAX_SCALE = 1.45F;
 
     public PackItemAppearance(Display display, @Nullable GunDef gun) {
         this(display, gun, null, List.of());
@@ -109,7 +112,11 @@ public final class PackItemAppearance implements ItemAppearance {
         if (first != null && first != cached) {
             prepare(first);
         }
-        return first == null ? null : models.get(Skins.index(stack)).get();
+        GemRenderGltfModel m = first == null ? null : models.get(Skins.index(stack)).get();
+        if (m == null) {
+            GunModels.missed();
+        }
+        return m;
     }
 
     /** Model as authored. */
@@ -135,7 +142,11 @@ public final class PackItemAppearance implements ItemAppearance {
             looks = SkinModels.plain(display.model(), skins);
         }
         GemRenderGltfModel m = looks.get(i).get();
-        return m == null ? base : m;
+        if (m == null) {
+            GunModels.missed();
+            return base;
+        }
+        return m;
     }
 
     private void prepare(GemRenderGltfModel m) {
@@ -336,6 +347,23 @@ public final class PackItemAppearance implements ItemAppearance {
 
     private static void mw(PoseStack pose, @Nullable Transform t) {
         pose.mulPose(HeldPose.display(t, HELD.identity()));
+    }
+
+    /** Slot icon: {@link #ICON_TILT}, muzzle up, sized and centred so gun, attachments and magazine fit the cell. */
+    void tilt(ItemStack stack, PoseStack pose) {
+        if (model(stack, ItemDisplayContext.GUI) == null) {
+            return;
+        }
+        PoseStack at = new PoseStack();
+        at.mulPose(Axis.ZP.rotationDegrees(ICON_TILT));
+        fit(at, display.gui());
+        Matrix4f m = at.last().pose();
+        float[] b = PackItemBody.box(m, body);
+        mounts.grow(stack, m, b);
+        float k = Math.min(ICON_MAX_SCALE, 1 / Math.max(b[3] - b[0], b[4] - b[1]));
+        pose.scale(k, k, k);
+        pose.translate(-(b[0] + b[3]) / 2, -(b[1] + b[4]) / 2, 0);
+        pose.mulPose(Axis.ZP.rotationDegrees(ICON_TILT));
     }
 
     /** Body box centred, longest side = {@link PackItemBody#GUI_FILL} of the cell, then the gui transform about the centre. */

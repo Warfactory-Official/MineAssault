@@ -9,11 +9,13 @@ import com.wf.gemrender.direct.GemRenderItemRenderer;
 import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.pack.PackArmorItem;
+import com.wf.mineassault.pack.PackInsertItem;
 import com.wf.mineassault.pack.PackItem;
 import com.wf.mineassault.pack.PackItems;
 import com.wf.mineassault.pack.def.Display;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.wflib.armor.api.client.ArmorPieceClient;
+import com.wf.wflib.backpack.api.GearHost;
 import com.wf.wflib.skin.api.Skinnable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -63,6 +65,7 @@ public final class ItemExtensions {
 
     /** Content reload: appearances from the rebound defs (model presence unchanged). */
     static void rebuildAppearances() {
+        ItemIcons.clear();
         EXTENSIONS.forEach((item, extension) -> {
             PackItemAppearance a = new PackItemAppearance(display(item), item instanceof GunItem g ? g.def() : null,
                     liveNodes(item), skins(item));
@@ -90,6 +93,11 @@ public final class ItemExtensions {
     @Nullable
     private static Display display(Item item) {
         return item instanceof PackItem p ? p.display() : null;
+    }
+
+    /** Worn gear keeps its live icon. */
+    private static boolean slotIcon(Item item) {
+        return !(item instanceof GearHost || item instanceof PackInsertItem);
     }
 
     /** GemRender item renderer (created on first use: needs a live Minecraft) + rifle arm poses. */
@@ -140,10 +148,24 @@ public final class ItemExtensions {
                             FlatIcon.draw(pose, buffers, icon, light, overlay);
                             return;
                         }
+                        if (ctx == ItemDisplayContext.GUI && slotIcon(stack.getItem())
+                                && ItemIcons.draw(stack, pose, buffers, light, (s, p, b) -> live(s, ctx, p, b, light,
+                                overlay), (s, p) -> {
+                            if (gun != null) {
+                                appearance.tilt(s, p);
+                            }
+                        })) {
+                            return;
+                        }
                         if (ThirdPersonGuns.draw(appearance, stack, ctx, pose, light,
                                 overlay)) {
                             return;
                         }
+                        live(stack, ctx, pose, buffers, light, overlay);
+                    }
+
+                    private void live(ItemStack stack, ItemDisplayContext ctx, PoseStack pose,
+                                      MultiBufferSource buffers, int light, int overlay) {
                         super.renderByItem(stack, ctx, pose, buffers, light, overlay);
                         appearance.mounts(stack, ctx, light, overlay);
                     }
@@ -171,6 +193,7 @@ public final class ItemExtensions {
 
     /** Resource reload: icon presence re-read. */
     static void invalidateIcons() {
+        ItemIcons.clear();
         EXTENSIONS.values().forEach(Extensions::invalidateIcon);
     }
 }

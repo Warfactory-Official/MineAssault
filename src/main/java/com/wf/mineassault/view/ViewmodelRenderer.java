@@ -293,6 +293,7 @@ public final class ViewmodelRenderer {
      * state dropped after a frame without one.
      */
     public static void onFrame(RenderFrameEvent.Pre e) {
+        ItemIcons.bake();
         ViewObservers.get().frameBegin();
         MountRender.animate(null, null);
         muzzleValid = false;

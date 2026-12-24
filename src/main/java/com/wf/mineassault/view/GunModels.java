@@ -22,13 +22,28 @@ public final class GunModels {
     private static final Map<GunDef, GunRig> RIGS = new IdentityHashMap<>();
     private static final Map<MagazineDef, MagRig> MAG_RIGS = new IdentityHashMap<>();
 
+    private static int misses;
+
     private GunModels() {
     }
 
     /** Null until loaded; never cache the result (a reload frees it). */
     @Nullable
     public static GemRenderGltfModel model(ResourceLocation asset) {
-        return HANDLES.computeIfAbsent(asset, GemRenderModels::handle).get();
+        GemRenderGltfModel m = HANDLES.computeIfAbsent(asset, GemRenderModels::handle).get();
+        if (m == null) {
+            missed();
+        }
+        return m;
+    }
+
+    /** Models asked for before they were loaded, so far. */
+    static int misses() {
+        return misses;
+    }
+
+    static void missed() {
+        misses++;
     }
 
     /** {@link #model}'s skeleton; null until loaded. */

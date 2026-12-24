@@ -71,7 +71,7 @@ Source of truth: `content/packs/<pack-id>/` (tracked: `ma_defaults_*`, `ma_motio
 
 Display fields on magazine, gun, attachment defs (all optional; absent `model` => flat item icon `<ns>:item/<path>`, pack texture absent => MineAssault silhouette of the def kind):
 
-A modelled gun may also ship `assets/<ns>/textures/gun_icons/<gun-path>.png`. In the GUI, including the hotbar and creative inventory, MineAssault draws this prebaked RGBA image. Hand, ground and frame contexts retain the glTF. `tools/bake_gun_icons.py` reads canonical T1/T2 sources and records the model, buffer and texture inputs in its manifest. A gun without this image keeps its live 3D GUI preview.
+A modelled gun may also ship `assets/<ns>/textures/gun_icons/<gun-path>.png`. In the GUI, including the hotbar and creative inventory, MineAssault draws this prebaked RGBA image. Hand, ground and frame contexts retain the glTF. `tools/bake_gun_icons.py` reads canonical T1/T2 sources and records the model, buffer and texture inputs in its manifest. Without it: icon baked at runtime from the glTF, attachments and magazine included; tilted 35 deg, `display.gui` applied, tones lifted, light rim.
 
 | field | type |
 |---|---|
