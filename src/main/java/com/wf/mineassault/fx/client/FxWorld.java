@@ -160,8 +160,14 @@ public final class FxWorld implements Effect {
         return true;
     }
 
+    /** Null once {@code level} is left: {@code VisualizationManager.get} makes a new one for it, never freed. */
+    @Nullable
+    private static VisualizationManager manager(ClientLevel level) {
+        return level == Minecraft.getInstance().level ? VisualizationManager.get(level) : null;
+    }
+
     private void close() {
-        VisualizationManager vm = VisualizationManager.get(level);
+        VisualizationManager vm = manager(level);
         if (vm != null) {
             vm.effects().queueRemove(this);
         }
@@ -198,7 +204,7 @@ public final class FxWorld implements Effect {
 
         void add() {
             GemRenderGltfModel m = model == null ? kind.model() : null;
-            VisualizationManager vm = m == null ? null : VisualizationManager.get(level);
+            VisualizationManager vm = m == null ? null : manager(level);
             if (vm != null) {
                 model = ParticleModels.rigid(m, kind.centred(new Matrix4f()));
                 vm.effects().queueAdd(this);
@@ -206,7 +212,7 @@ public final class FxWorld implements Effect {
         }
 
         void close() {
-            VisualizationManager vm = model == null ? null : VisualizationManager.get(level);
+            VisualizationManager vm = model == null ? null : manager(level);
             if (vm != null) {
                 vm.effects().queueRemove(this);
             }
