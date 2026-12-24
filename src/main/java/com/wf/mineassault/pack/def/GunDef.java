@@ -276,7 +276,9 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
         // TODO: Add deploy and heat activations when the matching client state is modeled.
         TRIGGER_HELD("trigger_held"),
         /** {@code loop} scrubbed by trigger readiness 0..1 (pull / charge fraction, spin); owner only. */
-        TRIGGER_PROGRESS("trigger_progress");
+        TRIGGER_PROGRESS("trigger_progress"),
+        /** Held alternate firing trigger; owner only. */
+        ALT_TRIGGER_HELD("alt_trigger_held");
 
         private final String key;
 
@@ -383,15 +385,19 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
 
             @Nullable
             ResourceLocation round();
+
+            /** {@code inventory}: no reload; a dry cell is swapped for the best accepted item carried. */
+            boolean inventory();
         }
 
         /** Energy units, {@code EnergySources}. */
-        record Energy(Accepts accepts, long perShot, long perSecond, @Nullable ResourceLocation round) implements Cell {
+        record Energy(Accepts accepts, long perShot, long perSecond, @Nullable ResourceLocation round,
+                      boolean inventory) implements Cell {
         }
 
         /** Fluid mB of {@code fluids} (tag; null = any), {@code FluidSources}. */
         record Fluid(Accepts accepts, @Nullable ResourceLocation fluids, long perShot, long perSecond,
-                     @Nullable ResourceLocation round) implements Cell {
+                     @Nullable ResourceLocation round, boolean inventory) implements Cell {
         }
     }
 

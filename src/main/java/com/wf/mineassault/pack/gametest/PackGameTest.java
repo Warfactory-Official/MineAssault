@@ -135,7 +135,7 @@ public final class PackGameTest {
         for (ContentPack p : c.packs()) {
             p.defs().stream().filter(d -> !c.calibres().containsKey(d)
                     && !(c.rounds().containsKey(d) && !c.rounds().get(d).adds()) && !c.motions().containsKey(d)
-                    && !c.families().containsKey(d))
+                    && !c.families().containsKey(d) && BuiltInRegistries.ITEM.containsKey(d))
                     .forEach(d -> h.assertTrue(shownDefs.contains(d), p.id() + ": " + d + " in no tab"));
         }
         h.succeed();
@@ -272,6 +272,10 @@ public final class PackGameTest {
                         .orElseGet(() -> Ammo.defaultVariant(cal).id());
                 FireGameTest.Shooter s = FireGameTest.shooter(h, id);
                 try {
+                    // mounted-only guns (Gates.SHOULDER_ONLY) fire from a bare hand only in creative
+                    if (com.wf.wflib.platform.item.Stacks.is(s.p().getMainHandItem(), com.wf.mineassault.gun.Gates.SHOULDER_ONLY)) {
+                        s.p().gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.CREATIVE);
+                    }
                     GunState st = s.state().withChamber(Optional.of(r), Bolt.READY);
                     if (g.feed() instanceof GunDef.Feed.Internal in) {
                         st = st.withInternal(GunGameTest.runs(1, r, in.capacity()));
@@ -283,6 +287,10 @@ public final class PackGameTest {
                     s.set(st);
                     List<ServerFire.Verdict> v = s.pull(0, 100, FireGameTest.aim(0));
                     List<ShotAck> acks = s.acks();
+                    // lock-on launchers rightly refuse a shot with nothing locked (GuidedGameTest covers them)
+                    if (g.guided() != null && v.equals(List.of(ServerFire.Verdict.NO_LOCK))) {
+                        continue;
+                    }
                     if (!v.equals(List.of(ServerFire.Verdict.FIRED)) || acks.size() != 1 || !acks.getFirst().accepted()) {
                         bad.add(id + ": " + v + " " + acks);
                     } else {

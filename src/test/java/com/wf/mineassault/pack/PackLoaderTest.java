@@ -116,7 +116,7 @@ class PackLoaderTest {
                         rl("matest:stinger70")),
                 c.calibres().keySet());
         assertEquals(6, c.magazines().size());
-        assertEquals(16, c.guns().size());
+        assertEquals(17, c.guns().size());
         assertEquals(14, c.attachments().size());
         assertTrue(c.packs().get(0).sha256().matches("[0-9a-f]{64}"));
         assertEquals(Set.of(rl("matestg:spread")), c.poseSets().keySet());
@@ -457,7 +457,7 @@ class PackLoaderTest {
             assertEquals(List.of("matest.base", "matest.guns"), c.packs().stream().map(ContentPack::id).toList());
             assertEquals(List.of(Pack.Origin.JAR, Pack.Origin.DIRECTORY),
                     c.packs().stream().map(ContentPack::origin).toList());
-            assertEquals(48, c.defCount());
+            assertEquals(49, c.defCount());
         }
         try (FileSystem a = jar("a", "matest_guns"); FileSystem b = jar("b", "matest_base")) {
             Content c = PackTestHost.load(List.of(provider("a", a).getFirst(), provider("b", b).getFirst()),
@@ -975,7 +975,7 @@ class PackLoaderTest {
         Content c = load(dir);
         GunDef g = c.guns().get(rl("matestg:rifle"));
         assertEquals(new GunDef.Feed.Energy(new GunDef.Accepts(rl("minecraft:coals"), List.of()), 50, 400,
-                rl("wflib:5.56x45/ball")), g.feed());
+                rl("wflib:5.56x45/ball"), false), g.feed());
         assertEquals(GunDef.Action.OPEN, g.action(), "cell default");
         Mechanics m = g.mechanics();
         assertEquals(new Mechanics.Delivery.Beam(40, 32, 0x20ff40), m.delivery(GunDef.FireMode.AUTO));
@@ -1037,6 +1037,8 @@ class PackLoaderTest {
                 "matest.guns: mineassault/matestg/guns/disposable_spent.json: spent: item minecraft:stick unknown",
                 "matest.guns: mineassault/matestg/guns/guided_free.json: delivery.missile: WFLib missile preset "
                         + "wflib:nope unknown",
+                "matest.guns: mineassault/matestg/guns/stinger_air.json: delivery.missile.model: WFLib missile "
+                        + "model wflib:guided_rocket unknown",
                 "matest.guns: mineassault/matestg/guns/stinger_placeholder.json: delivery.missile.model: WFLib missile "
                         + "model wflib:guided_rocket unknown",
                 "matest.guns: mineassault/matestg/guns/stinger_placeholder.json: delivery.missile.warhead: warhead "
@@ -1046,7 +1048,7 @@ class PackLoaderTest {
 
     @Test
     void baselineCopyLoads() {
-        assertEquals(48, load(copy()).defCount());
+        assertEquals(49, load(copy()).defCount());
     }
 
     /** {@code load} runs at construction, before warheads finish registering => must not check them. */
@@ -1074,7 +1076,8 @@ class PackLoaderTest {
                 guided.add(id);
             }
         });
-        assertEquals(Set.of(rl("matestg:guided_free"), rl("matestg:stinger_placeholder")), guided);
+        assertEquals(Set.of(rl("matestg:guided_free"), rl("matestg:stinger_air"), rl("matestg:stinger_placeholder")),
+                guided);
         Set<ResourceLocation> kept = new HashSet<>(all.guns().keySet());
         kept.removeAll(guided);
         assertEquals(kept, off.guns().keySet());
@@ -1172,7 +1175,7 @@ class PackLoaderTest {
         Path dir = copy();
         write("aaa/pack.mcmeta", MCMETA.formatted("aaa", "")).accept(dir);
         copyFile(GUNS + "assets/matestg/models/rifle.gltf", "aaa/assets/matestg/models/rifle.gltf", false).accept(dir);
-        assertEquals(48, load(dir).defCount());
+        assertEquals(49, load(dir).defCount());
     }
 
     @Test

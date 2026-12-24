@@ -213,8 +213,12 @@ public final class NodePoints implements ViewObserver {
         }
     }
 
+    public static Matrix4f viewProjection(Matrix4f out) {
+        return out.set(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix());
+    }
+
     private void projection(Matrix4fc modelToPose) {
-        BASE.set(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(modelToPose);
+        viewProjection(BASE).mul(modelToPose);
     }
 
     private void point(String name, Vector3fc position, int color, boolean label) {

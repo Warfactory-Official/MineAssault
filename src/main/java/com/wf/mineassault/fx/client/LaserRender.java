@@ -6,6 +6,7 @@ import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticInterface;
 import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.def.Laser;
+import com.wf.mineassault.view.ViewmodelRenderer;
 import com.wf.mineassault.view.WeaponPose;
 import com.wf.wflib.cam.api.client.FeedPass;
 import net.minecraft.client.Camera;
@@ -66,6 +67,9 @@ public final class LaserRender {
             Matrix4f m = new Matrix4f(toSpace).mul(palette[emitter.require(RigRole.LASER).nodeSlot()]);
             Emitter e = new Emitter(m.getTranslation(new Vector3f()), m.transformDirection(new Vector3f(0, 0, -1))
                     .normalize(), laser.color(), laser.range(), owner);
+            if (view) {
+                e.at.z *= ViewmodelRenderer.worldDepth();
+            }
             (view ? VIEW : WORLD).add(e);
             emitted++;
         }

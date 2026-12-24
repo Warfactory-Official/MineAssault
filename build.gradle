@@ -165,6 +165,18 @@ dependencies {
     localRuntime "maven.modrinth:create-aeronautics:${aeronautics_version}"
     localRuntime "curse.maven:create-328085:${create_curse_file}"
     implementation "com.wf.ahf:ahf-${minecraft_version}-${loader}:${ahf_version}-SNAPSHOT"
+
+    // --- Dear ImGui (imgui-java): the hold editor (client dev tool) ---------------------------
+    // Linux + Windows natives only (~4 MB); on macOS the editor reports the missing native and the old screen is not kept.
+    ['imgui-java-binding', 'imgui-java-lwjgl3', 'imgui-java-natives-linux', 'imgui-java-natives-windows'].each { artifact ->
+        jarJar(implementation("io.github.spair:${artifact}")) {
+            transitive = false   // imgui-java-lwjgl3 pulls lwjgl 3.3.6; the game has 3.3.3 (strict), which it already provides
+            version {
+                strictly '[1.90.0,1.91)'
+                prefer '1.90.0'
+            }
+        }
+    }
     // Optional at runtime (aim.Medical ModList-gated); on dev runs so the hands-disabled gametest drives it.
     compileOnly "com.wf.wfmedical:wfmedical:${wfmedical_version}-SNAPSHOT"
     localRuntime "com.wf.wfmedical:wfmedical:${wfmedical_version}-SNAPSHOT"
@@ -466,6 +478,8 @@ def stageGameTestPacks = tasks.register('stageGameTestPacks') {
     group = 'mineassault'
     description = 'Ensures the GameTest pack path links to content/testing.'
     dependsOn linkContentViews
+    // a fresh world each run: soldiers left by a failed test are saved in it and break the next run
+    doLast { delete rootProject.file('run/gametest/world') }
 }
 tasks.named('prepareGameTestServerRun').configure { dependsOn stageGameTestPacks }
 

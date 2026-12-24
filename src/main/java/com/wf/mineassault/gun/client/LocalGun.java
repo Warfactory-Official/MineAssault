@@ -29,6 +29,8 @@ import com.wf.mineassault.attach.client.AttachScreen;
 import com.wf.mineassault.fire.*;
 import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.fx.client.GunFx;
+import com.wf.mineassault.pack.api.feature.GunFeature;
+import com.wf.mineassault.pack.api.feature.Features;
 import com.wf.mineassault.fx.client.GunSoundEvents;
 import com.wf.mineassault.gun.*;
 import com.wf.mineassault.pack.Round;
@@ -43,6 +45,7 @@ import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.core.api.Seeded;
 import com.wf.wflib.recoil.api.RecoilResponse;
 import com.wf.wflib.recoil.api.RecoilRing;
+import com.wf.wflib.round.api.ImpactTrigger;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
 import com.wf.wflib.round.api.client.ClientRounds;
@@ -221,6 +224,10 @@ public final class LocalGun {
         return triggerHeld;
     }
 
+    public static boolean altTriggerHeld() {
+        return altTrigger.down();
+    }
+
     @Nullable
     public static MagIncoming incoming() {
         return magSwap.incoming();
@@ -234,8 +241,83 @@ public final class LocalGun {
         return magSwap.swapPending();
     }
 
+    /**
+     * Hold editor preview clock: the animation clock ({@link #now}) can be held / shifted so a clip can be paused,
+     * scrubbed and stepped. {@code clockShift}: virtual = real - shift; held => constant {@code clockHeldAt}. Reset on
+     * leaving the editor.
+     */
+    private static float clockShift, clockHeldAt;
+    private static boolean clockHeld;
+
+    private static float realNow() {
+        return ticks / 20F;
+    }
+
+    /** Hold editor: {@code a}'s clip now, whatever the gun's state (no ammo, no key logic, nothing sent to the server). */
+    public static void preview(com.wf.mineassault.pack.def.GunAction a) {
+        previewAction = a;
+        if (anim != null) {
+            anim.play(a, now(0));
+        }
+    }
+
+    /** The clip the editor last started: a seek brings it back once the animator has dropped it. */
+    private static com.wf.mineassault.pack.def.GunAction previewAction;
+
+    public static boolean previewBusy() {
+        return anim != null && anim.busy(now(0));
+    }
+
+    /** Seconds into the running clip, clamped to its length. */
+    public static float previewTime() {
+        return anim == null ? 0 : Mth.clamp(now(0) - anim.actionStartS(), 0, previewLength());
+    }
+
+    public static float previewLength() {
+        return anim == null ? 0 : Math.max(0, anim.actionEndS() - anim.actionStartS());
+    }
+
+    public static boolean previewHeld() {
+        return clockHeld;
+    }
+
+    public static void previewHold(boolean hold) {
+        if (hold == clockHeld) {
+            return;
+        }
+        if (hold) {
+            clockHeldAt = now(0);
+        } else {
+            clockShift = realNow() - clockHeldAt;
+        }
+        clockHeld = hold;
+    }
+
+    /** Jump to {@code t} s into the running clip (held stays held). */
+    public static void previewSeek(float t) {
+        if (anim == null) {
+            return;
+        }
+        float into = Mth.clamp(t, 0, previewLength());
+        float at = anim.actionStartS() + into;
+        if (previewAction != null && !anim.busy(at)) {
+            // the clip ran out (the animator cleared it): start it again so that `at` lands `into` s inside it
+            anim.play(previewAction, at - into);
+        }
+        if (clockHeld) {
+            clockHeldAt = at;
+        } else {
+            clockShift = realNow() - at;
+        }
+    }
+
+    public static void previewClockReset() {
+        clockHeld = false;
+        clockShift = 0;
+    }
+
     public static float now(float partialTick) {
-        return (ticks + partialTick) / 20F;
+        return clockHeld ? clockHeldAt : (ticks + partialTick) / 20F - clockShift;
     }
 
     /** Shown linear ADS progress at {@code pt} (x free look {@link FreeLook#away}); viewmodel + zoom ease it. */
@@ -458,13 +540,15 @@ public final class LocalGun {
     /**
      * Local rounds: every pellet leaves now along the server's spread ({@code ClientRounds.predict}) from
      * {@code origin} (eye -> muzzle, clipped as the server does); the server rounds of this seq adopt them in pellet
-     * order, none within RTT + 2 ticks (refused) => gone. Rockets, guided: entity, not predicted.
+     * order, none within RTT + 2 ticks (refused) => gone. Rockets, guided, steered: not predicted.
      */
     private static void predict(LocalPlayer p, GunState s, GunDef def, SightGeometry geometry, Round rd, int shotSeq,
                                 long seed, float[] off, Vec3 origin, float sightYaw, float sightPitch, float cone,
                                 Mechanics.Trigger trigger, float charge) {
         KineticPreset preset = KineticPresets.get(rd.id());
-        if (rd.motor() != null || def.guided() != null || preset == null) {
+        // a FLIGHT effect may turn the round in the air (a steered rocket): a predicted copy would ignore the resync
+        if (rd.motor() != null || def.guided() != null || preset == null || featureLaunches(def)
+                || preset.hasEffects(ImpactTrigger.FLIGHT)) {
             return;
         }
         ShotRules.Launch l = ShotRules.launch(def, s, rd, trigger, charge);
@@ -473,12 +557,15 @@ public final class LocalGun {
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), l.speed(),
                 at.subtract(p.getEyePosition()), sightYaw, sightPitch);
         Vec3 carrier = ShotRules.carrier(p);
-        // TODO: walking, first frames draw the round at the tick eye's muzzle, gun at the lerped eye: up to 1 tick of
-        //  walk (0.22-0.28 m) ahead. Needs WFLib predict(..., drawnFrom): render offset drawn muzzle - at, eased out
-        //  over the first tick. Shifting `at` instead moves the flight off the server's line (strafe: lateral).
+        Vec3 drawnFrom = ViewPort.get().drawnMuzzle(p, def);
+        if (drawnFrom != null && (at.distanceToSqr(p.getEyePosition().add(origin)) > 1e-6
+                || (at.distanceToSqr(drawnFrom) > 1e-12
+                && ShotRules.clip(p, at, drawnFrom.subtract(at)).distanceToSqr(drawnFrom) > 1e-6))) {
+            drawnFrom = null;
+        }
         for (int k = 0; k < (shots.keyed() ? rd.pellets() : 1); k++) {
             ClientRounds.predict(rd.id(), p.getId(), shotSeq, at, shots.keyed() ? l.pellet(z.dir(), cone, seed, k, carrier)
-                    : z.dir().scale(l.speed()).add(carrier), shots.rttTicks() + ShotPrediction.ADOPT_SLACK_TICKS);
+                    : z.dir().scale(l.speed()).add(carrier), shots.rttTicks() + ShotPrediction.ADOPT_SLACK_TICKS, drawnFrom);
         }
         ViewPort.get().ownShot(p, shotSeq, at, z.dir(), l.speed(), preset,
                 Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]));
@@ -585,7 +672,8 @@ public final class LocalGun {
         Underbarrel.Armed armed = Underbarrel.armed(def, host);
         Mechanics m = armed.def().mechanics();
         Mechanics.AltFire alt = m.alt();
-        boolean altKey = allowed && GunKeys.ALT_FIRE.isDown() && mc.screen == null;
+        boolean altKey = allowed && mc.screen == null
+                && (GunKeys.ALT_FIRE.isDown() || altOnAim(m) && mc.options.keyUse.isDown());
         while (GunKeys.ALT_FIRE.consumeClick()) {
             if (allowed && alt != null && alt.feature() != null) {
                 PacketDistributor.sendToServer(new AltFeature());
@@ -633,15 +721,25 @@ public final class LocalGun {
             ViewPort.get().turnLag(tmp2);
             Vec3 o = held ? heldMuzzle(p, def, host, tmp2) : Vec3.ZERO;
             PacketDistributor.sendToServer(new TriggerInput(alt, trigger, clock, tmp2[0], tmp2[1], (float) o.x,
-                    (float) o.y, (float) o.z));
+                    (float) o.y, (float) o.z, mc.level.getGameTime() - AhfConfig.lagCompInterpTicks()));
             SoundSpec spin = edge ? GunSoundKeys.spin(w, eff.trigger(), trigger) : null;
             if (spin != null) {
                 GunFx.play(p, spin);
             }
-            if (held && trigger && tc.allows(eff.trigger(), clock) && GunLogic.roundsLeft(w, armed.state()) > 0
-                    && eff.delivery() instanceof Mechanics.Delivery.Beam b) {
-                ownBeam(p, o, tmp2, b);
+            boolean firing = held && trigger && tc.allows(eff.trigger(), clock) && GunLogic.roundsLeft(w, armed.state()) > 0;
+            if (firing) {
+                GunFx.heldFiring(p);
+                // from the first held tick, as the server's HeldFire counts for everyone else
+                if (HELD_SOUND_TICKS[alt ? 1 : 0]++ % HeldFire.LOOP_SOUND_TICKS == 0) {
+                    GunFx.heldLoop(p, w);
+                }
+                if (eff.delivery() instanceof Mechanics.Delivery.Beam b && !featureDrawsHeld(w)) {
+                    ownBeam(p, o, tmp2, b);
+                }
             }
+        }
+        if (!(held && trigger)) {
+            HELD_SOUND_TICKS[alt ? 1 : 0] = 0;
         }
         if (held) {
             return;
@@ -719,11 +817,31 @@ public final class LocalGun {
         shots.sent(r.shots().size(), ticksTotal, armed.put(host, r.state()));
     }
 
+    private static boolean altOnAim(Mechanics m) {
+        return m.alt() != null && m.alt().aim();
+    }
+
+    /** Ticks each trigger (primary, alt) has held its delivery, for the own {@code heldLoop} sound. */
+    private static final int[] HELD_SOUND_TICKS = new int[2];
+
     /** Eye -> drawn muzzle at weapon offset {@code off}, world axes. */
     private static Vec3 heldMuzzle(LocalPlayer p, GunDef def, GunState s, float[] off) {
         lead(LEAD);
         Vector3f o = ViewPort.get().shotOrigin(p, def, s, ads.v(), sprint.v(), off, LEAD, ORIGIN);
         return new Vec3(o.x, o.y, o.z);
+    }
+
+    /** A gun feature draws the held delivery itself (wfntm's gluon gun: NTM's beam). */
+    private static boolean featureLaunches(GunDef def) {
+        boolean[] does = {false};
+        Features.each(def.mechanics().features(), GunFeature.class, (f, c) -> does[0] |= f.launchesShots());
+        return does[0];
+    }
+
+    private static boolean featureDrawsHeld(GunDef def) {
+        boolean[] draws = {false};
+        Features.each(def.mechanics().features(), GunFeature.class, (f, c) -> draws[0] |= f.drawsHeld());
+        return draws[0];
     }
 
     /** Owner's beam (the server's excludes the owner), drawn muzzle -> first hit, this tick. */
@@ -954,7 +1072,8 @@ public final class LocalGun {
         } else if (mc.screen != null) {
             rmb.cancel();
         } else {
-            rmb.tick(mc.options.keyUse.isDown(), ticks, OffHand.shield(p) ? SHIELD_HOLD_TICKS : AimInput.HOLD_TICKS);
+            rmb.tick(mc.options.keyUse.isDown() && !altOnAim(Underbarrel.armed(def, s).def().mechanics()), ticks,
+                    OffHand.shield(p) ? SHIELD_HOLD_TICKS : AimInput.HOLD_TICKS);
         }
         boolean shieldUp = raiseShield(mc, p, rmb.hold && act == null);
         boolean target = rmb.ads && !shieldUp && !blocked && !Gates.adsRefused(p, def, s) && ActionGate.adsFree(act);
@@ -1088,6 +1207,7 @@ public final class LocalGun {
         float shift = (ticks - 1) / 20F;
         hudUntil -= shift;
         ticks = 1;
+        previewClockReset();
         held = g;
         slot = sel;
         magSwap.cancelSwap();

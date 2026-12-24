@@ -1901,11 +1901,12 @@ public final class MotionBinding {
         int best = -1;
         float nearest = PIN_REACH;
         for (int c = 0; c < hands.length; c++) {
-            float sum = 0, near = 0, span = 0;
+            float sum = 0, near = 0, span = 0, moved = 0;
             int count = 0;
             for (int i = a; i <= b; i++) {
                 float d = hands[c][i].distance(riderSource[i]);
                 sum += d;
+                moved = Math.max(moved, hands[c][i].distance(hands[c][a]));
                 if (d >= PIN_REACH) continue;
                 near += d;
                 count++;
@@ -1914,7 +1915,8 @@ public final class MotionBinding {
             float mean = sum / (b - a + 1);
             // thrown lid falls on after the hand let go: mean over the held keys only
             if (turned && mean >= PIN_REACH && span >= PIN_THROW) mean = near / count;
-            if (mean < nearest) {
+            // a hand that stays put works nothing: a trigger hand beside a closing breech froze its seated round
+            if (moved > PIN_STILL && mean < nearest) {
                 nearest = mean;
                 best = c;
             }

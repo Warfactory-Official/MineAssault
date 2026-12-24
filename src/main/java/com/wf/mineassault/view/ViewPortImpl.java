@@ -1,6 +1,7 @@
 package com.wf.mineassault.view;
 
 import com.wf.mineassault.gun.GunState;
+import com.wf.mineassault.fx.client.MuzzleFx;
 import com.wf.mineassault.gun.client.ViewPort;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.view.debug.ViewObservers;
@@ -74,6 +75,11 @@ final class ViewPortImpl implements ViewPort {
     public Vector3f shotOrigin(LocalPlayer p, GunDef def, GunState s, float ads, float sprint, float[] off,
                                float[] lead, Vector3f out) {
         return ViewmodelRenderer.shotOrigin(p, def, s, ads, sprint, off, lead, out);
+    }
+
+    @Override
+    public @Nullable Vec3 drawnMuzzle(LocalPlayer p, GunDef def) {
+        return MuzzleFx.localMuzzle(p, def);
     }
 
     @Override

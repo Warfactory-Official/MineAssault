@@ -251,8 +251,11 @@ class GunAnimatorTest {
         assertEquals(GunAction.LOAD_START, at(a, 5.5F).action);
         assertEquals(GunAction.LOAD_LOOP, at(a, 6.1F).action);
         assertEquals(42.1F, at(a, 6.6F).time, E, "second loop restarts the clip");
+        assertEquals(1, at(a, 6.6F).loaded, "first round seated");
+        assertEquals(2, at(a, 7.4F).loaded);
         assertEquals(GunAction.LOAD_LOOP, at(a, 7.4F).action);
         assertFalse(a.busy(7.51F), "authored loadStart: absent loadEnd takes 0 s");
+        assertEquals(0, at(a, 8F).loaded, "load over: the server's count only");
     }
 
     @Test
@@ -372,6 +375,22 @@ class GunAnimatorTest {
         assertTrue(s.stateLayerWeight[0] < 1, "release begins fading the persistent layer");
         a.layers(0, 0, 0, false, 7.2F, s);
         assertEquals(0, s.stateLayerCount, "faded layer is removed");
+    }
+
+    @Test
+    void alternateTriggerLayerIgnoresPrimaryAndStopsOnRelease() {
+        GunDef.AnimationLayer spin = new GunDef.AnimationLayer(null, new Segment("spin", 0, 1, 1), null,
+                GunDef.LayerActivation.ALT_TRIGGER_HELD, GunDef.LayerBlend.OVERRIDE, 0, 0);
+        GunAnimator a = new GunAnimator(withLayers(with(anims()), Map.of("rotor", spin)));
+        a.equip(false, 0);
+        GunAnimator.Sample s = new GunAnimator.Sample();
+        a.layers(0, 0, 0, true, false, 1, s);
+        assertEquals(0, s.stateLayerCount);
+        a.layers(0, 0, 0, false, true, 2, s);
+        assertEquals(1, s.stateLayerCount);
+        assertEquals("spin", s.stateLayerClip[0]);
+        a.layers(0, 0, 0, false, false, 3, s);
+        assertEquals(0, s.stateLayerCount);
     }
 
     @Test

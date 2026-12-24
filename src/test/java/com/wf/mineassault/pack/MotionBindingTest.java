@@ -386,6 +386,29 @@ class MotionBindingTest {
         for (int i = 8; i < n; i++) assertEquals(0, shift[i].y, 1e-6F, "key " + i);
     }
 
+    /** Trigger hand at rest beside a closing break-action: it carries nothing, so the seated round is not pinned. */
+    @Test
+    void stillHandBesideAMovingRoundPinsNothing() {
+        float[] times = {0, 0.1F, 0.2F, 0.3F};
+        int n = times.length;
+        Vector3f[] partT = new Vector3f[n], partS = new Vector3f[n], riderSource = new Vector3f[n],
+                riderTarget = new Vector3f[n];
+        Quaternionf[] partR = new Quaternionf[n];
+        Vector3f[][] hands = {new Vector3f[n]}, shift = {new Vector3f[n]};
+        boolean[][] held = new boolean[1][n];
+        for (int i = 0; i < n; i++) {
+            partT[i] = new Vector3f(0, -0.01F * i, 0);
+            partS[i] = new Vector3f(1);
+            partR[i] = new Quaternionf();
+            riderSource[i] = new Vector3f(0, -0.01F * i, 0);
+            riderTarget[i] = new Vector3f(riderSource[i]);
+            hands[0][i] = new Vector3f(0, 0, 0.08F);
+            shift[0][i] = new Vector3f();
+        }
+        assertEquals(0, MotionBinding.pin(times, partT, partR, partS, riderSource, riderTarget, hands, shift, held).length);
+        assertEquals(false, held[0][2]);
+    }
+
     /** Hand riding the handle at a constant offset (float noise): pinned from the first moving key on a shorter target stroke. */
     @Test
     void handAlreadyOnTheHandleIsPinnedFromTheRunStart() {

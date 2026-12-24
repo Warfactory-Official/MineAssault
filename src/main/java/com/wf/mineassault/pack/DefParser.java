@@ -1271,27 +1271,31 @@ final class DefParser {
         float tail = definitionObject.num("tail", 0, Range.NONNEG);
         boolean reverse = definitionObject.bool("reverse", false);
         boolean framed = definitionObject.bool("framed", false);
-        MotionDef.Held held = null, lever = window(definitionObject, "lever", s), stock = window(definitionObject, "stock", s);
+        MotionDef.Held held = null, drawn = null, lever = window(definitionObject, "lever", s), stock = window(definitionObject, "stock", s);
+        Float swap = definitionObject.has("swap") ? definitionObject.num("swap", 0, Range.NONNEG) : null;
         if (definitionObject.has("belt")) {
             JsonObjectReader belt = definitionObject.obj("belt");
-            List<Float> span = belt.list("held", (ce, cp, cs) -> (float) JsonIn.num(ce, cp, cs, Range.NONNEG, 0),
-                    false, true);
+            held = span(belt, "held", s);
+            if (belt.has("drawn")) drawn = span(belt, "drawn", s);
             belt.end();
-            if (span.size() == 2) {
-                held = new MotionDef.Held(span.get(0), span.get(1));
-            } else {
-                s.add("belt.held", "[from, to]");
-            }
         }
         definitionObject.end();
         try {
             return family == null || action == null || model == null || clip == null ? null
                     : new MotionDef(id, family, action, model, clip, start, end, speed, cuts, commit, tail, reverse,
-                    held, lever, stock, framed);
+                    held, drawn, swap, lever, stock, framed);
         } catch (IllegalArgumentException error) {
             s.add("motion", error.getMessage());
             return null;
         }
+    }
+
+    @Nullable
+    private static MotionDef.Held span(JsonObjectReader belt, String key, Sink s) {
+        List<Float> span = belt.list(key, (ce, cp, cs) -> (float) JsonIn.num(ce, cp, cs, Range.NONNEG, 0), false, true);
+        if (span.size() == 2) return new MotionDef.Held(span.get(0), span.get(1));
+        s.add("belt." + key, "[from, to]");
+        return null;
     }
 
     /** Reads physical center (m) and diagonal principal inertia (kg m^2); mass remains the existing massKg field. */

@@ -269,20 +269,48 @@ public final class GunActions {
 
     /**
      * Accepted cell with the most units, more than the seated one's; lowest slot on ties; -1 none. A stack offers its
-     * single top item ({@link #finishCell} seats one).
+     * single top item ({@link #finishCell} seats one); an {@link GunDef.Feed.Cell#inventory} feed takes the whole stack.
      */
     public static int bestCell(Inventory inv, GunDef def, GunState s) {
         GunDef.Feed.Cell feed = (GunDef.Feed.Cell) def.feed();
         int best = -1;
         long bestN = s.cell().isEmpty() ? 0 : Cells.stored(def, s);
         for (int i = 0; i < inv.items.size(); i++) {
-            ItemStack one = inv.items.get(i).copyWithCount(1);
-            if (Cells.accepts(feed, one) && Cells.stored(feed, one) > bestN) {
+            ItemStack offered = feed.inventory() ? inv.items.get(i) : inv.items.get(i).copyWithCount(1);
+            if (Cells.accepts(feed, offered) && Cells.stored(feed, offered) > bestN) {
                 best = i;
-                bestN = Cells.stored(feed, one);
+                bestN = Cells.stored(feed, offered);
             }
         }
         return best;
+    }
+
+    /**
+     * {@link GunDef.Feed.Cell#inventory} gun held, its cell short of a shot (or absent): the best accepted item carried
+     * is seated with no action, the spent one goes back in its slot. Server, per player tick.
+     */
+    public static void topUpInventoryCell(ServerPlayer p) {
+        ItemStack gun = p.getMainHandItem();
+        if (!(gun.getItem() instanceof GunItem g) || RUNNING.containsKey(p)) {
+            return;
+        }
+        Underbarrel.Armed armed = Underbarrel.armed(g.def(), Guns.state(gun));
+        GunDef def = armed.def();
+        if (!(def.feed() instanceof GunDef.Feed.Cell c) || !c.inventory()
+                || armed.state().cell().isPresent() && GunLogic.roundsLeft(def, armed.state()) > 0) {
+            return;
+        }
+        Inventory inv = p.getInventory();
+        int slot = bestCell(inv, def, armed.state());
+        if (slot < 0) {
+            return;
+        }
+        ItemStack cand = inv.items.get(slot);
+        set(gun, armed, armed.state().withCell(Optional.of(new CellRef(cand))));
+        // Inventory cells are consumables (a round stack): a spent one is used up, not handed back.
+        inv.items.set(slot, armed.state().cell().map(CellRef::stack).filter(st -> Cells.stored(c, st) > 0)
+                .orElse(ItemStack.EMPTY));
+        inv.setChanged();
     }
 
     /** Most rounds, lowest slot on ties; empty only into an empty magwell; -1 none. */

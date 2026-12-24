@@ -12,9 +12,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
 import java.util.List;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 /** Muzzle FX of a held pack gun from its idle-pose sockets. Render thread. */
 final class PackItemFx {
@@ -30,15 +33,18 @@ final class PackItemFx {
     private final Matrix4f eject;
     /** MAG_SOCKET slot; -1 => none. */
     private final int magSlot;
+    private final Function<RigRole, Matrix4fc> slots;
     /** Underbarrel muzzle / eject, model space. */
     private final Matrix4f underbarrel = new Matrix4f();
 
-    PackItemFx(GunDef gun, Matrix4f[] palette, Matrix4f muzzle, @Nullable Matrix4f eject, int magSlot) {
+    PackItemFx(GunDef gun, Matrix4f[] palette, Matrix4f muzzle, @Nullable Matrix4f eject, int magSlot,
+               ToIntFunction<RigRole> slot) {
         this.gun = gun;
         this.palette = palette;
         this.muzzle = muzzle;
         this.eject = eject;
         this.magSlot = magSlot;
+        slots = role -> slot.applyAsInt(role) < 0 ? null : palette[slot.applyAsInt(role)];
     }
 
     /** {@code e}: entity being drawn; {@code at}: camera-relative. */
@@ -62,6 +68,9 @@ final class PackItemFx {
             for (SocketObservers o : observers) {
                 o.drawn(e, mz, feed);
             }
+        }
+        for (GunDrawObservers o : GunDrawObservers.OBSERVERS.values()) {
+            o.drawn(e, gun, false, at, slots, null, 0);
         }
         Underbarrel.Armed a = Underbarrel.armed(gun, s);
         Vector3f out = ejectNode == null ? TIP.zero()

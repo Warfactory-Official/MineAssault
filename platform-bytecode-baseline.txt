@@ -278,7 +278,6 @@ com.wf.mineassault.grenade.GrenadeContent -> net.neoforged.neoforge.registries.D
 com.wf.mineassault.grenade.GrenadeContent -> net.neoforged.neoforge.registries.DeferredRegister#createDataComponents
 com.wf.mineassault.grenade.GrenadeHandling -> net.minecraft.server.level.ServerPlayer#serverLevel
 com.wf.mineassault.grenade.GrenadeHandling -> net.minecraft.world.entity.Entity#getRandom
-com.wf.mineassault.grenade.GrenadeHandling -> net.minecraft.world.item.ItemStack#is
 com.wf.mineassault.grenade.GrenadeHandling -> net.minecraft.world.item.ItemStack#set
 com.wf.mineassault.grenade.GrenadeHandling -> net.minecraft.world.level.Level#getGameTime
 com.wf.mineassault.grenade.GrenadeHandling -> net.minecraft.world.level.Level#playSound

@@ -9,6 +9,9 @@ import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -36,11 +39,17 @@ public final class CompatibilityTooltip {
         if (!expanded(lines, flag) || !names()) {
             return;
         }
-        ammo(calibres(def), lines);
+        List<ItemStack> cells = cellItems(def);
+        if (cells.isEmpty()) {
+            ammo(calibres(def), lines);
+        } else {
+            heading(lines, "ammo");
+            cells.forEach(cell -> entry(lines, cell.getHoverName()));
+        }
 
         heading(lines, "magazines");
         if (def.magazines().isEmpty()) {
-            none(lines, "internal_feed");
+            none(lines, cells.isEmpty() ? "internal_feed" : "none");
         } else {
             def.magazines().forEach(id -> entry(lines, itemName(id)));
         }
@@ -64,11 +73,12 @@ public final class CompatibilityTooltip {
     /** Icon rows; the client component draws them only while Shift held and Ctrl not. */
     public static Optional<CompatibilityRows> rows(GunDef def) {
         List<CompatibilityRows.Row> rows = new ArrayList<>();
+        List<ItemStack> cells = cellItems(def);
         rows.add(new CompatibilityRows.Row(Component.translatable("mineassault.tooltip.row.ammo"),
-                ammoIcons(calibres(def)), Component.translatable("mineassault.tooltip.none")));
+                cells.isEmpty() ? ammoIcons(calibres(def)) : cells, Component.translatable("mineassault.tooltip.none")));
         rows.add(new CompatibilityRows.Row(Component.translatable("mineassault.tooltip.row.magazines"),
                 def.magazines().stream().map(CompatibilityTooltip::icon).filter(Objects::nonNull).toList(),
-                Component.translatable("mineassault.tooltip.internal_feed")));
+                Component.translatable(cells.isEmpty() ? "mineassault.tooltip.internal_feed" : "mineassault.tooltip.none")));
         Map<Slot, List<ItemStack>> bySlot = new TreeMap<>();
         attachments(def).forEach((id, option) -> {
             ItemStack icon = icon(id);
@@ -102,6 +112,22 @@ public final class CompatibilityTooltip {
             }
         }
         return List.copyOf(calibres);
+    }
+
+    /** Cell feed (energy / fluid): the items it is fed from, its tag expanded; empty for any other feed. */
+    private static List<ItemStack> cellItems(GunDef def) {
+        if (!(def.feed() instanceof GunDef.Feed.Cell c)) {
+            return List.of();
+        }
+        GunDef.Accepts a = c.accepts();
+        List<ItemStack> items = new ArrayList<>();
+        if (a.tag() != null) {
+            BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, a.tag()))
+                    .forEach(h -> items.add(new ItemStack(h)));
+        } else {
+            a.ids().forEach(id -> BuiltInRegistries.ITEM.getOptional(id).ifPresent(i -> items.add(new ItemStack(i))));
+        }
+        return items;
     }
 
     private static List<ItemStack> ammoIcons(List<ResourceLocation> calibres) {

@@ -55,6 +55,8 @@ public final class GunAnimator {
         public GunAction action;
         /** s into {@link #action}'s step; clipless steps too (procedural mode switch). */
         public float actionElapsed;
+        /** loadLoop steps of the running load already finished: rounds seated, the server's count may trail them. */
+        public int loaded;
         /** Outgoing layers, newest first; weights sum to {@code 1 - weight}. */
         public int fromCount;
         public final String[] fromClip = new String[MAX_FADES];
@@ -205,6 +207,11 @@ public final class GunAnimator {
      * (first frame = base: no delta). {@code sprint}: masked sprint layer weight before the action gate.
      */
     public void layers(float bipod, float mode, float sprint, boolean triggerHeld, float now, Sample out) {
+        layers(bipod, mode, sprint, triggerHeld, false, now, out);
+    }
+
+    public void layers(float bipod, float mode, float sprint, boolean triggerHeld, boolean altTriggerHeld,
+                       float now, Sample out) {
         List<GunDef.Segment> segs = animations.get(GunAction.BIPOD);
         out.bipodClip = null;
         if (segs != null && bipod > 0) {
@@ -228,7 +235,7 @@ public final class GunAnimator {
         out.spin = spin;
         out.stateLayerCount = 0;
         for (LayerState stateLayer : stateLayers) {
-            stateLayer.sample(triggerHeld, triggerProgress, now, out);
+            stateLayer.sample(triggerHeld, altTriggerHeld, triggerProgress, now, out);
         }
         segs = animations.get(GunAction.SPRINT);
         out.sprintClip = null;
@@ -288,7 +295,7 @@ public final class GunAnimator {
             this.definition = definition;
         }
 
-        private void sample(boolean triggerHeld, float progress, float now, Sample out) {
+        private void sample(boolean triggerHeld, boolean altTriggerHeld, float progress, float now, Sample out) {
             // TODO: Drive rotary mechanisms from RPM and model-axis metadata instead of authored loop time.
             if (definition.activation() == GunDef.LayerActivation.TRIGGER_PROGRESS) {
                 GunDef.Segment m = definition.loop();
@@ -305,6 +312,7 @@ public final class GunAnimator {
             }
             boolean active = switch (definition.activation()) {
                 case TRIGGER_HELD -> triggerHeld;
+                case ALT_TRIGGER_HELD -> altTriggerHeld;
                 case TRIGGER_PROGRESS -> throw new IllegalStateException();
             };
             if (active && (phase == LayerPhase.OFF || phase == LayerPhase.EXIT)) {
@@ -540,6 +548,15 @@ public final class GunAnimator {
         }
         actionEnd = now + (other.actionEnd - other.actionStart);
         revealAt = other.revealAt;
+    }
+
+    /** Running action's start / end on the {@link LocalGun} clock, s (hold editor: the preview scrubber). */
+    public float actionStartS() {
+        return actionStart;
+    }
+
+    public float actionEndS() {
+        return actionEnd;
     }
 
     /** Running action's weight, eased in and out over {@code fade} s at its ends; none => 0. */
@@ -924,6 +941,7 @@ public final class GunAnimator {
 
     /** Action clip; clipless step => base pose, still reporting the action. */
     private void resolve(float now, float ads, Sample out) {
+        out.loaded = 0;
         if (!steps.isEmpty()) {
             resolveAction(now, out);
             if (out.clip != null) {
@@ -948,6 +966,7 @@ public final class GunAnimator {
                 break;
             }
             e -= c.duration;
+            if (c.action == GunAction.LOAD_LOOP) out.loaded++;
         }
         out.action = s.action;
         out.actionElapsed = e;

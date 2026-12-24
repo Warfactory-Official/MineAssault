@@ -245,6 +245,9 @@ public class GunPoser {
     public void blendState(GunAnimator.Sample s) {
         blend(table, blend, s, clipOf, drivenOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest, a,
                 blendScratch);
+        cutHeldRound(s);
+        if (HoldEdits.capturing()) HoldEdits.captureClip(def, table, a);
+        HoldEdits.apply(def, table, a, s);
         splitHandFades(s);
         turnSelector(s);
         engageSafety(s);
@@ -316,6 +319,24 @@ public class GunPoser {
 
     private static float offset(float[] state, float[] rest, int o) {
         return Vector3f.distanceSquared(state[o], state[o + 1], state[o + 2], rest[o], rest[o + 1], rest[o + 2]);
+    }
+
+    /**
+     * After a seated round (loadLoop finished) the held node takes the incoming clip only: a crossfade would draw the
+     * seated round back out of its chamber.
+     */
+    private void cutHeldRound(GunAnimator.Sample s) {
+        int node = roleSlot(RigRole.HELD_ROUND);
+        if (s.loaded == 0 || node < 0 || s.fromCount == 0) return;
+        if (splitState == null) splitState = table.newScratch();
+        for (int i = 0; i < s.baseCount(); i++) {
+            savedWeights[i] = s.baseWeight(i);
+            s.setBaseWeight(i, i == 0 ? 1 : 0);
+        }
+        blend(table, blend, s, clipOf, drivenOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest,
+                splitState, blendScratch);
+        for (int i = 0; i < s.baseCount(); i++) s.setBaseWeight(i, savedWeights[i]);
+        System.arraycopy(splitState, node * NodeTable.TRS_STRIDE, a, node * NodeTable.TRS_STRIDE, NodeTable.TRS_STRIDE);
     }
 
     /** Mode switch share of the hand's reach to the paddle; lever turns over the drag after it. */
@@ -930,6 +951,8 @@ public class GunPoser {
         // own blend: runs inside a frame's blend when a clip binds lazily; shared => that frame half idle
         blend(table, new AnimationBlend(6 + 2 * GunAnimator.MAX_FADES + GunAnimator.MAX_STATE_LAYERS), ref, clipOf,
                 drivenOf, null, null, Map.of(), null, null, state, new BlendEvaluator.Scratch());
+        if (HoldEdits.capturing()) HoldEdits.captureRef(def, state);
+        HoldEdits.apply(def, table, state, ref);
         GltfPose.evaluate(skeleton.layout(), state, out, GltfMorphLayout.NONE, null, scratch);
         return out;
     }
@@ -1176,6 +1199,10 @@ public class GunPoser {
                              @Nullable BlendMask sprintMask,
                              @Nullable BlendMask sprintRest, float[] out, BlendEvaluator.Scratch scratch) {
         blend.clear();
+        // Override layers sum per node with the clips under them (e_i = weight x mask) and normalise: a spinning rotor layer at
+        // weight 1 over the base at weight 1 showed half of itself (half rate, snapping back each half turn). Everything under
+        // a state layer is masked by 1 - w on the nodes the layer drives, so the pair sums to 1 and the layer takes its share.
+        BlendMask under = stateLayerClear(table, s, clips);
         BlendMask sprintOn = sprintMask, sprintOff = sprintRest;
         if (s.sprintClip != null && sprintOn == null) {
             BlendMask[] sprintDriven = driven.apply(s.sprintClip);
@@ -1187,17 +1214,17 @@ public class GunPoser {
         float w = s.sprintClip == null || sprintOn == null ? 0 : Math.min(1, s.sprintWeight);
         BlendMask[] fire = s.fireClip == null ? null : driven.apply(s.fireClip);
         if (fire == null) {
-            base(table, blend, s, clips, driven, 1 - w, BlendMask.ALL);
+            base(table, blend, s, clips, driven, 1 - w, under);
         } else {
-            base(table, blend, s, clips, driven, 1 - w, fire[1]);
-            base(table, blend, s, clips, driven, (1 - w) * (1 - s.fireWeight), fire[0]);
+            base(table, blend, s, clips, driven, 1 - w, both(table, fire[1], under));
+            base(table, blend, s, clips, driven, (1 - w) * (1 - s.fireWeight), both(table, fire[0], under));
         }
         if (w > 0) {
-            base(table, blend, s, clips, driven, w, sprintOff);
-            blend.override(clips.apply(s.sprintClip), s.sprintTime, w, sprintOn);
+            base(table, blend, s, clips, driven, w, both(table, sprintOff, under));
+            blend.override(clips.apply(s.sprintClip), s.sprintTime, w, both(table, sprintOn, under));
         }
         if (fire != null) {
-            blend.override(clips.apply(s.fireClip), s.fireTime, s.fireWeight, fire[0]);
+            blend.override(clips.apply(s.fireClip), s.fireTime, s.fireWeight, both(table, fire[0], under));
         }
         if (s.bipodClip != null) {
             blend.additive(clips.apply(s.bipodClip), s.bipodTime, 1, BlendMask.ALL, bipodRef);
@@ -1213,11 +1240,34 @@ public class GunPoser {
                 if (reference != null) {
                     blend.additive(motion, s.stateLayerTime[i], weight, BlendMask.ALL, reference);
                 }
-            } else {
-                blend.override(motion, s.stateLayerTime[i], weight, BlendMask.ALL);
+            } else if (motion != null) {
+                blend.override(motion, s.stateLayerTime[i], weight, BlendMask.drivenBy(table, motion));
             }
         }
         BlendEvaluator.evaluate(table, blend, out, scratch);
+    }
+
+    /** {@code 1 - w d} per node over the override state layers ({@code w} weight, {@code d} 1 on nodes the clip drives); ALL if none. */
+    private static BlendMask stateLayerClear(NodeTable table, GunAnimator.Sample s, Function<String, GltfAnimation> clips) {
+        float[] keep = null;
+        for (int i = 0; i < s.stateLayerCount; i++) {
+            GltfAnimation motion = s.stateLayerAdditive[i] ? null : clips.apply(s.stateLayerClip[i]);
+            if (motion == null) {
+                continue;
+            }
+            BlendMask driven = BlendMask.drivenBy(table, motion);
+            if (driven.isAll()) {
+                continue;
+            }
+            if (keep == null) {
+                keep = new float[table.nodeCount()];
+                java.util.Arrays.fill(keep, 1F);
+            }
+            for (int n = 0; n < keep.length; n++) {
+                keep[n] *= 1 - s.stateLayerWeight[i] * driven.weight(n);
+            }
+        }
+        return keep == null ? BlendMask.ALL : BlendMask.weights(table, keep);
     }
 
     private static void base(NodeTable table, AnimationBlend blend, GunAnimator.Sample s,

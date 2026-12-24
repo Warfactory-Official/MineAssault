@@ -64,6 +64,7 @@ public final class Switching {
     public static void onPlayerTick(PlayerTickEvent.Pre e) {
         if (e.getEntity() instanceof ServerPlayer p) {
             update(p);
+            GunActions.topUpInventoryCell(p);
         }
     }
 

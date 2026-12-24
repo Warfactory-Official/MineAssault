@@ -111,7 +111,7 @@ class MotionResolverTest {
         for (var lever : new MotionDef.Held[]{null, new MotionDef.Held(0.25F, 0.45F)}) {
             var motion = new MotionDef(Ids.parse("test:motion/ak_switch"), family, GunAction.MODE_SWITCH,
                     Ids.parse("test:models/motion/ak_switch.glb"), "modeSwitch", 0, 0.7F, 1, List.of(), null, 0, false,
-                    null, lever, null, false);
+                    null, null, null, lever, null, false);
             assertEquals(lever != null, MotionResolver.withFamilyMotions(Map.of(motion.id(), motion),
                     BASE.guns().get(PackLoaderTest.rl("matestg:rifle")).withAnimationFamily(family), true)
                     .animations().containsKey(GunAction.MODE_SWITCH));
@@ -128,7 +128,7 @@ class MotionResolverTest {
 
     private static MotionDef lever(GunAction action, float from, float to) {
         return new MotionDef(Ids.parse("test:m"), Ids.parse("test:f"), action, Ids.parse("test:m.glb"), "c", 0, 0.7F, 1,
-                List.of(), null, 0, false, null, new MotionDef.Held(from, to), null, false);
+                List.of(), null, 0, false, null, null, null, new MotionDef.Held(from, to), null, false);
     }
 
     @Test
@@ -142,6 +142,6 @@ class MotionResolverTest {
 
     private static MotionDef stock(GunAction action) {
         return new MotionDef(Ids.parse("test:m"), Ids.parse("test:f"), action, Ids.parse("test:m.glb"), "c", 0, 0.7F, 1,
-                List.of(), null, 0, false, null, null, new MotionDef.Held(0.2F, 0.5F), false);
+                List.of(), null, 0, false, null, null, null, null, new MotionDef.Held(0.2F, 0.5F), false);
     }
 }

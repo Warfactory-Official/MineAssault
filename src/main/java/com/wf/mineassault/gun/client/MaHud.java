@@ -175,6 +175,8 @@ public final class MaHud {
                         keyHint("!gun.disposable", GunHud.svg("hint_reload"), hintLabel("reload"), false, key("reload")),
                         keyHint("gun.manual", GunHud.svg("hint_cycle"), hintLabel("cycle"), false, key("cycle")),
                         keyHint("gun.modes > 1", GunHud.svg("hint_mode"), hintLabel("mode"), false, key("fire_mode")),
+                        keyHint("gun.alt", hintLabel("alt_fire"), false, key("alt_fire")),
+                        keyHint("gun.alt_aim", hintLabel("alt_fire"), false, "key.use"),
                         keyHint("!gun.disposable", GunHud.svg("hint_mag_check"), hintLabel("mag_check"), false, key("mag_check")),
                         keyHint("gun.slots", GunHud.svg("hint_attachments"), hintLabel("attachments"), false, key("attachments")),
                         keyHint("true", GunHud.svg("hint_kneel"), hintLabel("kneel"), false, key("kneel")),
@@ -269,6 +271,8 @@ public final class MaHud {
             memo();
             return light;
         });
+        Signals.bool(SUBJECT, "alt", g -> armed().def().mechanics().alt() != null && !armed().def().mechanics().alt().aim());
+        Signals.bool(SUBJECT, "alt_aim", g -> armed().def().mechanics().alt() != null && armed().def().mechanics().alt().aim());
         Signals.bool(SUBJECT, "under", g -> {
             memo();
             return under;
