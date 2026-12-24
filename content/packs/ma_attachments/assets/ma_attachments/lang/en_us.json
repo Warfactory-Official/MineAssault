@@ -85,5 +85,17 @@
  "item.ma_attachments.pn58": "1PN58 night sight",
  "item.ma_attachments.rmr": "Trijicon RMR",
  "item.ma_attachments.offset_mount": "45-degree offset mount",
- "item.ma_attachments.g33": "EOTECH G33 magnifier"
+ "item.ma_attachments.g33": "EOTECH G33 magnifier",
+ "item.ma_attachments.m4_stock": "M4 Carbine Stock",
+ "item.ma_attachments.car15_stock": "CAR-15 Stock",
+ "item.ma_attachments.sopmod_stock": "SOPMOD Stock",
+ "item.ma_attachments.dd_stock": "DD Carbine Stock",
+ "item.ma_attachments.emod_stock": "EMOD Stock",
+ "item.ma_attachments.slim_stock": "HK Slim-Line Stock",
+ "item.ma_attachments.g95_stock": "HK G95 Stock",
+ "item.ma_attachments.gunfighter_stock": "Gunfighter Stock",
+ "item.ma_attachments.minimal_stock": "Minimalist Stock",
+ "item.ma_attachments.sopmod_stock_tan": "SOPMOD Stock (Tan)",
+ "item.ma_attachments.dd_stock_tan": "DD Carbine Stock (Tan)",
+ "item.ma_attachments.gunfighter_stock_tan": "Gunfighter Stock (Tan)"
 }

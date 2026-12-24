@@ -46,9 +46,18 @@
   "massKg": 3.5,
   "model": "ma_assault:models/hk416.glb",
   "skins": [
-    {"name": "Factory", "texture": "ma_assault:textures/gun/hk416.png"},
-    {"name": "Tan", "texture": "ma_assault:textures/gun/skins/hk416_tan.png"},
-    {"name": "Olive drab", "texture": "ma_assault:textures/gun/skins/hk416_olive.png"}
+    {
+      "name": "Factory",
+      "texture": "ma_assault:textures/gun/hk416.png"
+    },
+    {
+      "name": "Tan",
+      "texture": "ma_assault:textures/gun/skins/hk416_tan.png"
+    },
+    {
+      "name": "Olive drab",
+      "texture": "ma_assault:textures/gun/skins/hk416_olive.png"
+    }
   ],
   "display": {
     "thirdPerson": {
@@ -684,6 +693,24 @@
         "ma_attachments:weapon_light"
       ],
       "rail": "right"
+    },
+    "stock": {
+      "accepts": [
+        "ma_attachments:m4_stock",
+        "ma_attachments:car15_stock",
+        "ma_attachments:sopmod_stock",
+        "ma_attachments:dd_stock",
+        "ma_attachments:emod_stock",
+        "ma_attachments:g95_stock",
+        "ma_attachments:gunfighter_stock",
+        "ma_attachments:minimal_stock",
+        "ma_attachments:sopmod_stock_tan",
+        "ma_attachments:dd_stock_tan",
+        "ma_attachments:gunfighter_stock_tan"
+      ],
+      "hide": [
+        "stock_01"
+      ]
     }
   },
   "barrel": {

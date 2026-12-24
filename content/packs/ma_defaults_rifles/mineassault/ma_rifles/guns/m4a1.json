@@ -46,10 +46,22 @@
   "massKg": 3.0,
   "model": "ma_rifles:models/m4a1.glb",
   "skins": [
-    {"name": "Factory", "texture": "ma_rifles:textures/gun/m4a1.png"},
-    {"name": "Tan", "texture": "ma_rifles:textures/gun/skins/m4a1_tan.png"},
-    {"name": "Olive drab", "texture": "ma_rifles:textures/gun/skins/m4a1_olive.png"},
-    {"name": "Walnut", "texture": "ma_rifles:textures/gun/skins/m4a1_walnut.png"}
+    {
+      "name": "Factory",
+      "texture": "ma_rifles:textures/gun/m4a1.png"
+    },
+    {
+      "name": "Tan",
+      "texture": "ma_rifles:textures/gun/skins/m4a1_tan.png"
+    },
+    {
+      "name": "Olive drab",
+      "texture": "ma_rifles:textures/gun/skins/m4a1_olive.png"
+    },
+    {
+      "name": "Walnut",
+      "texture": "ma_rifles:textures/gun/skins/m4a1_walnut.png"
+    }
   ],
   "display": {
     "thirdPerson": {
@@ -569,6 +581,24 @@
         "ma_attachments:weapon_light"
       ],
       "rail": "top"
+    },
+    "stock": {
+      "accepts": [
+        "ma_attachments:car15_stock",
+        "ma_attachments:sopmod_stock",
+        "ma_attachments:dd_stock",
+        "ma_attachments:emod_stock",
+        "ma_attachments:slim_stock",
+        "ma_attachments:g95_stock",
+        "ma_attachments:gunfighter_stock",
+        "ma_attachments:minimal_stock",
+        "ma_attachments:sopmod_stock_tan",
+        "ma_attachments:dd_stock_tan",
+        "ma_attachments:gunfighter_stock_tan"
+      ],
+      "hide": [
+        "m4a1 stock_2"
+      ]
     }
   },
   "barrel": {

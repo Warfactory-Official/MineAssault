@@ -512,6 +512,24 @@
         "ma_attachments:weapon_light"
       ],
       "rail": "right"
+    },
+    "stock": {
+      "accepts": [
+        "ma_attachments:m4_stock",
+        "ma_attachments:car15_stock",
+        "ma_attachments:dd_stock",
+        "ma_attachments:emod_stock",
+        "ma_attachments:slim_stock",
+        "ma_attachments:g95_stock",
+        "ma_attachments:gunfighter_stock",
+        "ma_attachments:minimal_stock",
+        "ma_attachments:sopmod_stock_tan",
+        "ma_attachments:dd_stock_tan",
+        "ma_attachments:gunfighter_stock_tan"
+      ],
+      "hide": [
+        "stock_Mk18_6"
+      ]
     }
   },
   "barrel": {

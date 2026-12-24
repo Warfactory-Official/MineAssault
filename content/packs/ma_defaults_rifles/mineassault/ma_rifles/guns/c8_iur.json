@@ -46,9 +46,18 @@
   "massKg": 3.3,
   "model": "ma_rifles:models/c8_iur.glb",
   "skins": [
-    {"name": "Factory", "texture": "ma_rifles:textures/gun/c8_iur.png"},
-    {"name": "Tan", "texture": "ma_rifles:textures/gun/skins/c8_iur_tan.png"},
-    {"name": "Olive drab", "texture": "ma_rifles:textures/gun/skins/c8_iur_olive.png"}
+    {
+      "name": "Factory",
+      "texture": "ma_rifles:textures/gun/c8_iur.png"
+    },
+    {
+      "name": "Tan",
+      "texture": "ma_rifles:textures/gun/skins/c8_iur_tan.png"
+    },
+    {
+      "name": "Olive drab",
+      "texture": "ma_rifles:textures/gun/skins/c8_iur_olive.png"
+    }
   ],
   "display": {
     "thirdPerson": {
@@ -591,6 +600,25 @@
         "ma_attachments:weapon_light"
       ],
       "rail": "right"
+    },
+    "stock": {
+      "accepts": [
+        "ma_attachments:m4_stock",
+        "ma_attachments:car15_stock",
+        "ma_attachments:sopmod_stock",
+        "ma_attachments:dd_stock",
+        "ma_attachments:emod_stock",
+        "ma_attachments:slim_stock",
+        "ma_attachments:g95_stock",
+        "ma_attachments:gunfighter_stock",
+        "ma_attachments:minimal_stock",
+        "ma_attachments:sopmod_stock_tan",
+        "ma_attachments:dd_stock_tan",
+        "ma_attachments:gunfighter_stock_tan"
+      ],
+      "hide": [
+        "iur stock_16"
+      ]
     }
   },
   "barrel": {

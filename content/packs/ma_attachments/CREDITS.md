@@ -87,3 +87,15 @@
 - `models/rmr.glb`: Low-Poly Trijicon ACOG scope & RMR reflex sight by notcplkerry (https://sketchfab.com/notcplkerry) (https://sketchfab.com/3d-models/low-poly-trijicon-acog-scope-rmr-reflex-sight-bdc3487c2b5b40148347e1f68c2f1c86)
 - `models/offset_mount.glb`: WF2 offset mount (own model)
 - `models/g33.glb`: Low-Poly EOTech G33 magnifier by notcplkerry (https://sketchfab.com/notcplkerry) (https://sketchfab.com/3d-models/low-poly-eotech-g33-magnifier-0aef1d1c4bcd4499bc348dc3e9b8d9aa)
+- `models/m4_stock.glb`: stock cut from the `m4a1` gun model (see that pack's CREDITS)
+- `models/car15_stock.glb`: stock of "low-poly CAR-15" by D_U (https://sketchfab.com/DU1701), CC-BY-4.0
+- `models/sopmod_stock.glb`: stock cut from the `sr25` gun model (see that pack's CREDITS)
+- `models/dd_stock.glb`: stock cut from the `mk18` gun model (see that pack's CREDITS)
+- `models/emod_stock.glb`: stock cut from the `mk12` gun model (see that pack's CREDITS)
+- `models/slim_stock.glb`: stock cut from the `hk416` gun model (see that pack's CREDITS)
+- `models/g95_stock.glb`: stock cut from the `g95` gun model (see that pack's CREDITS)
+- `models/gunfighter_stock.glb`: stock of "low-poly UAR15 S1" by D_U (https://sketchfab.com/DU1701), CC-BY-4.0
+- `models/minimal_stock.glb`: stock of "low-poly CMMG Mk47 Resolute" by D_U (https://sketchfab.com/DU1701), CC-BY-4.0
+- `models/sopmod_stock_tan.glb`: stock cut from the `sr25` gun model (see that pack's CREDITS)
+- `models/dd_stock_tan.glb`: stock cut from the `mk18` gun model (see that pack's CREDITS)
+- `models/gunfighter_stock_tan.glb`: stock of "low-poly UAR15 S1" by D_U (https://sketchfab.com/DU1701), CC-BY-4.0
