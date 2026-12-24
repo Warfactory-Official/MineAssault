@@ -51,6 +51,8 @@ public final class WeaponPose {
     private static final float PIVOT_REACH = 0.55F;
     /** Carry pivot without a right grip: a rifle's {@link #carryPivot}. */
     static final Vector3fc RUN_PIVOT = new Vector3f(0.14F, -0.31F, 0);
+    /** FOV setting the hip pose is drawn at, degrees. */
+    static final float HIP_FOV = 70;
     /** Barrel off the aim above this => no shots (~0.7 px at 1080p FOV 70). */
     public static final float OFF_AIM_DEG = 0.05F;
     /**
@@ -109,7 +111,23 @@ public final class WeaponPose {
         return !out.equals(in);
     }
 
-    /** Hand pass projection: world FOV + aspect, {@code near} / {@link #HAND_FAR} (image of the world's). */
+    /**
+     * FOV the gun is drawn at, degrees: at the hip as if the FOV setting were {@link #HIP_FOV} (vanilla's fixed hand FOV,
+     * what holds are authored at), at eased {@code ads} 1 the world's (sights and scopes line up with the world).
+     */
+    static float handFov(float worldFov, float settingFov, float ads) {
+        return worldFov * (HIP_FOV / settingFov + (1 - HIP_FOV / settingFov) * ads);
+    }
+
+    /**
+     * Depth factor putting a point of the drawn gun into the world where it is seen: same pixel and size on screen, same
+     * offset from the view axis.
+     */
+    static float worldDepth(float handFov, float worldFov) {
+        return (float) (Math.tan(ViewmodelMath.rad(handFov) / 2) / Math.tan(ViewmodelMath.rad(worldFov) / 2));
+    }
+
+    /** Hand pass projection: {@link #handFov} + window aspect, {@code near} / {@link #HAND_FAR}. */
     public static Matrix4f handProjection(float fovDeg, float aspect, float near, Matrix4f out) {
         return out.setPerspective(ViewmodelMath.rad(fovDeg), aspect, near, HAND_FAR);
     }
