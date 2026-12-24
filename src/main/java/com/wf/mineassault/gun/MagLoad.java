@@ -189,7 +189,7 @@ public final class MagLoad {
 
     private static void end(Session s, End why) {
         PacketDistributor.sendToPlayer(s.player, new LoadEnded(s.seq));
-        if (why == End.INACTIVE) {
+        if (why == End.INACTIVE || s.mag.isEmpty()) {
             return;
         }
         Magazine m = (Magazine) s.mag.getItem();
@@ -219,7 +219,7 @@ public final class MagLoad {
         if (p.isRemoved() || Gates.inactive(p)) {
             return End.INACTIVE;
         }
-        if (p.getInventory().selected != s.slot || p.getMainHandItem() != s.mag) {
+        if (p.getInventory().selected != s.slot || p.getMainHandItem() != s.mag || s.mag.isEmpty()) {
             return End.MOVED;
         }
         if (p.isSprinting()) {

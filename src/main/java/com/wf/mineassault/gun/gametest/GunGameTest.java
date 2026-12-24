@@ -527,6 +527,22 @@ public final class GunGameTest {
                 .thenSucceed();
     }
 
+    /** Emptied stack stays in the slot as the same instance. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void droppedMagazineEndsTheLoad(GameTestHelper h) {
+        FakePlayer p = player(h, RIFLE);
+        p.getInventory().items.set(0, magazine(STANAG, MagContents.EMPTY));
+        p.getInventory().items.set(1, AmmoItems.stack(ball(), 20));
+        MagLoad.start(p, 1, LoadPreset.of(ball()));
+        h.assertTrue(MagLoad.running(p), "started");
+        p.getInventory().removeFromSelected(true);
+        h.runAfterDelay(MagLoad.roundTicks(magazine(STANAG, MagContents.EMPTY), ServerConfig.MAG_LOAD_SECONDS.get(), false) + 2L, () -> {
+            h.assertTrue(!MagLoad.running(p), "ended");
+            h.assertTrue(new PlayerRounds(p).count(ball()) == 20, "no round taken");
+            h.succeed();
+        });
+    }
+
     /** {@code LoadMag}: refusals; mix LAST_N = bottom rounds. */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 400)
     public static void loadPresetRequest(GameTestHelper h) {
