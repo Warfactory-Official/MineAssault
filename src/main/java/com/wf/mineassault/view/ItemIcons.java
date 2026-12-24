@@ -20,6 +20,7 @@ import org.joml.Matrix4f;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,7 +47,8 @@ final class ItemIcons {
     private static final int CELL = 28;
     /** Cells per atlas side. */
     private static final int SIDE = 16;
-    private static final int PER_FRAME = 16;
+    /** Baking per frame; one icon always. */
+    private static final long BUDGET_NANOS = 3_000_000L;
     /** Frames before an icon with a model still loading is baked again. */
     private static final int RETRY = 10;
     /** On-screen size over the atlas's, beyond which the live model is drawn. */
@@ -131,16 +133,31 @@ final class ItemIcons {
         RenderSystem.getModelViewStack().pushMatrix().identity();
         RenderSystem.applyModelViewMatrix();
         Lighting.setupFor3DItems();
-        for (var e : due.subList(0, Math.min(PER_FRAME, due.size()))) {
-            Icon icon = ICONS.computeIfAbsent(e.getKey(), k -> new Icon(cell()));
+        // Never baked first, then longest due: retries of the first slots must not starve the rest.
+        due.sort(Comparator.comparingLong(e -> dueSince(e.getKey())));
+        long end = System.nanoTime() + BUDGET_NANOS;
+        for (var e : due) {
+            Icon icon = ICONS.get(e.getKey());
+            if (icon == null) {
+                icon = new Icon(cell());
+                ICONS.put(e.getKey(), icon);
+            }
             icon.used = frame;
             icon.retry = bake(mc, e.getValue(), icon.cell) ? -1 : frame + RETRY;
             LAST.put(e.getKey().item(), icon);
+            if (System.nanoTime() >= end) {
+                break;
+            }
         }
         RenderSystem.getModelViewStack().popMatrix();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.restoreProjectionMatrix();
         mc.getMainRenderTarget().bindWrite(true);
+    }
+
+    private static long dueSince(Key key) {
+        Icon icon = ICONS.get(key);
+        return icon == null ? -1 : icon.retry;
     }
 
     /** True => every model it draws was loaded. */
