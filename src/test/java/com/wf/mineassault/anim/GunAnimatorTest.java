@@ -251,8 +251,11 @@ class GunAnimatorTest {
         assertEquals(GunAction.LOAD_START, at(a, 5.5F).action);
         assertEquals(GunAction.LOAD_LOOP, at(a, 6.1F).action);
         assertEquals(42.1F, at(a, 6.6F).time, E, "second loop restarts the clip");
+        assertEquals(1, at(a, 6.6F).loaded, "first round seated");
+        assertEquals(2, at(a, 7.4F).loaded);
         assertEquals(GunAction.LOAD_LOOP, at(a, 7.4F).action);
         assertFalse(a.busy(7.51F), "authored loadStart: absent loadEnd takes 0 s");
+        assertEquals(0, at(a, 8F).loaded, "load over: the server's count only");
     }
 
     @Test

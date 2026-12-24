@@ -127,6 +127,9 @@ class GunDrawStateTest {
         assertFalse(noChannel.drop());
         GunDrawState.Plan inStep = GunDrawState.plan(MAGGUN, s, GunAction.MAG_IN_TACTICAL, f, false, false, false);
         assertSame(DRUM, inStep.md().def(), "box already out: incoming seats");
+        GunDrawState.Plan swapped = GunDrawState.plan(MAGGUN, seated(MAGGUN, box(0)), GunAction.RELOAD_EMPTY, f, false, false,
+                false, 0, true);
+        assertEquals(100, swapped.rounds(), "dry gun, one-piece reload: the new box's rounds, not the old one's none");
     }
 
     @Test
@@ -192,6 +195,16 @@ class GunDrawStateTest {
         GunDrawState.Plan stale = plan(SHOTGUN, s, GunAction.LOAD_START_EMPTY, feed(false, false, false, DRUM_IN, r));
         assertNull(stale.md(), "magazine left over from another gun's swap");
         assertSame(SHELL, stale.incomingRound());
+    }
+
+    @Test
+    void seatedRoundsShowBeforeTheServerCountsThem() {
+        int cap = ((GunDef.Feed.Internal) SHOTGUN.feed()).capacity();
+        GunDrawState.Feed f = feed(false, false, false, null, (w, st) -> SHELL);
+        GunState late = internal(SHOTGUN, 1);
+        assertEquals(2, GunDrawState.plan(SHOTGUN, late, GunAction.LOAD_LOOP, f, true, true, true, 2, false).rounds());
+        assertEquals(1, GunDrawState.plan(SHOTGUN, late, GunAction.LOAD_LOOP, f, true, true, true, 0, false).rounds());
+        assertEquals(cap, GunDrawState.plan(SHOTGUN, late, GunAction.LOAD_END, f, true, true, true, cap + 1, false).rounds());
     }
 
     @Test

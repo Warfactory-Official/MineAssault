@@ -53,6 +53,16 @@ final class BeltView {
 
     /** Free hang cap; loose lead out of a box's mouth. */
     private static final int HANG = 96, STUB = 4;
+    /**
+     * Authored {@link RigRole#BELT_MOUTH}: loose lead, links: just the end, the hand pulls the rest out; "gravity" on it this far (rad) about the mouth's Z from
+     * its +Y => it always drapes over the box's -X side. World gravity FORBIDDEN: a lead leaving the box upward is a
+     * pole on its end, flips sides as the gun rolls.
+     */
+    private static final int LEAD = 2;
+    private static final float DRAPE = (float) Math.toRadians(150);
+    private static final Vector3fc ORIGIN = new Vector3f(), UP = new Vector3f(0, 1, 0), CARTRIDGE = new Vector3f(0, 0, 1),
+            PULL = new Vector3f(-(float) Math.sin(DRAPE), (float) Math.cos(DRAPE), 0).mul(9.81F);
+    private static final Matrix4fc UNMOVED = new Matrix4f();
     /** Anchored: links drawn past the mouth along it, into the box (belt end otherwise visible at the opening). */
     private static final int TAIL = 4;
     /**
@@ -97,6 +107,10 @@ final class BeltView {
     private BeltChain empty;
     /** Shared: first and third person draw one gun through different views. */
     private static final BeltSpent SPENT = new BeltSpent();
+    /** Loose lead of an authored mouth, mouth space; {@link #strand}: it on its way to the tray. */
+    @Nullable
+    private BeltChain lead;
+    private final BeltStrand strand = new BeltStrand();
     @Nullable
     private MagazineDef mag;
     private float at, shift, resetAt;
@@ -160,8 +174,11 @@ final class BeltView {
         FRAME.getColumn(2, AXIS).normalize();
         m.transformPosition(rig.playerArmHandModel(OFF_HAND), HAND_AT);
         MotionDef motion = MotionResolver.byClipKey(MineAssault.content(), clipKey);
-        MotionDef.Held held = motion == null ? null : motion.beltHeld();
-        boolean lift = action == GunAction.UNLOAD || action == GunAction.RELOAD_TACTICAL;
+        boolean drawn = motion != null && motion.beltDrawn() != null && clipTime < motion.beltDrawn().to();
+        MotionDef.Held held = motion == null ? null : drawn ? motion.beltDrawn() : motion.beltHeld();
+        // belt.drawn => the old belt has its own window, belt.held lays the new one
+        boolean lift = drawn || action == GunAction.UNLOAD
+                || action == GunAction.RELOAD_TACTICAL && (motion == null || motion.beltDrawn() == null);
         Stage stage = action == null ? Stage.FED
                 : held != null ? clipTime < held.from() ? lift ? Stage.FED : Stage.LOOSE
                 : clipTime < held.to() ? Stage.HELD : lift ? Stage.LOOSE : Stage.FED
@@ -176,7 +193,9 @@ final class BeltView {
             return;
         }
         if (boxed) mouth(rig, magRig, mag.metresPerUnit(), magPose, m, b.pitch());
+        boolean authored = boxed && magRig.beltMouth != null;
         // HELD <-> FED: same belt carried on (beltRemove reverses beltFeed)
+        if (authored && (lead == null || this.mag != mag)) lead = new BeltChain(b.pitch());
         if (chain == null && empty == null || this.mag != mag || stage != this.stage && this.stage != Stage.HELD
                 && !(this.stage == Stage.FED && stage == Stage.HELD) || now < at
                 || debug && ViewObservers.get().beltResetPending()) {
@@ -208,7 +227,10 @@ final class BeltView {
                 .rotate(cam.rotation()).mul(RenderSystem.getModelViewMatrix());
         WORLD.invertAffine(WORLD_INV).transformDirection(G.set(0, -9.81F, 0));
         GUIDES.clear();
-        switch (stage) {
+        if (authored) {
+            BOX.set(m).mul(magPose).mul(magRig.beltMouth).normalize3x3();
+        }
+        switch (authored ? Stage.FED : stage) { // authored: fed belt solved under the strand, carried on when laid
             case FED -> {
                 ROOT.set(FEED_AT);
                 ROOT_OUT.set(OUT);
@@ -246,7 +268,7 @@ final class BeltView {
                 }
             }
         }
-        if (stage != Stage.FED) ROOT_AXIS.set(AXIS).fma(-AXIS.dot(ROOT_OUT), ROOT_OUT).normalize();
+        if (stage != Stage.FED && !authored) ROOT_AXIS.set(AXIS).fma(-AXIS.dot(ROOT_OUT), ROOT_OUT).normalize();
         at = now;
         if (loose == null) {
             empty = null;
@@ -259,22 +281,46 @@ final class BeltView {
             drawEmpty(loose, b, rig, m, exit, fired, Math.max(lifted, pulled), pulled, dt, light, clip, floor, pass);
         }
         if (link != null) {
-            drawLoaded(link, b, rig, mag, fed, boxed, rounds, dt, now, light, clip, floor, pass, debug);
+            drawLoaded(link, b, rig, mag, held, lift, clipTime, authored, fed, boxed, rounds, dt, now, light, clip, floor, pass, debug);
         }
     }
 
-    private void drawLoaded(GemRenderGltfModel link, MagazineDef.Belt b, GunRig rig, MagazineDef mag, boolean fed,
+    private void drawLoaded(GemRenderGltfModel link, MagazineDef.Belt b, GunRig rig, MagazineDef mag,
+                            @Nullable MotionDef.Held held, boolean lift, float clipTime, boolean authored, boolean fed,
                             boolean boxed, int rounds, float dt, float now, int light, @Nullable Matrix4fc clip,
                             double floor, DirectPass pass, boolean debug) {
+        boolean draped = authored && stage == Stage.LOOSE, stranded = authored && !fed;
+        int tail = authored ? 1 : TAIL; // authored mouth = the opening itself, box may be shallow under it (MK108 drum)
         double above = WORLD.transformPosition(C.set(ROOT)).y + origin.y - floor;
         int hang = Double.isNaN(floor) ? HANG : Math.clamp((long) (above / b.pitch()), 0, HANG);
         boolean anchored = boxed && stage != Stage.LOOSE;
         // anchored ramp FORBIDDEN: short count => free hang, kept as a hook into the mouth for seconds (fresh 3P PKM)
         float rampT = anchored ? 1 : Math.min(1F, (now - resetAt) / DRAG_S);
-        int count = Math.min(rounds, Math.round((!boxed ? hang : stage == Stage.LOOSE ? STUB : rounds) * rampT));
-        chain.update(ROOT, ROOT_OUT, ROOT_AXIS, GUIDES, anchored ? END : null, anchored ? INTO : null, count, G, WORLD,
-                dt);
-        int drawn = BeltRenderer.submit(link, chain, chain.links(), fed ? shift : 0, FRAME.identity(),
+        int count = Math.min(rounds, Math.round((!boxed ? hang : stage == Stage.LOOSE && !authored ? STUB : rounds) * rampT));
+        if (!draped) chain.update(ROOT, ROOT_OUT, ROOT_AXIS, GUIDES, anchored ? END : null, anchored ? INTO : null, count,
+                G, WORLD, dt);
+        if (stranded) {
+            drape(lead, Math.min(LEAD, rounds), dt);
+            float g = 0, taut = 0, u = 0;
+            if (!draped && lift) u = 1 - smooth((clipTime - held.from()) / (held.to() - held.from()));
+            else if (!draped) {
+                g = smooth((clipTime - held.from()) / GRAB_S);
+                taut = smooth((clipTime - held.from()) / Math.max(held.to() - held.from() - LAY_S, GRAB_S));
+                u = smooth((clipTime - held.to()) / LAY_S + 1);
+            }
+            strand.lay(lead, BOX, INTO, HAND_AT, g, taut, chain, OUT, u);
+            int n = Math.min(strand.links() + tail, rounds);
+            for (int k = 0; k < n; k++) DirectRenderer.submit(link, null, 0, strand.link(k, TAIL_POSE), light,
+                    OverlayTexture.NO_OVERLAY, ViewObservers.get().tint(ViewObserver.Part.BELT), pass, VariantUv.NONE,
+                    TextureSlots.NONE, DrawLook.BODY);
+            if (debug) {
+                ViewObservers.get().beltDrawn(draped ? lead : chain, rig.def.id(), mag.id(), b.link(), false, anchored,
+                        boxed, rounds, count, 0, n, ROOT, null, HAND_AT, rig.playerArmMotionTargetSlot(OFF_HAND) >= 0,
+                        ROOT_OUT, ROOT_AXIS, GUIDES, anchored ? END : null, anchored ? INTO : null);
+            }
+            return;
+        }
+        int submitted = BeltRenderer.submit(link, chain, chain.links(), fed ? shift : 0, FRAME.identity(),
                 anchored ? null : clip, light, OverlayTexture.NO_OVERLAY, ViewObservers.get().tint(ViewObserver.Part.BELT), pass);
         int last = chain.links() - 1;
         if (anchored && last >= 0) {
@@ -282,7 +328,7 @@ final class BeltView {
             Vector3f z = chain.link(last, TAIL_POSE).getColumn(2, C).fma(-C.dot(INTO), INTO).normalize(),
                     y = z.cross(INTO, TAIL_Y);
             TAIL_POSE.set(INTO.x, INTO.y, INTO.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, 0, 0, 0, 1);
-            for (int k = 1, n = Math.min(TAIL, rounds - last - 1); k <= n; k++) {
+            for (int k = 1, n = Math.min(tail, rounds - last - 1); k <= n; k++) {
                 TAIL_POSE.setTranslation(TAIL_AT.set(INTO).mul(b.pitch() * (k + (fed ? shift : 0)))
                         .add(chain.position(last)));
                 DirectRenderer.submit(link, null, 0, TAIL_POSE, light, OverlayTexture.NO_OVERLAY,
@@ -291,7 +337,7 @@ final class BeltView {
         }
         if (debug) {
             ViewObservers.get().beltDrawn(chain, rig.def.id(), mag.id(), b.link(), fed, anchored, boxed, rounds, count,
-                    shift, drawn, ROOT, anchored ? null : clip, HAND_AT, rig.playerArmMotionTargetSlot(OFF_HAND) >= 0,
+                    shift, submitted, ROOT, anchored ? null : clip, HAND_AT, rig.playerArmMotionTargetSlot(OFF_HAND) >= 0,
                     ROOT_OUT, ROOT_AXIS, GUIDES, anchored ? END : null, anchored ? INTO : null);
         }
     }
@@ -393,6 +439,11 @@ final class BeltView {
         BOX.set(m).mul(magPose);
         BOX.transformPosition(END.set(mouthAt));
         BOX.transformDirection(INTO.set(mouthInto)).normalize();
+    }
+
+    /** Loose lead solved mouth-local: however the box moves, none of it reaches the solver. */
+    static void drape(BeltChain chain, int count, float dt) {
+        chain.update(ORIGIN, UP, CARTRIDGE, List.of(), null, null, count, PULL, UNMOVED, dt);
     }
 
     /** Seated {@link RigRole#BELT_MOUTH} frame -> {@code end} = origin, {@code into} = -Y. */

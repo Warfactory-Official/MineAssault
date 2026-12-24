@@ -176,7 +176,7 @@ class MotionTraceTest {
                     Ids.parse(motionJson.get("family").getAsString()), action(motionJson.get("action").getAsString()),
                     Ids.parse(motionJson.get("model").getAsString()), motionJson.get("clip").getAsString(),
                     motionJson.get("start").getAsFloat(), motionJson.get("end").getAsFloat(),
-                    motionJson.get("speed").getAsFloat(), List.of(), null, 0, false, held(motionJson), window(motionJson, "lever"),
+                    motionJson.get("speed").getAsFloat(), List.of(), null, 0, false, held(motionJson), null, null, window(motionJson, "lever"),
                     window(motionJson, "stock"),
                     motionJson.has("framed") && motionJson.get("framed").getAsBoolean());
             float metres = targetJson.get("metresPerUnit").getAsFloat();

@@ -1,5 +1,8 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.pack.def.MotionDef;
+import com.wf.mineassault.pack.MotionResolver;
+import com.wf.mineassault.MineAssault;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.TextureSlots;
@@ -105,6 +108,8 @@ final class GunDrawState {
     private final Matrix4f underHeld = new Matrix4f();
     private float underUnit;
     private static final Matrix4f CHAMBER = new Matrix4f();
+    /** Internal rounds when the running load began; -1 none. */
+    private int loadBase = -1;
 
     /** HELD_ROUND carries the incoming round itself => only fed ones counted, else +1. */
     static int shownRounds(int rounds, boolean incomingRound, boolean heldRoundNode) {
@@ -181,6 +186,15 @@ final class GunDrawState {
 
     static Plan plan(GunDef def, GunState s, @Nullable GunAction action, Feed feed, boolean dropSlot,
                      boolean dropChannel, boolean heldRoundNode) {
+        return plan(def, s, action, feed, dropSlot, dropChannel, heldRoundNode, 0, false);
+    }
+
+    /**
+     * {@code seated}: internal rounds the running load has put in, shown before the server's count catches up.
+     * {@code swapped}: past the clip's {@link MotionDef#swap}.
+     */
+    static Plan plan(GunDef def, GunState s, @Nullable GunAction action, Feed feed, boolean dropSlot,
+                     boolean dropChannel, boolean heldRoundNode, int seated, boolean swapped) {
         MagRef mag = s.mag().orElse(null);
         boolean reloading = action != null && GunAnimator.reloading(action);
         if (mag != null && !reloading && feed.unloadPending()) {
@@ -193,13 +207,14 @@ final class GunDrawState {
                 dropChannel);
         MagDraw md = MagDraw.of(def, mag == null ? null : mag.def(), mag == null ? 0 : mag.contents().total(),
                 mag == null ? 0 : mag.half(), incoming, reloading || swapping,
-                drop || swapping || MagDraw.inStep(action));
+                drop || swapping || swapped || MagDraw.inStep(action));
         boolean shownMag = md != null && GunAnimator.showsMag(true, action) && md.modelled();
         boolean shownIncoming = md != null && md.incoming();
         int rounds = shownIncoming ? md.rounds() : mag != null ? mag.live()
                 : GunLogic.internalFeed(def) ? s.internal().total() : 0;
         int capacity = shownIncoming ? md.def().capacity() : mag != null ? mag.def().capacity()
                 : def.feed() instanceof GunDef.Feed.Internal in ? in.capacity() : 0;
+        if (mag == null) rounds = Math.max(rounds, Math.min(seated, capacity));
         ResourceLocation round = loading(mag != null, rounds, capacity, action) ? feed.rounds().next(def, s) : null;
         return new Plan(mag, drop, md, shownMag, rounds, capacity, round, shownRounds(rounds, round != null,
                 heldRoundNode), next(GunLogic.feed(def, s), shownIncoming, incoming));
@@ -224,8 +239,17 @@ final class GunDrawState {
         GunState s = lead.step(def, synced, sample.action, sample.actionElapsed, gone,
                 (System.nanoTime() - EPOCH) * 1e-9F, feed.rounds());
         dropSlot = rig.roleSlot(RigRole.MAG_DROP);
-        Plan plan = plan(def, s, sample.action, feed, dropSlot >= 0,
-                rig.hasMotionChannel(sample.clip, MotionChannel.MAGAZINE_DROP), rig.roleSlot(RigRole.HELD_ROUND) >= 0);
+        // count before the first insert + inserts finished; an underbarrel's load is not the host's feed
+        GunAction a = sample.action;
+        boolean hostLoad = (a == GunAction.LOAD_START || a == GunAction.LOAD_START_EMPTY || a == GunAction.LOAD_LOOP
+                || a == GunAction.LOAD_END) && GunLogic.internalFeed(def) && Underbarrel.armed(def, s).def() == def;
+        if (!hostLoad) loadBase = -1;
+        else if (loadBase < 0 && sample.loaded == 0) loadBase = s.internal().total();
+        MotionDef motion = MotionResolver.byClipKey(MineAssault.content(), sample.clip);
+        Plan plan = plan(def, s, a, feed, dropSlot >= 0,
+                rig.hasMotionChannel(sample.clip, MotionChannel.MAGAZINE_DROP), rig.roleSlot(RigRole.HELD_ROUND) >= 0,
+                loadBase < 0 ? 0 : loadBase + sample.loaded,
+                motion != null && motion.swap() != null && sample.time >= motion.swap());
         mag = plan.mag();
         md = plan.md();
         dropRig = plan.drop() ? GunModels.magRig(rig, mag.def()) : null;

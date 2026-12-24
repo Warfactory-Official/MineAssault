@@ -55,6 +55,8 @@ public final class GunAnimator {
         public GunAction action;
         /** s into {@link #action}'s step; clipless steps too (procedural mode switch). */
         public float actionElapsed;
+        /** loadLoop steps of the running load already finished: rounds seated, the server's count may trail them. */
+        public int loaded;
         /** Outgoing layers, newest first; weights sum to {@code 1 - weight}. */
         public int fromCount;
         public final String[] fromClip = new String[MAX_FADES];
@@ -939,6 +941,7 @@ public final class GunAnimator {
 
     /** Action clip; clipless step => base pose, still reporting the action. */
     private void resolve(float now, float ads, Sample out) {
+        out.loaded = 0;
         if (!steps.isEmpty()) {
             resolveAction(now, out);
             if (out.clip != null) {
@@ -963,6 +966,7 @@ public final class GunAnimator {
                 break;
             }
             e -= c.duration;
+            if (c.action == GunAction.LOAD_LOOP) out.loaded++;
         }
         out.action = s.action;
         out.actionElapsed = e;

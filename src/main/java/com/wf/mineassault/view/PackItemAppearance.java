@@ -147,7 +147,8 @@ public final class PackItemAppearance implements ItemAppearance {
         if (gun != null) {
             Matrix4f muzzle = new Matrix4f(idlePalette[role(t, RigRole.MUZZLE)]);
             int port = role(t, RigRole.EJECT);
-            fx = new PackItemFx(gun, idlePalette, muzzle, port >= 0 ? new Matrix4f(idlePalette[port]) : null, magSlot);
+            fx = new PackItemFx(gun, idlePalette, muzzle, port >= 0 ? new Matrix4f(idlePalette[port]) : null, magSlot,
+                    r -> role(t, r));
             mounts = new PackItemMounts(gun, semanticGun, idlePalette, magSlot);
             emptyRoundNodes(t);
         }

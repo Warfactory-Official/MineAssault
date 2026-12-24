@@ -13,14 +13,18 @@ import java.util.Set;
  */
 public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
                         String clip, float start, float end, float speed, List<Float> cuts, @Nullable Float commit,
-                        float tail, boolean reverse, @Nullable Held beltHeld, @Nullable Held lever,
-                        @Nullable Held stock, boolean framed) {
+                        float tail, boolean reverse, @Nullable Held beltHeld, @Nullable Held beltDrawn,
+                        @Nullable Float swap, @Nullable Held lever, @Nullable Held stock, boolean framed) {
     /** Actions with a {@code lever} window: {@code draw} safe -> mode, {@code takedown} mode -> safe. */
     public static final Set<GunAction> LEVER = Set.of(GunAction.DRAW, GunAction.TAKEDOWN, GunAction.MODE_SWITCH);
     /** Actions with a {@code stock} window: {@code draw} unfolds, {@code takedown} folds. */
     public static final Set<GunAction> STOCK = Set.of(GunAction.DRAW, GunAction.TAKEDOWN);
 
-    /** Clip s. {@code beltHeld}: belt lead rides the off hand, grabbed -> in the tray; {@code lever}: selector turns; {@code stock}: stock moves. */
+    /**
+     * Clip s. {@code beltHeld}: belt lead rides the off hand, grabbed -> in the tray; {@code beltDrawn}: the old belt,
+     * off the tray -> back at its box; {@code lever}: selector turns; {@code stock}: stock moves. {@code swap}: one-piece
+     * reload, old magazine out of view => the incoming one shown from here.
+     */
     public record Held(float from, float to) {
     }
 
@@ -64,12 +68,19 @@ public record MotionDef(ResourceLocation id, ResourceLocation family, GunAction 
                 && Math.abs(lever.from() - start - (end - lever.to())) > 1e-3F) {
             throw new IllegalArgumentException("motion lever of modeSwitch needs a window centred in the clip");
         }
+        if (beltDrawn != null && !(beltHeld != null && start <= beltDrawn.from() && beltDrawn.from() < beltDrawn.to()
+                && beltDrawn.to() <= beltHeld.from())) {
+            throw new IllegalArgumentException("motion belt.drawn needs start <= from < to <= belt.held from");
+        }
+        if (swap != null && !(start <= swap && swap <= end)) {
+            throw new IllegalArgumentException("motion swap needs start <= swap <= end");
+        }
     }
 
     public MotionDef(ResourceLocation id, ResourceLocation family, GunAction action, ResourceLocation model,
                      String clip, float start, float end, float speed, List<Float> cuts, @Nullable Float commit,
                      float tail, boolean reverse) {
-        this(id, family, action, model, clip, start, end, speed, cuts, commit, tail, reverse, null, null, null, false);
+        this(id, family, action, model, clip, start, end, speed, cuts, commit, tail, reverse, null, null, null, null, null, false);
     }
 
     /** Folded share of the stock at clip s {@code time}: 0 open, 1 folded; no {@code stock} window => 0. */

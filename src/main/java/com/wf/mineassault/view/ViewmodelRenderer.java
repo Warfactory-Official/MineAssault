@@ -555,6 +555,11 @@ public final class ViewmodelRenderer {
         DirectRenderer.submitPalette(ItemExtensions.appearance(stack.getItem()).skinned(stack, rig.model), rig.palette,
                 rig.morphs, m, light, OverlayTexture.NO_OVERLAY, view.tint(ViewObserver.Part.GUN), DirectPass.HAND, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         SightFocusFx.gun(def, s, rig, m, rig.palette, ads);
+        GunAction action = anim.action(now);
+        for (GunDrawObservers o : GunDrawObservers.OBSERVERS.values()) {
+            o.drawn(p, def, true, m, role -> rig.roleSlot(role) < 0 ? null : rig.palette[rig.roleSlot(role)],
+                    action, action == null ? 0 : now - anim.actionStartS());
+        }
         DRAW_STATE.drawHeldRounds(rig, m, light, DirectPass.HAND);
         DRAW_STATE.drawChamber(rig, m, light, DirectPass.HAND);
         if (DRAW_STATE.letGo(rig, TIP)) {

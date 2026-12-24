@@ -245,6 +245,7 @@ public class GunPoser {
     public void blendState(GunAnimator.Sample s) {
         blend(table, blend, s, clipOf, drivenOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest, a,
                 blendScratch);
+        cutHeldRound(s);
         if (HoldEdits.capturing()) HoldEdits.captureClip(def, table, a);
         HoldEdits.apply(def, table, a, s);
         splitHandFades(s);
@@ -318,6 +319,24 @@ public class GunPoser {
 
     private static float offset(float[] state, float[] rest, int o) {
         return Vector3f.distanceSquared(state[o], state[o + 1], state[o + 2], rest[o], rest[o + 1], rest[o + 2]);
+    }
+
+    /**
+     * After a seated round (loadLoop finished) the held node takes the incoming clip only: a crossfade would draw the
+     * seated round back out of its chamber.
+     */
+    private void cutHeldRound(GunAnimator.Sample s) {
+        int node = roleSlot(RigRole.HELD_ROUND);
+        if (s.loaded == 0 || node < 0 || s.fromCount == 0) return;
+        if (splitState == null) splitState = table.newScratch();
+        for (int i = 0; i < s.baseCount(); i++) {
+            savedWeights[i] = s.baseWeight(i);
+            s.setBaseWeight(i, i == 0 ? 1 : 0);
+        }
+        blend(table, blend, s, clipOf, drivenOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest,
+                splitState, blendScratch);
+        for (int i = 0; i < s.baseCount(); i++) s.setBaseWeight(i, savedWeights[i]);
+        System.arraycopy(splitState, node * NodeTable.TRS_STRIDE, a, node * NodeTable.TRS_STRIDE, NodeTable.TRS_STRIDE);
     }
 
     /** Mode switch share of the hand's reach to the paddle; lever turns over the drag after it. */

@@ -57,6 +57,7 @@ abstract class GameRendererMixin {
     private void mineassault$reticle(Camera camera, float partialTick, Matrix4f projection, CallbackInfo ci,
                                      @Local PoseStack pose) {
         ViewmodelRenderer.drawSpectated(pose, partialTick);
+        GunDrawObservers.OBSERVERS.values().forEach(GunDrawObservers::overlay);
         Reticle.draw();
         Reticle.drawScreen();
     }

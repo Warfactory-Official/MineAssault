@@ -17,6 +17,7 @@ import com.wf.mineassault.pack.Round;
 import com.wf.mineassault.pack.SemanticRig;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
+import com.wf.mineassault.view.GunDrawObservers;
 import com.wf.mineassault.view.SpectateView;
 import com.wf.mineassault.view.ThirdPersonGuns;
 import com.wf.wflib.audio.api.Report;
@@ -139,6 +140,7 @@ public final class GunFx {
             GunSoundKeys.segments(def, GunAction.FIRE_LAST, now(0), (at, s) -> CUES.add(new Cue(id, at, s)));
         }
         MuzzleFx.shot(shooter, def, state, fired);
+        GunDrawObservers.OBSERVERS.values().forEach(o -> o.shot(shooter, def));
         ThirdPersonAnim.once(shooter, GunAction.FIRE);
         ThirdPersonGuns.shot(shooter, last);
     }
