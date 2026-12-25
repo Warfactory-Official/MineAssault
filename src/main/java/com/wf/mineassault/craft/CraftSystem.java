@@ -3,10 +3,7 @@ package com.wf.mineassault.craft;
 import com.wf.mineassault.MineAssaultSystem;
 import com.wf.mineassault.craft.client.CraftScreen;
 import com.wf.mineassault.craft.gametest.CraftGameTest;
-import com.wf.mineassault.pack.PackItems;
 import com.wf.mineassault.pack.gametest.GameTestSetup;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
@@ -38,8 +35,7 @@ public final class CraftSystem implements MineAssaultSystem {
         CraftContent.register(modBus);
         modBus.addListener(PackData::onAddPackFinders);
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, e -> {
-            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS
-                    || e.getTabKey().equals(ResourceKey.create(Registries.CREATIVE_MODE_TAB, PackItems.tabId(PackItems.PARTS)))) {
+            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 for (Station s : Station.values()) {
                     e.accept(CraftContent.item(s));
                 }
