@@ -309,7 +309,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
 
     public enum Hold implements Named {
         PISTOL("pistol"), SHOULDER("shoulder"),
-        /** Carried low by the right grip (minigun: top handle); ADS refused. */
+        /** Carried low by the right grip (minigun: top handle); ADS only through a fitted sight. */
         HIP("hip");
 
         private final String key;
