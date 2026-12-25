@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "armor/plates",
+  "ingredients": [
+    {
+      "item": "minecraft:quartz",
+      "count": 8
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 2
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_plates:rf3_alumina",
+    "count": 1
+  }
+}

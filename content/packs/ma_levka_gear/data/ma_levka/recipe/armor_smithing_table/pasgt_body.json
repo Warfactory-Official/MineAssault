@@ -1,0 +1,30 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "armor/vests",
+  "ingredients": [
+    {
+      "item": "minecraft:leather",
+      "count": 6
+    },
+    {
+      "item": "minecraft:string",
+      "count": 4
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 4
+    },
+    {
+      "tag": "minecraft:wool",
+      "count": 8
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "ma_levka:pasgt_body",
+    "count": 1
+  }
+}

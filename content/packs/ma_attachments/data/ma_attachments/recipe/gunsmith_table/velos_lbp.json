@@ -1,0 +1,18 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "attachments/muzzle",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 2
+    },
+    {
+      "tag": "minecraft:wool",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_attachments:velos_lbp",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "guns/shotguns",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 11
+    },
+    {
+      "tag": "minecraft:planks",
+      "count": 5
+    }
+  ],
+  "result": {
+    "id": "ma_shotguns:rem870",
+    "count": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "attachments/grips",
+  "ingredients": [
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 5
+    }
+  ],
+  "result": {
+    "id": "ma_attachments:magpul_afg",
+    "count": 1
+  }
+}

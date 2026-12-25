@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "guns/ww2",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 28
+    },
+    {
+      "tag": "minecraft:planks",
+      "count": 8
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "ma_ww2:dp27",
+    "count": 1
+  }
+}

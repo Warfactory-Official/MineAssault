@@ -1,0 +1,26 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "armor/helmets",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 16
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "minecraft:glass_pane",
+      "count": 2
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_levka:altyn",
+    "count": 1
+  }
+}

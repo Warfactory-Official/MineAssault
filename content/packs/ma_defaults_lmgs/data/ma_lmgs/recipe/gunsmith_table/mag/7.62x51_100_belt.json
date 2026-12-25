@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "magazines/machine_guns",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 2
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 14
+    },
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_lmgs:mag/7.62x51_100_belt",
+    "count": 1
+  }
+}

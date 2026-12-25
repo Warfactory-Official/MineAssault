@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "magazines/smgs",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 2
+    },
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_smgs:mag/4.6x30_20",
+    "count": 1
+  }
+}

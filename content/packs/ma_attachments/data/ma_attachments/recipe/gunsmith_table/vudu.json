@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "attachments/sights",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 2
+    },
+    {
+      "item": "minecraft:glass",
+      "count": 2
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_attachments:vudu",
+    "count": 1
+  }
+}

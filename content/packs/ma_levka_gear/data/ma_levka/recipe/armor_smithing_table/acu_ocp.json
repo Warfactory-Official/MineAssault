@@ -1,0 +1,18 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "clothing/jackets",
+  "ingredients": [
+    {
+      "tag": "minecraft:wool",
+      "count": 4
+    },
+    {
+      "item": "minecraft:string",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_levka:acu_ocp",
+    "count": 1
+  }
+}

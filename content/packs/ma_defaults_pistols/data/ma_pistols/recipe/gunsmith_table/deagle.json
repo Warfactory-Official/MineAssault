@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "guns/pistols",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 8
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_pistols:deagle",
+    "count": 1
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:ammo_press",
+  "group": "grenades/hand",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gunpowder",
+      "count": 1
+    },
+    {
+      "item": "minecraft:glowstone_dust",
+      "count": 3
+    }
+  ],
+  "result": {
+    "id": "ma_grenades:m84",
+    "count": 1
+  }
+}

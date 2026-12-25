@@ -1,0 +1,18 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "armor/helmets",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 5
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_ww1:stahlhelm",
+    "count": 1
+  }
+}

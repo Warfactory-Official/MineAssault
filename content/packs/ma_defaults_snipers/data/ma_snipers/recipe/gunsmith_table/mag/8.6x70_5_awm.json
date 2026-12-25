@@ -1,0 +1,18 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "magazines/snipers",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_snipers:mag/8.6x70_5_awm",
+    "count": 1
+  }
+}

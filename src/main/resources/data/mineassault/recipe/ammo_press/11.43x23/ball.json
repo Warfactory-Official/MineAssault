@@ -1,0 +1,35 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "mineassault:ammo_press"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "wflib:cartridge_11_43x23"
+    }
+  ],
+  "type": "mineassault:ammo_press",
+  "group": "rounds/pistol",
+  "ingredients": [
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 4
+    },
+    {
+      "item": "minecraft:gunpowder",
+      "count": 3
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "wflib:cartridge_11_43x23",
+    "count": 30,
+    "components": {
+      "wflib:ammo_variant": "wflib:11.43x23/ball"
+    }
+  }
+}

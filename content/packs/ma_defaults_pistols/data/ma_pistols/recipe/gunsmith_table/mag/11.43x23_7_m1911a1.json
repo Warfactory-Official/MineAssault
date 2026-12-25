@@ -1,0 +1,18 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "magazines/pistols",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_pistols:mag/11.43x23_7_m1911a1",
+    "count": 1
+  }
+}

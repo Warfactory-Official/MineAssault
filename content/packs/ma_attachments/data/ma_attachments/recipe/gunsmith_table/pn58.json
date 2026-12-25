@@ -1,0 +1,26 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "attachments/sights",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 6
+    },
+    {
+      "item": "minecraft:glass",
+      "count": 2
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 1
+    },
+    {
+      "item": "minecraft:golden_carrot",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_attachments:pn58",
+    "count": 1
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "guns/snipers",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 17
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 3
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "ma_snipers:dtsrs",
+    "count": 1
+  }
+}

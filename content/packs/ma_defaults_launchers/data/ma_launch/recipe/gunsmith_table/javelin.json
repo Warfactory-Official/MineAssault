@@ -1,0 +1,30 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "guns/launchers",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 36
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 4
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 2
+    },
+    {
+      "item": "minecraft:ender_eye",
+      "count": 1
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_launch:javelin",
+    "count": 1
+  }
+}

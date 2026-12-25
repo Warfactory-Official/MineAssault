@@ -1,0 +1,43 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "mineassault:ammo_press"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "wflib:cartridge_9m32m"
+    }
+  ],
+  "type": "mineassault:ammo_press",
+  "group": "rounds/launcher",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 9
+    },
+    {
+      "item": "minecraft:gunpowder",
+      "count": 9
+    },
+    {
+      "item": "minecraft:tnt",
+      "count": 2
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 4
+    },
+    {
+      "item": "minecraft:ender_eye",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "wflib:cartridge_9m32m",
+    "count": 1,
+    "components": {
+      "wflib:ammo_variant": "wflib:9m32m/missile"
+    }
+  }
+}

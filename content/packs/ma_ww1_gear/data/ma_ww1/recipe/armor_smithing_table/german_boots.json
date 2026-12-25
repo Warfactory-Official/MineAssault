@@ -1,0 +1,18 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "clothing/boots",
+  "ingredients": [
+    {
+      "item": "minecraft:leather",
+      "count": 4
+    },
+    {
+      "item": "minecraft:string",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_ww1:german_boots",
+    "count": 1
+  }
+}

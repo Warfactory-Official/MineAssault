@@ -1,0 +1,14 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "attachments/mounts",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_attachments:offset_mount",
+    "count": 1
+  }
+}

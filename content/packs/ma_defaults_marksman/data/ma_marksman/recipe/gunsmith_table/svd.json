@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "guns/marksman",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 11
+    },
+    {
+      "tag": "minecraft:planks",
+      "count": 7
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_marksman:svd",
+    "count": 1
+  }
+}

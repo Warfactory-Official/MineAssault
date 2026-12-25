@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "attachments/stocks",
+  "ingredients": [
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:brown_dye",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_attachments:dd_stock_tan",
+    "count": 1
+  }
+}

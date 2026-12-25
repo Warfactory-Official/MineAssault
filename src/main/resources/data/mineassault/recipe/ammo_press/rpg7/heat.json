@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "mineassault:ammo_press"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "wflib:cartridge_rpg7"
+    }
+  ],
+  "type": "mineassault:ammo_press",
+  "group": "rounds/launcher",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 3
+    },
+    {
+      "item": "minecraft:gunpowder",
+      "count": 4
+    },
+    {
+      "item": "minecraft:tnt",
+      "count": 1
+    },
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 3
+    }
+  ],
+  "result": {
+    "id": "wflib:cartridge_rpg7",
+    "count": 1,
+    "components": {
+      "wflib:ammo_variant": "wflib:rpg7/heat"
+    }
+  }
+}

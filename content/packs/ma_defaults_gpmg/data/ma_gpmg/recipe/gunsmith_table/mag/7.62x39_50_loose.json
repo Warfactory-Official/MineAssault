@@ -1,0 +1,14 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "magazines/machine_guns",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 10
+    }
+  ],
+  "result": {
+    "id": "ma_gpmg:mag/7.62x39_50_loose",
+    "count": 1
+  }
+}

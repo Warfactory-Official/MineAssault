@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "backpacks/backpacks",
+  "ingredients": [
+    {
+      "item": "minecraft:leather",
+      "count": 8
+    },
+    {
+      "item": "minecraft:string",
+      "count": 4
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_levka:bercut",
+    "count": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "armor/plates",
+  "ingredients": [
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "ma_plates:rf1_pe",
+    "count": 1
+  }
+}

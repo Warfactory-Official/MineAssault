@@ -13,6 +13,7 @@ Contract for the MAPack loader. New imports enter through `tools/mw_to_mapack.py
 <pack>/assets/<ns>/sounds.json + sounds/**.ogg
 <pack>/assets/<ns>/lang/en_us.json                  item.<ns>.<path, '/' -> '.'>
 <pack>/assets/<ns>/animations/<path>.glb            pose set <ns>:<path> (AHF animation GLB)
+<pack>/data/<ns>/recipe/**.json                      [crafting recipes](#crafting-recipes)
 <pack>/mineassault/<ns>/calibres/<path>.json               WFLib calibre <ns>:<path>
 <pack>/mineassault/<ns>/rounds/<path>.json                 WFLib variant <ns>:<path>, or a reference to one
 <pack>/mineassault/<ns>/magazines/<path>.json
@@ -924,6 +925,32 @@ glTF, units = blocks; `S = diag(-1, -1, 1)` of vanilla model space: +Y up, -Z = 
 
 - Worn = WFLib player attachment, not an equipment slot; key `key.wflib.backpack` (B) puts the held backpack on, hold B = wheel to take it off. Panel left of the survival inventory, lock button; unlocked => other players open it through the probe. No nested backpacks.
 - `/reload`: all fields but `model` presence live.
+
+## Crafting recipes
+`data/<ns>/recipe/**.json` in the pack: vanilla datapack recipes, station = `type`.
+
+| type | block |
+|---|---|
+| `mineassault:gunsmith_table` | guns, attachments, magazines |
+| `mineassault:ammo_press` | rounds, grenades |
+| `mineassault:armor_smithing_table` | armour, plates, exoskeletons, clothing, backpacks |
+
+```json
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "guns/rifles",
+  "ingredients": [
+    { "item": "minecraft:iron_ingot", "count": 10 },
+    { "tag": "minecraft:planks", "count": 3 }
+  ],
+  "result": { "id": "ma_rifles:akm", "count": 1 }
+}
+```
+- `ingredients`: 1-6, claimed in order: item before a tag containing it.
+- `group`: `<tab>/<list>`; lang `mineassault.craft.<tab>`, `mineassault.craft.<tab>.<list>`, else the id prettified.
+- Round: `"result": { "id": "wflib:cartridge_5_56x45", "count": 20, "components": { "wflib:ammo_variant": "wflib:5.56x45/ap" } }`.
+- Pack data lies under every other datapack: same path in a world datapack replaces a recipe, `{ "neoforge:conditions": [ { "type": "neoforge:false" } ] }` there removes it.
+- Shipped costs: `python3 tools/craft/recipes.py`. System `craft` off in `mineassault/systems.toml` => no blocks, no recipes.
 
 ## Component mass properties
 

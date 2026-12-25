@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "backpacks/rigs",
+  "ingredients": [
+    {
+      "item": "minecraft:leather",
+      "count": 3
+    },
+    {
+      "item": "minecraft:string",
+      "count": 4
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "ma_ww1:french_belt",
+    "count": 1
+  }
+}

@@ -4,6 +4,7 @@ import com.wf.mineassault.aim.AimSystem;
 import com.wf.mineassault.anim.AnimSystem;
 import com.wf.mineassault.attach.AttachSystem;
 import com.wf.mineassault.coop.CoopSystem;
+import com.wf.mineassault.craft.CraftSystem;
 import com.wf.mineassault.fire.FireSystem;
 import com.wf.mineassault.fx.FxSystem;
 import com.wf.mineassault.grenade.GrenadeSystem;
@@ -46,6 +47,7 @@ public final class MineAssault {
             new FxSystem(),
             new AnimSystem(),
             new ViewSystem(),
+            new CraftSystem(),
             new SoldierSystem(),
             new HarnessSystem(),
             new LabsSystem());

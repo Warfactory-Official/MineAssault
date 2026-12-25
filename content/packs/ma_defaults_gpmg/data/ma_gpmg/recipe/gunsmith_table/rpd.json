@@ -1,0 +1,26 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "guns/machine_guns",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 23
+    },
+    {
+      "tag": "minecraft:planks",
+      "count": 6
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 4
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_gpmg:rpd",
+    "count": 1
+  }
+}

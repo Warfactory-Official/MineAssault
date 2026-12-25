@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "armor/plates",
+  "ingredients": [
+    {
+      "item": "minecraft:quartz",
+      "count": 8
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 6
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_levka:plate_granit_br5",
+    "count": 1
+  }
+}

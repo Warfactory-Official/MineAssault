@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:ammo_press",
+  "group": "grenades/smoke",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gunpowder",
+      "count": 1
+    },
+    {
+      "item": "minecraft:yellow_dye",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_grenades:m18_yellow",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "magazines/crew",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 29
+    },
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_crew:mag/12.7x99_100_can",
+    "count": 1
+  }
+}

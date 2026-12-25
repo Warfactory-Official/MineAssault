@@ -1,0 +1,26 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "attachments/sights",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 3
+    },
+    {
+      "item": "minecraft:glass",
+      "count": 2
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 1
+    },
+    {
+      "item": "minecraft:blaze_powder",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_attachments:reap_ir",
+    "count": 1
+  }
+}

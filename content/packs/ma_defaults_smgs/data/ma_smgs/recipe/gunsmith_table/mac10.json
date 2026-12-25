@@ -1,0 +1,18 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "guns/smgs",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 13
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "ma_smgs:mac10",
+    "count": 1
+  }
+}

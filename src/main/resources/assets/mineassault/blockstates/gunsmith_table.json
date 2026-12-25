@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mineassault:block/gunsmith_table"
+    },
+    "facing=east": {
+      "model": "mineassault:block/gunsmith_table",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mineassault:block/gunsmith_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mineassault:block/gunsmith_table",
+      "y": 270
+    }
+  }
+}

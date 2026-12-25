@@ -1,0 +1,18 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "attachments/muzzle",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "ma_attachments:brake_50_hecate",
+    "count": 1
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "guns/machine_guns",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 29
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 5
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 4
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_lmgs:m60",
+    "count": 1
+  }
+}

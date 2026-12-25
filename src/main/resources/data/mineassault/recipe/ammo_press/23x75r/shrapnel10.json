@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "mineassault:ammo_press"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "wflib:cartridge_23x75r"
+    }
+  ],
+  "type": "mineassault:ammo_press",
+  "group": "rounds/shotgun",
+  "ingredients": [
+    {
+      "item": "minecraft:paper",
+      "count": 2
+    },
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gunpowder",
+      "count": 2
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "wflib:cartridge_23x75r",
+    "count": 8,
+    "components": {
+      "wflib:ammo_variant": "wflib:23x75r/shrapnel10"
+    }
+  }
+}

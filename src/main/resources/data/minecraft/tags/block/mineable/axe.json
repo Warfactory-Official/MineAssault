@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "mineassault:gunsmith_table",
+      "required": false
+    },
+    {
+      "id": "mineassault:armor_smithing_table",
+      "required": false
+    }
+  ]
+}

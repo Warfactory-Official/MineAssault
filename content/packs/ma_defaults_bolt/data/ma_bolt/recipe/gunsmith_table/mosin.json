@@ -1,0 +1,18 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "guns/snipers",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 7
+    },
+    {
+      "tag": "minecraft:planks",
+      "count": 9
+    }
+  ],
+  "result": {
+    "id": "ma_bolt:mosin",
+    "count": 1
+  }
+}

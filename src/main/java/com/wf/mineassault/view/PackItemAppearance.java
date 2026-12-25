@@ -377,6 +377,18 @@ public final class PackItemAppearance implements ItemAppearance {
     }
 
     /** Body box centred, longest side = {@link PackItemBody#GUI_FILL} of the cell, then the gui transform about the centre. */
+    /** GUI context: body width, height in cells; null => model not loaded yet. */
+    @Nullable
+    public float[] guiSize() {
+        if (idlePalette == null) {
+            return null;
+        }
+        PoseStack at = new PoseStack();
+        fit(at, display.gui());
+        float[] b = PackItemBody.box(at.last().pose(), body);
+        return new float[]{b[3] - b[0], b[4] - b[1]};
+    }
+
     private void fit(PoseStack pose, @Nullable Transform t) {
         if (t != null) {
             pose.translate(t.translate().x(), t.translate().y(), t.translate().z());

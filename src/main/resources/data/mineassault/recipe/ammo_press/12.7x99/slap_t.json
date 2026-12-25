@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "mineassault:ammo_press"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "wflib:cartridge_12_7x99"
+    }
+  ],
+  "type": "mineassault:ammo_press",
+  "group": "rounds/heavy",
+  "ingredients": [
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 4
+    },
+    {
+      "item": "minecraft:gunpowder",
+      "count": 5
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 4
+    },
+    {
+      "item": "minecraft:obsidian",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "wflib:cartridge_12_7x99",
+    "count": 5,
+    "components": {
+      "wflib:ammo_variant": "wflib:12.7x99/slap_t"
+    }
+  }
+}

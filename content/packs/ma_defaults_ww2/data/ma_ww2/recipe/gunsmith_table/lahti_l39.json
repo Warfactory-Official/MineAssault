@@ -1,0 +1,26 @@
+{
+  "type": "mineassault:gunsmith_table",
+  "group": "guns/ww2",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 48
+    },
+    {
+      "tag": "minecraft:planks",
+      "count": 40
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 2
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_ww2:lahti_l39",
+    "count": 1
+  }
+}

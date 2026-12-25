@@ -1,0 +1,14 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "armor/plates",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 21
+    }
+  ],
+  "result": {
+    "id": "ma_plates:rf2_steel_heavy",
+    "count": 1
+  }
+}

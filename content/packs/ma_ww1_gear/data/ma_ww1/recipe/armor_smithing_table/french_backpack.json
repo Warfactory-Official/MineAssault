@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "backpacks/backpacks",
+  "ingredients": [
+    {
+      "item": "minecraft:leather",
+      "count": 5
+    },
+    {
+      "item": "minecraft:string",
+      "count": 4
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_ww1:french_backpack",
+    "count": 1
+  }
+}

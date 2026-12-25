@@ -1,0 +1,31 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "mineassault:ammo_press"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "wflib:cartridge_7_62x39"
+    }
+  ],
+  "type": "mineassault:ammo_press",
+  "group": "rounds/rifle",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 2
+    },
+    {
+      "item": "minecraft:gunpowder",
+      "count": 3
+    }
+  ],
+  "result": {
+    "id": "wflib:cartridge_7_62x39",
+    "count": 20,
+    "components": {
+      "wflib:ammo_variant": "wflib:7.62x39/ball"
+    }
+  }
+}

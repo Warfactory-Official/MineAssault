@@ -1,0 +1,26 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "armor/helmets",
+  "ingredients": [
+    {
+      "tag": "minecraft:wool",
+      "count": 3
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 3
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ma_levka:mich2000_3",
+    "count": 1
+  }
+}
