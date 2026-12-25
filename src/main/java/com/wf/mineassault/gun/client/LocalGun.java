@@ -532,7 +532,10 @@ public final class LocalGun {
         Sway.sway(aim, time, seed, out);
         WALK_SWAY.add(time, out);
         recoil.lead(tmp);
-        recoil.flipAt(fireDef.recoil().profile(), now(0) + (float) (time - clock) / 20F, tmp);
+        // asked for outside a tick too (a held beam's render), before any gun is equipped
+        if (fireDef != null) {
+            recoil.flipAt(fireDef.recoil().profile(), now(0) + (float) (time - clock) / 20F, tmp);
+        }
         out[0] += deadzone[0] + tmp[0];
         out[1] += deadzone[1] + tmp[1];
     }
