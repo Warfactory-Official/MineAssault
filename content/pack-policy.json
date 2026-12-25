@@ -1063,21 +1063,12 @@
     "testing": [
       "ma_grenades",
       "ma_launchers",
-      "ma_underbarrel",
-      "mwlevka.levkapack_0.3.0_beta_3",
-      "mwnakara.nakara_1.7",
-      "mwwarzone.warzone0.1",
-      "tz_tacz.tacz_default_gun"
+      "ma_underbarrel"
     ]
   },
   "viewOverrides": {
     "client": {},
-    "testing": {
-      "mwwarzone.warzone0.1": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwwarzone.warzone0.1",
-      "mwlevka.levkapack_0.3.0_beta_3": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwlevka.levkapack_0.3.0_beta_3",
-      "mwnakara.nakara_1.7": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/mw/mwnakara.nakara_1.7",
-      "tz_tacz.tacz_default_gun": "incoming/20261005T213045.526938Z-t1-holomag-eff271da/MAPack/tacz/tacz_default_gun"
-    }
+    "testing": {}
   },
   "notes": [
     "T1 and T2 pack directories were seeded from the active client run to preserve existing model/definition/icon corrections.",
