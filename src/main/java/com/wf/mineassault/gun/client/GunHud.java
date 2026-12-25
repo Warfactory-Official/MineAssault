@@ -113,7 +113,7 @@ public final class GunHud {
         return NAMES;
     }
 
-    /** Spare magazines with rounds in {@code p}'s inventory, loose rounds for an internal feed; disposable => -1. */
+    /** Spare magazines with rounds in {@code p}'s inventory, loose rounds for an internal feed, cells not empty; disposable => -1. */
     static int spares(LocalPlayer p, GunDef def) {
         if (def.disposable() != null) {
             return -1;
@@ -125,7 +125,9 @@ public final class GunHud {
         var items = p.getInventory().items;
         for (int i = 0; i < items.size(); i++) {
             ItemStack st = items.get(i);
-            if (st.getItem() instanceof PackMagazineItem mi && def.magazines().contains(mi.defId())
+            if (def.feed() instanceof GunDef.Feed.Cell c) {
+                n += Cells.accepts(c, st) && Cells.stored(c, st) > 0 ? st.getCount() : 0;
+            } else if (st.getItem() instanceof PackMagazineItem mi && def.magazines().contains(mi.defId())
                     && MagFill.contents(st).total() > 0) {
                 n++;
             }

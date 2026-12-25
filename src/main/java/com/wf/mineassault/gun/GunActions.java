@@ -268,21 +268,25 @@ public final class GunActions {
     }
 
     /**
-     * Accepted cell with the most units, more than the seated one's; lowest slot on ties; -1 none. A stack offers its
-     * single top item ({@link #finishCell} seats one); an {@link GunDef.Feed.Cell#inventory} feed takes the whole stack.
+     * Accepted cell with the most units, more than the seated one's; lowest slot on ties; -1 none. A stack offers
+     * {@link GunDef.Feed.Cell#count} items ({@link #finishCell} seats them); an {@link GunDef.Feed.Cell#inventory} feed takes the whole stack.
      */
     public static int bestCell(Inventory inv, GunDef def, GunState s) {
         GunDef.Feed.Cell feed = (GunDef.Feed.Cell) def.feed();
         int best = -1;
         long bestN = s.cell().isEmpty() ? 0 : Cells.stored(def, s);
         for (int i = 0; i < inv.items.size(); i++) {
-            ItemStack offered = feed.inventory() ? inv.items.get(i) : inv.items.get(i).copyWithCount(1);
+            ItemStack offered = feed.inventory() ? inv.items.get(i) : seatable(feed, inv.items.get(i));
             if (Cells.accepts(feed, offered) && Cells.stored(feed, offered) > bestN) {
                 best = i;
                 bestN = Cells.stored(feed, offered);
             }
         }
         return best;
+    }
+
+    private static ItemStack seatable(GunDef.Feed.Cell feed, ItemStack s) {
+        return s.copyWithCount(Math.min(feed.count(), s.getCount()));
     }
 
     /**
@@ -436,7 +440,8 @@ public final class GunActions {
                 }
                 case UNLOAD -> {
                     if (def.cellFeed()) {
-                        s.cell().ifPresent(c -> p.getInventory().placeItemBackInInventory(c.stack()));
+                        s.cell().ifPresent(c -> Cells.returned((GunDef.Feed.Cell) def.feed(), c.stack())
+                                .forEach(p.getInventory()::placeItemBackInInventory));
                         set(gun, armed, s.withCell(Optional.empty()));
                     } else if (GunLogic.internalFeed(def)) {
                         set(gun, armed, s.withInternal(MagContents.EMPTY).withSpent(0));
@@ -525,18 +530,16 @@ public final class GunActions {
         GunState s = armed.state();
         Inventory inv = p.getInventory();
         ItemStack cand = inv.items.get(r.magSlot);
-        ItemStack one = cand.copyWithCount(1);
-        if (!ItemStack.matches(cand, r.magSnapshot) || !Cells.accepts((GunDef.Feed.Cell) def.feed(), one)) {
+        GunDef.Feed.Cell feed = (GunDef.Feed.Cell) def.feed();
+        ItemStack in = seatable(feed, cand);
+        if (!ItemStack.matches(cand, r.magSnapshot) || !Cells.accepts(feed, in)) {
             return;
         }
-        set(gun, armed, s.withCell(Optional.of(new CellRef(one))));
-        ItemStack old = s.cell().map(CellRef::stack).orElse(ItemStack.EMPTY);
-        if (cand.getCount() == 1) {
-            inv.items.set(r.magSlot, old);
-        } else {
-            inv.items.set(r.magSlot, cand.copyWithCount(cand.getCount() - 1));
-            p.getInventory().placeItemBackInInventory(old);
-        }
+        set(gun, armed, s.withCell(Optional.of(new CellRef(in))));
+        List<ItemStack> old = new ArrayList<>(s.cell().map(c -> Cells.returned(feed, c.stack())).orElse(List.of()));
+        int left = cand.getCount() - in.getCount();
+        inv.items.set(r.magSlot, left > 0 ? cand.copyWithCount(left) : old.isEmpty() ? ItemStack.EMPTY : old.removeFirst());
+        old.forEach(inv::placeItemBackInInventory);
         inv.setChanged();
     }
 

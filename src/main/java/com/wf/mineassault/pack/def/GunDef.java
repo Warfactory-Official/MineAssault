@@ -388,16 +388,19 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
 
             /** {@code inventory}: no reload; a dry cell is swapped for the best accepted item carried. */
             boolean inventory();
+
+            /** Items of one stack a reload seats together; the source reads the stack as one cell. */
+            int count();
         }
 
         /** Energy units, {@code EnergySources}. */
         record Energy(Accepts accepts, long perShot, long perSecond, @Nullable ResourceLocation round,
-                      boolean inventory) implements Cell {
+                      boolean inventory, int count) implements Cell {
         }
 
         /** Fluid mB of {@code fluids} (tag; null = any), {@code FluidSources}. */
         record Fluid(Accepts accepts, @Nullable ResourceLocation fluids, long perShot, long perSecond,
-                     @Nullable ResourceLocation round, boolean inventory) implements Cell {
+                     @Nullable ResourceLocation round, boolean inventory, int count) implements Cell {
         }
     }
 

@@ -230,6 +230,7 @@ final class MechanicsParser {
         long perSecond = f.integer("perSecond", 0, 0);
         ResourceLocation round = f.rl("round");
         boolean inventory = f.bool("inventory", false);
+        int count = f.integer("count", 1, 1);
         if (perShot == 0 && perSecond == 0) {
             f.sink.add(f.path, "needs perShot and / or perSecond");
         }
@@ -237,8 +238,8 @@ final class MechanicsParser {
             f.sink.add(f.at("perShot"), "round needs perShot");
         }
         f.end();
-        return kind.equals("energy") ? new GunDef.Feed.Energy(accepts, perShot, perSecond, round, inventory)
-                : new GunDef.Feed.Fluid(accepts, fluids, perShot, perSecond, round, inventory);
+        return kind.equals("energy") ? new GunDef.Feed.Energy(accepts, perShot, perSecond, round, inventory, count)
+                : new GunDef.Feed.Fluid(accepts, fluids, perShot, perSecond, round, inventory, count);
     }
 
     @Nullable

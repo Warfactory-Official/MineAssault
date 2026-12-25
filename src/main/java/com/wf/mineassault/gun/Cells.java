@@ -16,6 +16,8 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /** Cell feeds ({@link GunDef.Feed.Cell}): units in a container item, both sides. */
 public final class Cells {
     /** Energy in an item; first source answering wins. */
@@ -27,6 +29,11 @@ public final class Cells {
 
         /** Copy with {@code units} (<= {@link #stored}) taken. */
         ItemStack drained(ItemStack s, long units);
+
+        /** What a seated {@code s} taken out of the gun gives back. */
+        default List<ItemStack> returned(ItemStack s) {
+            return List.of(s);
+        }
     }
 
     /** Fluid in an item; first source answering wins. */
@@ -106,19 +113,20 @@ public final class Cells {
 
     /** {@code accepts}: vanilla item tag or item ids. */
     public static boolean accepts(GunDef.Feed.Cell feed, ItemStack s) {
-        if (s.isEmpty()) {
-            return false;
-        }
-        GunDef.Accepts a = feed.accepts();
-        if (a.tag() != null && !s.is(TagKey.create(Registries.ITEM, a.tag()))
-                || a.tag() == null && !a.ids().contains(BuiltInRegistries.ITEM.getKey(s.getItem()))) {
-            return false;
-        }
-        return feed instanceof GunDef.Feed.Fluid f ? fluid(f, s) != null : energySource(s) != null;
+        return listed(feed, s) && (feed instanceof GunDef.Feed.Fluid f ? fluid(f, s) != null : energySource(s) != null);
     }
 
-    /** Units in {@code s}: energy, or mB of an accepted fluid (else 0). */
+    private static boolean listed(GunDef.Feed.Cell feed, ItemStack s) {
+        GunDef.Accepts a = feed.accepts();
+        return !s.isEmpty() && (a.tag() != null ? s.is(TagKey.create(Registries.ITEM, a.tag()))
+                : a.ids().contains(BuiltInRegistries.ITEM.getKey(s.getItem())));
+    }
+
+    /** Units in {@code s}: energy, or mB of an accepted fluid; an item the feed does not list (seated before it changed) => 0. */
     public static long stored(GunDef.Feed.Cell feed, ItemStack s) {
+        if (!listed(feed, s)) {
+            return 0;
+        }
         if (feed instanceof GunDef.Feed.Fluid f) {
             FluidStack c = fluid(f, s);
             return c == null ? 0 : c.getAmount();
@@ -132,6 +140,12 @@ public final class Cells {
             return fluidSource(s).drained(s, (int) units);
         }
         return energySource(s).drained(s, units);
+    }
+
+    /** {@link EnergySource#returned}; a fluid container as it is. */
+    static List<ItemStack> returned(GunDef.Feed.Cell feed, ItemStack s) {
+        EnergySource e = feed instanceof GunDef.Feed.Fluid ? null : energySource(s);
+        return e == null ? List.of(s) : e.returned(s);
     }
 
     /** Fluid of an accepted canister; null => none / not in {@code fluids}. */

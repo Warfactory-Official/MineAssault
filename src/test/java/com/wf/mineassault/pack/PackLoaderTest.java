@@ -975,7 +975,7 @@ class PackLoaderTest {
         Content c = load(dir);
         GunDef g = c.guns().get(rl("matestg:rifle"));
         assertEquals(new GunDef.Feed.Energy(new GunDef.Accepts(rl("minecraft:coals"), List.of()), 50, 400,
-                rl("wflib:5.56x45/ball"), false), g.feed());
+                rl("wflib:5.56x45/ball"), false, 1), g.feed());
         assertEquals(GunDef.Action.OPEN, g.action(), "cell default");
         Mechanics m = g.mechanics();
         assertEquals(new Mechanics.Delivery.Beam(40, 32, 0x20ff40), m.delivery(GunDef.FireMode.AUTO));

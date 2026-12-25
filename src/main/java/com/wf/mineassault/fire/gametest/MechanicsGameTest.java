@@ -188,6 +188,18 @@ public final class MechanicsGameTest {
         }).thenSucceed();
     }
 
+    /** A cell the feed no longer lists: no shots, and any accepted cell replaces it. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 40, batch = "mechanics")
+    public static void unlistedSeatedCellIsDry(GameTestHelper h) {
+        Shooter s = shooter(h, BEAMER);
+        s.set(s.state().withCell(Optional.of(new CellRef(new ItemStack(Items.REDSTONE)))));
+        s.p().getInventory().items.set(1, cell(100));
+        h.assertTrue(GunLogic.roundsLeft(def(s), s.state()) == 0, "no shots");
+        h.assertTrue(GunActions.bestCell(s.p().getInventory(), def(s), s.state()) == 1, "replaced");
+        cleanUp(h, s);
+        h.succeed();
+    }
+
     /** Grip toggle: allowed gun only; one-handed => wider cone, long gun ADS refused. */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 40, batch = "mechanics")
     public static void oneHandGripTogglesAndCosts(GameTestHelper h) {
