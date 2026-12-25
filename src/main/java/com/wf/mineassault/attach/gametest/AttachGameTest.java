@@ -146,6 +146,20 @@ public final class AttachGameTest {
         h.succeed();
     }
 
+    /** Hip-carried gun: no aiming on its irons, aiming through a fitted sight. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void hipGunAimsOnlyThroughAFittedSight(GameTestHelper h) {
+        FakePlayer p = GunGameTest.player(h, Ids.parse("matestg:open_smg"));
+        ItemStack gun = p.getMainHandItem();
+        GunDef def = ((GunItem) gun.getItem()).def();
+        h.assertTrue(def.pose().hold() == GunDef.Hold.HIP, "open_smg is hip-carried");
+        Guns.set(gun, Guns.state(gun).withTree(Map.of()));
+        h.assertTrue(Gates.adsRefused(p, def, Guns.state(gun)), "irons: aimed");
+        Guns.set(gun, Guns.state(gun).withTree(Map.of(Slot.SIGHT, new Mount(item("matest:red_dot"), 0, 0, Map.of()))));
+        h.assertFalse(Gates.adsRefused(p, def, Guns.state(gun)), "red dot: refused");
+        h.succeed();
+    }
+
     /** Active rangefinder: reading in [1, maxRange] => mount zero; step zero clears it; passive / none refused. */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
     public static void rangedZeroChecked(GameTestHelper h) {

@@ -97,9 +97,9 @@ public final class Gates {
         return !p.isAlive() || p.isSpectator();
     }
 
-    /** NVG down over a blocked sight; one-hand grip on a long gun; hip-carried gun. */
+    /** NVG down over a blocked sight; one-hand grip on a long gun; hip-carried gun on its irons. */
     public static boolean adsRefused(Player p, GunDef def, GunState s) {
-        return def.pose().hold() == GunDef.Hold.HIP || NvgWorn.down(p) && Sights.active(def, s).nvgBlocked()
+        return def.pose().hold() == GunDef.Hold.HIP && Sights.active(def, s).path() == null || NvgWorn.down(p) && Sights.active(def, s).nvgBlocked()
                 || s.oneHand() && Recoil.oneHandAllowed(def) && !Recoil.pistolBrace(def);
     }
 }
