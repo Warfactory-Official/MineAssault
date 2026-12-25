@@ -74,6 +74,9 @@ public final class ServerFire {
         int breathSlot = -1;
         long breathSwayGraceUntil;
         Vec3 lastPos;
+        /** Where the shooter stood at this tick's last shot packet: several client ticks can arrive in one of ours. */
+        @Nullable
+        Vec3 shotPos;
     }
 
     /** {@link ShotSession} equip key. */
@@ -164,6 +167,7 @@ public final class ServerFire {
                 acks.add(new ShotAck(f.seq() + i, l.verdict == Verdict.FIRED, l.keys));
             }
         }
+        st.shotPos = p.position();
         return out;
     }
 
@@ -280,11 +284,13 @@ public final class ServerFire {
         StanceState stance = AhfStance.get(p);
         SwayTuning tuning = SwayTuning.server();
         float exo = (float) Exo.swayMul(p);
+        Vec3 last = st.shotPos != null ? st.shotPos : st.lastPos;
         return new ShotSession.Body(AhfStance.posture(p), stance == null ? Rest.NONE : stance.rest(),
                 WEIGHT ? WeightServer.fatigue(p) : 0, PainSway.intensity(p, false) * PainSway.amplitudeDeg(),
                 exo * gunSway(p, tuning, exo), (float) Exo.recoilMul(p),
                 st.breathHold.active() || p.level().getGameTime() < st.breathSwayGraceUntil,
-                !p.getOffhandItem().isEmpty(), WEIGHT ? Sway.LOAD_CAP : 0, tuning);
+                !p.getOffhandItem().isEmpty(), WEIGHT ? Sway.LOAD_CAP : 0, tuning,
+                last != null && ShotRules.moving(p.getX() - last.x, p.getZ() - last.z), p.onGround());
     }
 
     /** One-hand x exo-stabilised {@link Sway#gun}. */
@@ -458,6 +464,7 @@ public final class ServerFire {
         Vec3 pos = p.position();
         Vec3 last = st.lastPos == null ? pos : st.lastPos;
         st.lastPos = pos;
+        st.shotPos = null;
         st.session.tick(new ShotSession.Tick(armed, target, AdsRamp.step(g.def(), gs, 0, fatigue),
                 AdsRamp.step(g.def(), gs, WEIGHT ? Sway.LOAD_CAP : 0, fatigue), pos.x - last.x, pos.z - last.z,
                 p.onGround(), p.isCrouching()));

@@ -61,6 +61,11 @@ final class ShotSession {
     private double volleyT = Double.NaN;
     private final FireMath.AdsTrack ads = new FireMath.AdsTrack();
     private boolean moving;
+    /** Ticks {@link #moving} has held. */
+    private int moveAge;
+    /** {@link WalkSway#air} of the last ticks. */
+    private final float[] airs = new float[ADS_JITTER_TICKS + 1];
+    private int airAt;
     /** Ticks since {@link #moving}. */
     private int stillAge = AGE_CAP;
     private boolean onGround = true;
@@ -83,9 +88,13 @@ final class ShotSession {
      * Shooter facts at a shot or cook-off. {@code rest}: stance's; {@code pain}: wobble amplitude deg; {@code loadCap}:
      * {@link Sway#LOAD_CAP} when WFWeight runs, else 0.
      */
-    /** {@code swayExo}: exo x one-hand x exo-stabilised {@link Sway#gun}. */
+    /**
+     * {@code swayExo}: exo x one-hand x exo-stabilised {@link Sway#gun}. {@code moving}, {@code onGround}: right now,
+     * which {@link #tick} sees only at the tick's end.
+     */
     record Body(Posture posture, Rest rest, float fatigue, float pain, float swayExo, float recoilExo,
-                boolean breathHeld, boolean offhandBusy, float loadCap, SwayTuning sway) {
+                boolean breathHeld, boolean offhandBusy, float loadCap, SwayTuning sway, boolean moving,
+                boolean onGround) {
     }
 
     /**
@@ -175,6 +184,8 @@ final class ShotSession {
         landAge = k.onGround() == onGround ? Math.min(landAge + 1, AGE_CAP) : 0;
         onGround = k.onGround();
         stillAge = moving ? 0 : Math.min(stillAge + 1, AGE_CAP);
+        moveAge = moving ? Math.min(moveAge + 1, AGE_CAP) : 0;
+        airs[airAt++ % airs.length] = WalkSway.air(onGround, landAge);
         crouchAge = k.crouch() == crouch ? crouchAge + 1 : 0;
         crouch = k.crouch();
     }
@@ -289,14 +300,35 @@ final class ShotSession {
         }
         kick(def, shot.after(), round, ShotRules.loadedKg(f.host(), f.hostState(), weapon, shot.after()), t, b, lo,
                 hi);
-        float air = WalkSway.air(onGround, landAge);
-        float c0 = ShotRules.cone(def, gs, round, b.posture(), lo, moving, air, f.tick(), f.durability(),
-                b.offhandBusy());
-        float c1 = ShotRules.cone(def, gs, round, b.posture(), hi, moving, air, f.tick(), f.durability(),
-                b.offhandBusy());
-        float cone = Math.clamp(f.shot().cone(), Math.min(c0, c1), Math.max(c0, c1));
+        float cone = cone(def, gs, round, f, lo, hi);
         return new Judged(ServerFire.Verdict.FIRED, new Fired(weapon, shot, round, geometry, origin, lock, seed, cone,
                 eff, charge));
+    }
+
+    /**
+     * The owner's cone, held to what it could have been: ADS band x moving x airborne, each now or within
+     * {@link #ADS_JITTER_TICKS}. Any other cone than the owner's sends the round off its predicted line.
+     */
+    private float cone(GunDef def, GunState gs, Round round, Shot f, float lo, float hi) {
+        Body b = f.body();
+        float airLo = WalkSway.air(b.onGround(), onGround ? landAge + 1 : 0), airHi = airLo;
+        for (float air : airs) {
+            airLo = Math.min(airLo, air);
+            airHi = Math.max(airHi, air);
+        }
+        boolean still = !b.moving() || moveAge <= ADS_JITTER_TICKS, walked = b.moving() || stillAge <= ADS_JITTER_TICKS;
+        float min = Float.MAX_VALUE, max = 0;
+        for (int i = 0; i < 8; i++) {
+            boolean walk = (i & 1) != 0;
+            if (walk ? !walked : !still) {
+                continue;
+            }
+            float c = ShotRules.cone(def, gs, round, b.posture(), (i & 2) != 0 ? hi : lo, walk, (i & 4) != 0 ? airHi : airLo,
+                    f.tick(), f.durability(), b.offhandBusy());
+            min = Math.min(min, c);
+            max = Math.max(max, c);
+        }
+        return Math.clamp(f.shot().cone(), min, max);
     }
 
     /**
