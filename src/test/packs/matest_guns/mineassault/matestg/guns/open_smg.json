@@ -28,6 +28,9 @@
     "time": 0.25
   },
   "massKg": 3.1,
+  "pose": {
+    "hold": "hip"
+  },
   "display": {
     "thirdPerson": {
       "translate": [
