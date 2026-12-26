@@ -391,6 +391,11 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
 
             /** Items of one stack a reload seats together; the source reads the stack as one cell. */
             int count();
+
+            /** Shots cost nothing: no cell, never dry, no reload. */
+            default boolean endless() {
+                return perShot() == 0 && perSecond() == 0;
+            }
         }
 
         /** Energy units, {@code EnergySources}. */

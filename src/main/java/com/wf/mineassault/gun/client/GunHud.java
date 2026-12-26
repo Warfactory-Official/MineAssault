@@ -115,7 +115,7 @@ public final class GunHud {
 
     /** Spare magazines with rounds in {@code p}'s inventory, loose rounds for an internal feed, cells not empty; disposable => -1. */
     static int spares(LocalPlayer p, GunDef def) {
-        if (def.disposable() != null) {
+        if (def.disposable() != null || def.feed() instanceof GunDef.Feed.Cell cell && cell.endless()) {
             return -1;
         }
         if (def.feed() instanceof GunDef.Feed.Internal) {
@@ -239,7 +239,10 @@ public final class GunHud {
                         } else {
                             GunHud.draw(c, MagShape.INTERNAL, x, y, MAG_W, MAG_H, MagShape.quantize(rounds, 1), alpha);
                         }
-                    } else if (armed.def().cellFeed()) {
+                    } else if (armed.def().feed() instanceof GunDef.Feed.Cell cell) {
+                        if (cell.endless()) {
+                            return;
+                        }
                         GunHud.draw(c, MagShape.BOX, x, y, MAG_W, MAG_H, Cells.fill(armed.def(), s),
                                 alpha * (s.cell().isPresent() ? 1 : 0.6F));
                     } else if (s.mag().isPresent()) {

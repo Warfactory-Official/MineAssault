@@ -123,6 +123,9 @@ public final class GunLogic {
     /** Chamber + what the feed can still feed (coupled magazine: fed half only); cell: shots (held: 1 while any). */
     public static int roundsLeft(GunDef def, GunState s) {
         if (def.feed() instanceof GunDef.Feed.Cell c) {
+            if (c.endless()) {
+                return 1;
+            }
             long units = Cells.stored(def, s);
             // held draw: a tick takes up to ceil(perSecond / 20); less than that left cannot fire (and must reload)
             // by the selected mode: a gun can have both a held beam and single shots
@@ -206,6 +209,9 @@ public final class GunLogic {
     @Nullable
     public static GunState drain(GunDef def, GunState s, long units) {
         GunDef.Feed.Cell c = (GunDef.Feed.Cell) def.feed();
+        if (c.endless()) {
+            return s;
+        }
         if (s.cell().isEmpty() || Cells.stored(c, s.cell().get().stack()) < units) {
             return null;
         }

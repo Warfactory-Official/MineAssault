@@ -1078,8 +1078,11 @@ public final class LocalGun {
             rmb.tick(mc.options.keyUse.isDown() && !altOnAim(Underbarrel.armed(def, s).def().mechanics()), ticks,
                     OffHand.shield(p) ? SHIELD_HOLD_TICKS : AimInput.HOLD_TICKS);
         }
+        if (Gates.adsRefused(p, def, s)) {
+            rmb.ads = false; // toggled on unseen, it kept a hip-carried gun from sprinting
+        }
         boolean shieldUp = raiseShield(mc, p, rmb.hold && act == null);
-        boolean target = rmb.ads && !shieldUp && !blocked && !Gates.adsRefused(p, def, s) && ActionGate.adsFree(act);
+        boolean target = rmb.ads && !shieldUp && !blocked && ActionGate.adsFree(act);
         if (rmb.ads && p.isSprinting()) {
             p.setSprinting(false);
         }

@@ -322,21 +322,37 @@ public class GunPoser {
     }
 
     /**
-     * After a seated round (loadLoop finished) the held node takes the incoming clip only: a crossfade would draw the
-     * seated round back out of its chamber.
+     * Crossfades: after a seated round (loadLoop finished) the held node takes the incoming clip only, a blend would draw
+     * the seated round back out of its chamber; a round its own clip hides stays hidden, a blend with a clip that does not
+     * author it would grow it to its rest.
      */
     private void cutHeldRound(GunAnimator.Sample s) {
         int node = roleSlot(RigRole.HELD_ROUND);
-        if (s.loaded == 0 || node < 0 || s.fromCount == 0) return;
+        if (node < 0 || s.fromCount == 0) return;
+        int o = node * NodeTable.TRS_STRIDE;
+        if (s.loaded > 0) {
+            blendOnly(s, 0);
+            System.arraycopy(splitState, o, a, o, NodeTable.TRS_STRIDE);
+            return;
+        }
+        for (int i = 0; i < s.baseCount(); i++) {
+            if (!hasMotionChannel(s.baseClip(i), MotionChannel.ROUND)) continue;
+            blendOnly(s, i);
+            if (splitState[o + NodeTable.SCALE] <= 1e-6F) table.setScale(a, node, 0, 0, 0);
+            return;
+        }
+    }
+
+    /** {@link #splitState} = {@code s} with base layer {@code only} at full weight. */
+    private void blendOnly(GunAnimator.Sample s, int only) {
         if (splitState == null) splitState = table.newScratch();
         for (int i = 0; i < s.baseCount(); i++) {
             savedWeights[i] = s.baseWeight(i);
-            s.setBaseWeight(i, i == 0 ? 1 : 0);
+            s.setBaseWeight(i, i == only ? 1 : 0);
         }
         blend(table, blend, s, clipOf, drivenOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest,
                 splitState, blendScratch);
         for (int i = 0; i < s.baseCount(); i++) s.setBaseWeight(i, savedWeights[i]);
-        System.arraycopy(splitState, node * NodeTable.TRS_STRIDE, a, node * NodeTable.TRS_STRIDE, NodeTable.TRS_STRIDE);
     }
 
     /** Mode switch share of the hand's reach to the paddle; lever turns over the drag after it. */

@@ -833,12 +833,14 @@ public final class ViewmodelRenderer {
         muzzleFrame(def, state, reference, MUZZLE_FRAME);
         h.pose(sprint, 0, 0, XS);
         // TODO: ClipContext + Vec3 + BlockHitResult allocated per frame; Level.clip takes no reusable context.
-        Vec3 from = toWorld(cam, POSE.butt);
+        boolean lying = AhfStance.posture(p).lying();
+        // Lying, looking up: a shoulder launcher's tail sinks into the ground, so its line starts at the eye.
+        Vec3 from = lying ? cam.getPosition() : toWorld(cam, POSE.butt);
         Vec3 to = toWorld(cam, XS.mul(MUZZLE_FRAME, DRAW).getTranslation(TIP));
         BlockHitResult hit = p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, p));
         if (hit.getType() != HitResult.Type.MISS
-                && !(hit.getDirection() == Direction.UP && AhfStance.posture(p).lying())) {
+                && !(hit.getDirection() == Direction.UP && lying)) {
             need = (float) to.distanceTo(hit.getLocation()) + WALL_MARGIN;
         }
         float pullTo = Math.min(need, PULL_MAX);

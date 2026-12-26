@@ -220,6 +220,14 @@ final class MechanicsParser {
 
     /** {@code "energy"} / {@code "fluid"} feed body. */
     static GunDef.Feed cell(String kind, JsonObjectReader f) {
+        if (kind.equals("energy") && f.bool("endless", false)) {
+            ResourceLocation round = f.rl("round");
+            if (round == null) {
+                f.sink.add(f.at("round"), "endless needs a round");
+            }
+            f.end();
+            return new GunDef.Feed.Energy(new GunDef.Accepts(null, List.of()), 0, 0, round, false, 1);
+        }
         GunDef.Accepts accepts = DefParser.accepts(f);
         ResourceLocation fluids = null;
         if (kind.equals("fluid")) {
