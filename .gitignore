@@ -1,6 +1,10 @@
 build/
 .gradle/
 run/
+/logs/
+/crash-reports/
+/config/
+/wflib/
 generated/gun_icons/
 generated/glb_pack_archives/
 anchor-work/

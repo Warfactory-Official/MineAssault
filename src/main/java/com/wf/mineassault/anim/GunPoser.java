@@ -246,12 +246,14 @@ public class GunPoser {
         blend(table, blend, s, clipOf, drivenOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest, a,
                 blendScratch);
         cutHeldRound(s);
+        cutIncomingMagazine(s);
         if (HoldEdits.capturing()) HoldEdits.captureClip(def, table, a);
         HoldEdits.apply(def, table, a, s);
         splitHandFades(s);
         turnSelector(s);
         engageSafety(s);
         foldStock(s);
+        if (!Float.isNaN(s.sear)) holdSear(s);
         if (s.jammed && (s.action != GunAction.UNJAM || s.actionElapsed < GunAnimator.FADE_S)) holdJam();
         if (s.action == GunAction.CHARGE && s.underClip != null) holdLock(s);
     }
@@ -280,41 +282,141 @@ public class GunPoser {
         }
     }
 
-    /** Clip key -> action part slot -> clip time of its longest pull. */
-    private final Map<String, Map<Integer, Float>> pulls = new HashMap<>();
+    /** s: a hand leaves for the locked handle this long before it is on it. */
+    private static final float LOCK_REACH = 0.25F;
+    /** m: hand drift in the part's frame while it rides the part. */
+    private static final float RIDE_SLACK = 0.01F;
+
+    /** Longest pull of a part at clip time {@code far}; {@code hand} riding it from {@code grab}, -1 none. */
+    private record Pull(float far, int hand, float grab) {
+    }
+
+    /** Clip key -> action part slot -> its pull. */
+    private final Map<String, Map<Integer, Pull>> pulls = new HashMap<>();
     @Nullable
     private float[] lock;
+    private Matrix4f[] restPalette;
 
-    /** {@code charge} on a locked-back gun: parts stay locked until the clip has pulled them furthest. */
+    /**
+     * {@code charge} on a locked-back gun: parts stay locked until the clip has pulled them furthest, the pulling hand
+     * takes the handle where it is locked.
+     */
     private void holdLock(GunAnimator.Sample s) {
         GltfAnimation clip = clip(s.clip), locked = clip(s.underClip);
         if (clip == null || locked == null) return;
         if (lock == null) lock = table.newScratch();
         if (rest == null) rest = table.newScratch();
         locked.apply(s.underTime, lock);
-        Map<Integer, Float> pull = pulls.computeIfAbsent(s.clip, key -> pulls(clip));
-        for (Map.Entry<Integer, Float> e : pull.entrySet()) {
-            int o = e.getKey() * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION;
-            if (s.time < e.getValue() && offset(lock, rest, o) > offset(a, rest, o)) System.arraycopy(lock, o, a, o, 3);
+        pulls.computeIfAbsent(s.clip, key -> pulls(clip)).forEach((slot, pull) -> {
+            int o = slot * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION;
+            if (s.time >= pull.far || offset(lock, rest, o) <= offset(a, rest, o)) return;
+            carry(slot, pull, lock, smooth((s.time - pull.grab + LOCK_REACH) / LOCK_REACH));
+            System.arraycopy(lock, o, a, o, 3);
+        });
+    }
+
+    /** {@code pull}'s hand shifted by {@code weight} of what {@code slot} moves to {@code held}. */
+    private void carry(int slot, Pull pull, float[] held, float weight) {
+        if (pull.hand < 0 || weight <= 0) return;
+        int o = slot * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION;
+        Vector3f by = new Vector3f(held[o] - a[o], held[o + 1] - a[o + 1], held[o + 2] - a[o + 2]).mul(weight);
+        parentAtRest(slot).transformDirection(by);
+        new Matrix4f(parentAtRest(pull.hand)).invertAffine().transformDirection(by);
+        int h = pull.hand * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION;
+        a[h] += by.x;
+        a[h + 1] += by.y;
+        a[h + 2] += by.z;
+    }
+
+    /** Cocked node state; {@link #reciprocating} slots valid. */
+    @Nullable
+    private float[] cocked;
+    private Set<Integer> reciprocating = Set.of();
+
+    /** Parts the {@code fire} clip drives, at {@code sear} of their {@code charge} pull. */
+    private void holdSear(GunAnimator.Sample s) {
+        if (cocked == null && !bindSear() || s.racking && s.sear == 0) return;
+        Map<Integer, Pull> pulled = s.clip == null || clip(s.clip) == null ? Map.of()
+                : pulls.computeIfAbsent(s.clip, key -> pulls(clip(key)));
+        for (int slot : reciprocating) {
+            Pull pull = pulled.get(slot);
+            if (s.racking && (pull == null || s.time < pull.far)) continue;
+            if (!s.racking && pull != null) {
+                carry(slot, pull, cocked, s.sear * smooth((s.time - pull.grab + LOCK_REACH) / LOCK_REACH)
+                        * smooth((pull.far + LOCK_REACH - s.time) / LOCK_REACH));
+            }
+            int o = slot * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION;
+            for (int k = o; k < o + 3; k++) a[k] = rest[k] + (cocked[k] - rest[k]) * s.sear;
         }
     }
 
-    private Map<Integer, Float> pulls(GltfAnimation clip) {
-        Map<Integer, Float> out = new HashMap<>();
-        Map<Integer, Float> far = new HashMap<>();
+    private boolean bindSear() {
+        List<GunDef.Segment> fire = def.animations().get(GunAction.FIRE);
+        GltfAnimation charge = clip(def.animations().get(GunAction.CHARGE).getFirst().clip());
+        GltfAnimation shot = fire == null ? null : clip(fire.getFirst().clip());
+        if (charge == null || shot == null) return false;
+        if (rest == null) rest = table.newScratch();
+        cocked = table.newScratch();
+        Map<Integer, Pull> back = pulls(charge), kick = pulls(shot);
+        reciprocating = Set.copyOf(kick.keySet());
         float[] pose = table.newScratch();
-        for (int i = 0; i <= Math.round(clip.duration() * 60); i++) {
-            clip.apply(i / 60F, pose);
-            for (RigRole role : ACTION_PARTS) {
-                int slot = roleSlot(role);
-                if (slot < 0) continue;
-                float d = offset(pose, rest, slot * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION);
-                if (d <= far.getOrDefault(slot, 1e-8F)) continue;
-                far.put(slot, d);
-                out.put(slot, i / 60F);
+        for (int slot : reciprocating) {
+            if (back.containsKey(slot)) charge.apply(back.get(slot).far, pose);
+            else shot.apply(kick.get(slot).far, pose);
+            System.arraycopy(pose, slot * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION, cocked,
+                    slot * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION, 3);
+        }
+        return true;
+    }
+
+    private Matrix4f parentAtRest(int slot) {
+        if (restPalette == null) {
+            restPalette = skeleton.newPalette();
+            GltfPose.evaluate(skeleton.layout(), rest, restPalette, GltfMorphLayout.NONE, null, scratch);
+        }
+        int parent = table.parentSlots()[slot];
+        return parent < 0 ? new Matrix4f() : restPalette[parent];
+    }
+
+    private Map<Integer, Pull> pulls(GltfAnimation clip) {
+        Map<Integer, Pull> out = new HashMap<>();
+        int frames = Math.round(clip.duration() * 60) + 1;
+        float[][] poses = new float[frames][];
+        for (int i = 0; i < frames; i++) clip.apply(i / 60F, poses[i] = table.newScratch());
+        for (RigRole role : ACTION_PARTS) {
+            int slot = roleSlot(role);
+            if (slot < 0) continue;
+            int o = slot * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION, far = 0;
+            for (int i = 1; i < frames; i++) {
+                if (offset(poses[i], rest, o) > Math.max(offset(poses[far], rest, o), 1e-8F)) far = i;
             }
+            if (far > 0) out.put(slot, ridden(poses, slot, far));
         }
         return out;
+    }
+
+    private Pull ridden(float[][] poses, int slot, int far) {
+        Matrix4f[] pose = skeleton.newPalette();
+        int hand = -1, grab = far;
+        for (int target : animatedHandTarget) {
+            if (target < 0) continue;
+            Vector3f held = null;
+            int from = far;
+            for (int i = far; i >= 0; from = i--) {
+                GltfPose.evaluate(skeleton.layout(), poses[i], pose, GltfMorphLayout.NONE, null, scratch);
+                Vector3f at = pose[target].getTranslation(new Vector3f());
+                new Matrix4f(pose[slot]).invertAffine().transformPosition(at);
+                if (held == null) held = at;
+                else if (pose[slot].transformDirection(at.sub(held)).length() * def.metresPerUnit() > RIDE_SLACK) break;
+            }
+            if (from < grab) {
+                hand = target;
+                grab = from;
+            }
+        }
+        int o = slot * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION;
+        boolean pulls = hand >= 0 && offset(poses[grab], rest, o) < offset(poses[far], rest, o) / 4;
+        return new Pull(far / 60F, pulls ? hand : -1, grab / 60F);
     }
 
     private static float offset(float[] state, float[] rest, int o) {
@@ -326,8 +428,20 @@ public class GunPoser {
      * seated round back out of its chamber.
      */
     private void cutHeldRound(GunAnimator.Sample s) {
-        int node = roleSlot(RigRole.HELD_ROUND);
-        if (s.loaded == 0 || node < 0 || s.fromCount == 0) return;
+        if (s.loaded > 0) cutFade(s, roleSlot(RigRole.HELD_ROUND));
+    }
+
+    /** Steps that start with the new magazine in the hand, the well empty: a crossfade would float it out of the well. */
+    private static final Set<GunAction> MAG_IN_HAND = EnumSet.of(GunAction.LOAD_START, GunAction.MAG_IN_TACTICAL,
+            GunAction.MAG_IN_EMPTY);
+
+    private void cutIncomingMagazine(GunAnimator.Sample s) {
+        if (s.action != null && MAG_IN_HAND.contains(s.action)) cutFade(s, roleSlot(MotionChannel.MAGAZINE.part()));
+    }
+
+    /** {@code node} takes the incoming clip only. */
+    private void cutFade(GunAnimator.Sample s, int node) {
+        if (node < 0 || s.fromCount == 0) return;
         if (splitState == null) splitState = table.newScratch();
         for (int i = 0; i < s.baseCount(); i++) {
             savedWeights[i] = s.baseWeight(i);

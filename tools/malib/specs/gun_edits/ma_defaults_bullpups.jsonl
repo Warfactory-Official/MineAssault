@@ -282,3 +282,36 @@
 {"gun": "bullpups/vhs2", "op": "muzzle-device", "back": 41.0, "time": "2026-12-23T16:28:28+00:00"}
 {"gun": "bullpups/rm277", "op": "muzzle-device", "back": 90.0, "radius": 34, "time": "2026-12-23T16:36:09+00:00"}
 {"gun": "bullpups/aug", "op": "barrel", "picks": [{"box": [[-90, -120, -400], [90, 100, -135]], "islands": true}], "back": -135, "grab": [7, -10, -150], "whole": ["ma_muzzle_device"], "time": "2026-12-23T23:08:02+00:00"}
+{"gun": "bullpups/f2000", "op": "scale", "factor": 1.26, "axis": "x", "time": "2026-12-25T22:41:45+00:00"}
+{"gun": "bullpups/f2000", "op": "frame", "role": "grip_left", "by": [21.0, 0.0, 0.0], "time": "2026-12-25T22:50:44+00:00"}
+{"gun": "bullpups/aug", "op": "frame", "role": "grip_left", "by": [24.0, 3.0, 0.0], "time": "2026-12-25T22:50:45+00:00"}
+{"gun": "bullpups/em2", "op": "frame", "role": "grip_left", "by": [27.0, 6.0, 0.0], "time": "2026-12-25T22:50:47+00:00"}
+{"gun": "bullpups/pdr_c", "op": "frame", "role": "grip_left", "by": [24.0, -6.0, 0.0], "time": "2026-12-25T22:50:50+00:00"}
+{"gun": "bullpups/groza", "op": "frame", "role": "grip_left", "by": [36.0, 3.0, 0.0], "time": "2026-12-25T22:50:52+00:00"}
+{"gun": "bullpups/sks", "op": "frame", "role": "grip_left", "by": [33.0, 0.0, 0.0], "time": "2026-12-25T22:50:54+00:00"}
+{"gun": "bullpups/mdr", "op": "frame", "role": "grip_left", "by": [39.0, 18.0, 0.0], "time": "2026-12-25T22:50:56+00:00"}
+{"gun": "bullpups/l86a2", "op": "frame", "role": "grip_left", "by": [33.0, 3.0, 0.0], "time": "2026-12-25T22:50:57+00:00"}
+{"gun": "bullpups/kochevnik", "op": "frame", "role": "grip_left", "by": [21.0, 3.0, 0.0], "time": "2026-12-25T22:50:57+00:00"}
+{"gun": "bullpups/rm277", "op": "frame", "role": "grip_left", "by": [18.0, 6.0, 0.0], "time": "2026-12-25T22:50:58+00:00"}
+{"gun": "bullpups/l85a2", "op": "frame", "role": "grip_left", "by": [24.0, 12.0, 0.0], "time": "2026-12-25T22:50:58+00:00"}
+{"gun": "bullpups/tkb0146", "op": "frame", "role": "grip_left", "by": [33.0, 24.0, 0.0], "time": "2026-12-25T22:50:59+00:00"}
+{"gun": "bullpups/sar21", "op": "frame", "role": "grip_left", "by": [21.0, 3.0, 0.0], "time": "2026-12-25T22:51:01+00:00"}
+{"gun": "bullpups/tavor", "op": "frame", "role": "grip_left", "by": [33.0, 3.0, 0.0], "time": "2026-12-25T22:51:03+00:00"}
+{"gun": "bullpups/famas", "op": "frame", "role": "grip_left", "by": [24.0, 12.0, 0.0], "time": "2026-12-25T22:51:03+00:00"}
+{"gun": "bullpups/mkr", "op": "frame", "role": "grip_left", "by": [33.0, 9.0, 0.0], "time": "2026-12-25T22:51:05+00:00"}
+{"gun": "bullpups/tkb408", "op": "frame", "role": "grip_left", "by": [36.0, 9.0, 0.0], "time": "2026-12-25T22:51:07+00:00"}
+{"gun": "bullpups/qbz95", "op": "frame", "role": "grip_left", "by": [30.0, 21.0, 0.0], "time": "2026-12-25T22:51:10+00:00"}
+{"gun": "bullpups/malyuk", "op": "frame", "role": "grip_left", "by": [33.0, 15.0, 0.0], "time": "2026-12-25T22:51:10+00:00"}
+{"gun": "bullpups/l85a3", "op": "frame", "role": "grip_left", "by": [36.0, 0.0, 0.0], "time": "2026-12-25T22:51:12+00:00"}
+{"gun": "bullpups/vhs2", "op": "frame", "role": "grip_left", "by": [30.0, 15.0, 0.0], "time": "2026-12-25T22:51:19+00:00"}
+{"gun": "bullpups/rfb", "op": "frame", "role": "grip_left", "by": [24.0, 9.0, 0.0], "time": "2026-12-25T22:51:21+00:00"}
+{"gun": "bullpups/pdr_c", "op": "frame", "role": "muzzle", "at": [-0.12, 35.6, -260.0], "time": "2026-12-26T06:09:54+00:00"}
+{"gun": "bullpups/pdr_c", "op": "frame", "role": "breech", "at": [-0.12, 35.6, 122.54], "time": "2026-12-26T06:09:54+00:00"}
+{"gun": "bullpups/pdr_c", "op": "frame", "role": "mount_socket:barrel", "at": [-0.12, 35.6, -260.0], "time": "2026-12-26T06:09:54+00:00"}
+{"gun": "bullpups/pdr_c", "op": "frame", "role": "chamber_seat", "at": [-0.12, 35.6, 61.6], "time": "2026-12-26T06:09:54+00:00"}
+{"gun": "bullpups/em2", "op": "swell", "nodes": "raw:^Object_21.body_00$", "by": 0.5, "radius": [3.4, 4.3], "z": [-445.5, -44.5], "time": "2026-12-26T06:10:20+00:00"}
+{"gun": "bullpups/tkb408", "op": "swell", "nodes": "raw:^Object_17.Body_00$", "by": 0.55, "radius": [3.5, 4.0], "z": [-402.0, -1.0], "time": "2026-12-26T06:10:24+00:00"}
+{"gun": "bullpups/pdr_c", "op": "frame", "role": "muzzle", "at": [-0.01, 42.74, -260.0], "time": "2026-12-26T06:11:58+00:00"}
+{"gun": "bullpups/pdr_c", "op": "frame", "role": "breech", "at": [-0.01, 42.74, 122.54], "time": "2026-12-26T06:11:58+00:00"}
+{"gun": "bullpups/pdr_c", "op": "frame", "role": "mount_socket:barrel", "at": [-0.01, 42.74, -260.0], "time": "2026-12-26T06:11:58+00:00"}
+{"gun": "bullpups/pdr_c", "op": "frame", "role": "chamber_seat", "at": [-0.01, 42.74, 61.6], "time": "2026-12-26T06:11:58+00:00"}

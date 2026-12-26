@@ -66,6 +66,8 @@ final class HandFrame {
     final Matrix4f aimed = new Matrix4f();
     /** Gun the arms are solved against: {@code view}, or its mirror for left arms. */
     Matrix4f armGun;
+    /** Sprint carry share the procedural pose takes; the rest is the sprint clip's. */
+    float posedShare = 1;
     /** Wall: pull m, drawn ready weight ({@link WeaponPose#pose}); written by {@link Wall}, kept across frames (eased there). */
     float pull, ready, handNear;
 
@@ -106,8 +108,8 @@ final class HandFrame {
         offsets(in.camYaw, in.camPitch, in.camRoll, in.viewYaw, in.viewPitch, in.stanceRoll, offset, lead, qs, qOff, qAim,
                 qRec);
         wall.resolve(this);
-        float posedSprint = in.sprintDriven && in.sample.sprintClip != null
-                ? in.sprint * (1 - Math.min(1, in.sample.sprintWeight)) : in.sprint;
+        posedShare = in.sprintDriven && in.sample.sprintClip != null ? 1 - Math.min(1, in.sample.sprintWeight) : 1;
+        float posedSprint = in.sprint * posedShare;
         float lift = runLift * WeaponPose.lowReady(posedSprint, ready) * (1 - ads);
         sway.add(0, lift, -lift);
         float shoulder = in.shoulder;

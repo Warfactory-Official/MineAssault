@@ -13,6 +13,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.HandlerThread;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.Set;
@@ -51,10 +52,17 @@ public final class FireSystem implements MineAssaultSystem {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("fire-17");
-        r.playToServer(FireShot.TYPE, FireShot.CODEC, (f, ctx) -> ServerFire.handle((ServerPlayer) ctx.player(), f));
-        r.playToServer(TriggerInput.TYPE, TriggerInput.CODEC,
-                (t, ctx) -> ServerFire.trigger((ServerPlayer) ctx.player(), t));
+        PayloadRegistrar r = event.registrar("fire-18");
+        // Arrival time: a stalled main thread must not age the client clock.
+        PayloadRegistrar arrival = r.executesOn(HandlerThread.NETWORK);
+        arrival.playToServer(FireShot.TYPE, FireShot.CODEC, (f, ctx) -> {
+            long now = System.nanoTime();
+            ctx.enqueueWork(() -> ServerFire.handle((ServerPlayer) ctx.player(), f, now));
+        });
+        arrival.playToServer(TriggerInput.TYPE, TriggerInput.CODEC, (t, ctx) -> {
+            long now = System.nanoTime();
+            ctx.enqueueWork(() -> ServerFire.trigger((ServerPlayer) ctx.player(), t, now));
+        });
         r.playToServer(AltFeature.TYPE, AltFeature.CODEC,
                 (a, ctx) -> ServerFire.altFeature((ServerPlayer) ctx.player()));
         r.playToClient(ShotAck.Batch.TYPE, ShotAck.Batch.CODEC, (a, ctx) -> LocalGun.onAck(a));

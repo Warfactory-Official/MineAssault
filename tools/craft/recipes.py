@@ -204,7 +204,13 @@ def round_costs(calibre, name, kind):
         costs |= {'redstone': 4, 'ender_eye': 1} if kind == 'missile' else {}
         return batch, costs
     if family == 'grenade':
-        return batch, {IRON: 2, 'copper_ingot': 1, 'gunpowder': 4}
+        shell = {IRON: 2, 'copper_ingot': 1}
+        if kind == 'smoke':
+            return batch, shell | {'gunpowder': 1, name.partition('_')[2] + '_dye' if '_' in name else 'white_dye': 4}
+        return batch, shell | {'he': {'gunpowder': 4}, 'shot': {'gunpowder': 2, NUGGET: 12},
+                               'thermobaric': {'gunpowder': 4, 'blaze_powder': 4},
+                               'gas': {'gunpowder': 1, 'spider_eye': 4},
+                               'flare': {'gunpowder': 1, 'glowstone_dust': 4}}[kind]
     if family == 'shotshell':
         costs = {'paper': 2, 'copper_ingot': 1, 'gunpowder': 2}
         extra = SPECIAL.get(name) or {IRON: 1}

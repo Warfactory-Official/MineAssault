@@ -81,7 +81,8 @@ public final class HeldFire {
     }
 
     /** One server tick of {@code p}'s held gun. */
-    static void tick(ServerPlayer p, ShotSession session, State h, ItemStack gun, GunItem g, float aimCap) {
+    static void tick(ServerPlayer p, ShotSession session, State h, ItemStack gun, GunItem g, float aimCap,
+                     float turnCap) {
         if (!h.down || h.aim == null) {
             return;
         }
@@ -108,7 +109,8 @@ public final class HeldFire {
         }
         // a big gun's drawn muzzle can sit past ShotRules' lateral bound (the gluon carried at the hip, more so mid-bob):
         // emit from the eye rather than drop the tick, which made held fire land only some of the time
-        Vec3 checked = ShotRules.origin(p, h.aim.aim(), host);
+        FireShot.Shot aim = h.aim.aim().bounded(turnCap);
+        Vec3 checked = ShotRules.origin(p, aim, host);
         Vec3 origin = checked != null ? checked : p.getEyePosition();
         GunDef.Feed.Cell cell = (GunDef.Feed.Cell) def.feed();
         Fluid fluid = cell instanceof GunDef.Feed.Fluid f && a.state().cell().isPresent()
@@ -124,7 +126,7 @@ public final class HeldFire {
         if (units > 0) {
             Guns.set(gun, a.put(hs, after));
         }
-        Vec3 dir = Vec3.directionFromRotation(p.getXRot() + h.aim.dPitch(), p.getYRot() + h.aim.dYaw()).normalize();
+        Vec3 dir = aim.barrel(p.getXRot(), p.getYRot());
         boolean[] handled = {false};
         Features.each(def.mechanics().features(), GunFeature.class, (feature, config) -> {
             if (!handled[0]) {

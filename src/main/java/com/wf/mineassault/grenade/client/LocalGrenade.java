@@ -25,14 +25,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * IDLE    --LMB down--> HOLD    (pin out, arm cocked) --LMB up--> throw; --RMB--> re-pin
  * IDLE    --RMB down--> PRIMED  (pin out)             --RMB--> re-pin;  --LMB--> COOKING (spoon off)
  * COOKING --LMB down--> throw
- * lit wick: IDLE --LMB/RMB down--> LIGHTING (button let go => IDLE) --server: caught--> HOLD (LMB) / COOKING (RMB)
+ * armTicks > 0: IDLE --LMB/RMB down--> ARMING (button let go => IDLE) --server: armed--> HOLD (LMB) / COOKING (RMB)
  * </pre>
  * Not IDLE => hotbar locked.
  */
 public final class LocalGrenade {
 
     public enum Mode {
-        IDLE, HOLD, PRIMED, COOKING, LIGHTING
+        IDLE, HOLD, PRIMED, COOKING, ARMING
     }
 
     /** Channel ticks 0 -> 1. */
@@ -46,9 +46,9 @@ public final class LocalGrenade {
     static final int SPOON_LIFE = 60;
 
     static Mode mode = Mode.IDLE;
-    /** Ticks since the lighter was struck; the button that struck it. */
-    static int lighting;
-    private static boolean litByAttack;
+    /** Ticks since the pull, running on past ARMING; the button that started it. */
+    static int sincePull;
+    private static boolean pulledByAttack;
     private static int slot = -1;
     private static boolean lmbWas;
     private static boolean rmbWas;
@@ -130,19 +130,19 @@ public final class LocalGrenade {
                 if (ready && (lDown || rDown)) {
                     send(lDown ? GrenadeHandling.Command.PULL_PIN_COCKED : GrenadeHandling.Command.PULL_PIN);
                     GrenadePoses.apply(p, GrenadePoses.Move.PIN, lDown);
-                    mode = lit(p) ? Mode.LIGHTING : lDown ? Mode.HOLD : Mode.PRIMED;
-                    lighting = 0;
-                    litByAttack = lDown;
+                    mode = arms(p.getMainHandItem()) ? Mode.ARMING : lDown ? Mode.HOLD : Mode.PRIMED;
+                    sincePull = 0;
+                    pulledByAttack = lDown;
                     slot = p.getInventory().selected;
                 }
             }
-            case LIGHTING -> {
-                if (litByAttack ? !lmb : !rmb) {
+            case ARMING -> {
+                if (pulledByAttack ? !lmb : !rmb) {
                     repin(p);
                 }
             }
             case HOLD -> {
-                if (rDown && !lit(p)) {
+                if (rDown && !arms(p.getMainHandItem())) {
                     repin(p);
                 } else if (lUp) {
                     spoonOff(p);
@@ -164,13 +164,12 @@ public final class LocalGrenade {
                 }
             }
         }
-        // runs on past the catch: the lighter shuts and leaves the hand
         if (mode != Mode.IDLE) {
-            lighting++;
+            sincePull++;
         }
         raise = step(raise, toss >= 0 ? raise : 1, RAISE_TICKS);
-        // hands stay together while the wick is being lit
-        pin = step(pin, mode == Mode.LIGHTING ? 0.5F : mode != Mode.IDLE ? 1 : toss >= 0 ? pin : 0, PIN_TICKS);
+        // hands stay together while arming
+        pin = step(pin, mode == Mode.ARMING ? 0.5F : mode != Mode.IDLE ? 1 : toss >= 0 ? pin : 0, PIN_TICKS);
         cock = step(cock, mode == Mode.HOLD ? 1 : toss >= 0 ? cock : 0, COCK_TICKS);
         spoon = step(spoon, mode == Mode.COOKING ? 1 : 0, SPOON_TICKS);
         if (toss >= 0) {
@@ -183,13 +182,10 @@ public final class LocalGrenade {
         }
     }
 
-    /** The held grenade has a lit wick, not a pin. */
-    static boolean lit(LocalPlayer p) {
-        if (!(p.getMainHandItem().getItem() instanceof GrenadeItem item)) {
-            return false;
-        }
-        LiveGrenade live = LiveGrenade.of(item.def());
-        return live != null && live.lit(p.getMainHandItem());
+    /** {@link LiveGrenade#armTicks}, not a pin. */
+    static boolean arms(ItemStack held) {
+        return held.getItem() instanceof GrenadeItem item && LiveGrenade.of(item.def()) instanceof LiveGrenade live
+                && live.armTicks(held) > 0;
     }
 
     /** Spoon spring-off: the spoon alone as client debris, kicked right and up from the hand. */
@@ -247,13 +243,13 @@ public final class LocalGrenade {
                 }
             }
             case COOKING -> {
-                if (mode == Mode.LIGHTING) {
-                    mode = litByAttack ? Mode.HOLD : Mode.COOKING;
+                if (mode == Mode.ARMING) {
+                    mode = pulledByAttack ? Mode.HOLD : Mode.COOKING;
                 } else if (mode != Mode.HOLD) {
                     mode = Mode.COOKING;
                 }
             }
-            case LIGHTING -> {
+            case ARMING -> {
                 // predicted locally
             }
         }

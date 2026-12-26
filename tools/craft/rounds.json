@@ -14,8 +14,8 @@
   "wflib:23x75r": {"item": "wflib:cartridge_23x75r", "kind": "shotshell", "massKg": 0.085, "case": "POLYMER", "rounds": {"shrapnel10": "shot", "shrapnel25": "shot", "barrikada": "ball", "volna_r": "ball", "volna": "he", "cheremukha7": "he", "star": "incendiary"}},
   "wflib:25x59b": {"item": "wflib:cartridge_25x59b", "kind": "rifle", "massKg": 0.195, "case": "BRASS", "rounds": {"ball": "he"}},
   "wflib:4.6x30": {"item": "wflib:cartridge_4_6x30", "kind": "pistol", "massKg": 0.0065, "case": "BRASS", "rounds": {"ball": "ball"}},
-  "wflib:40x46": {"item": "wflib:cartridge_40x46", "kind": "grenade", "massKg": 0.23, "case": "ALUMINIUM", "rounds": {"he": "he"}},
-  "wflib:40x53": {"item": "wflib:cartridge_40x53", "kind": "grenade", "massKg": 0.34, "case": "ALUMINIUM", "rounds": {"he": "he"}},
+  "wflib:40x46": {"item": "wflib:cartridge_40x46", "kind": "grenade", "massKg": 0.23, "case": "ALUMINIUM", "rounds": {"he": "he", "frag": "he", "buck": "shot", "thermobaric": "thermobaric", "smoke_white": "smoke", "smoke_red": "smoke", "smoke_green": "smoke", "smoke_yellow": "smoke", "cs": "gas", "flare": "flare"}},
+  "wflib:40x53": {"item": "wflib:cartridge_40x53", "kind": "grenade", "massKg": 0.34, "case": "ALUMINIUM", "rounds": {"he": "he", "frag": "he", "canister": "shot"}},
   "wflib:5.45x39": {"item": "wflib:cartridge_5_45x39", "kind": "rifle", "massKg": 0.0102, "case": "LACQUERED_STEEL", "rounds": {"ball": "ball", "tracer": "tracer", "ap": "ap", "subsonic": "subsonic", "ap_7n24": "ap", "ap_7n39": "ap", "ap_7n40": "ap"}},
   "wflib:5.56x45": {"item": "wflib:cartridge_5_56x45", "kind": "rifle", "massKg": 0.0123, "case": "BRASS", "rounds": {"ball": "ball", "tracer": "tracer", "ap": "ap", "m193": "ball", "m855a1": "ball", "mk262": "ball", "mk318": "ball", "mk255": "ball", "sff": "ball"}},
   "wflib:5.7x28": {"item": "wflib:cartridge_5_7x28", "kind": "pistol", "massKg": 0.006, "case": "BRASS", "rounds": {"ball": "ball", "tracer": "tracer"}},
@@ -46,5 +46,5 @@
   "wflib:9x39": {"item": "wflib:cartridge_9x39", "kind": "rifle", "massKg": 0.023, "case": "LACQUERED_STEEL", "rounds": {"ball": "ball", "ap": "ap"}},
   "wflib:fgm_148": {"item": "wflib:cartridge_fgm_148", "kind": "rocket", "massKg": 11.8, "case": "NONE", "rounds": {"missile": "missile"}},
   "wflib:rpg7": {"item": "wflib:cartridge_rpg7", "kind": "rocket", "massKg": 2.6, "case": "NONE", "rounds": {"heat": "heat", "heat_large": "heat", "tandem": "tandem", "frag": "he", "thermobaric": "he"}},
-  "wflib:vog25": {"item": "wflib:cartridge_vog25", "kind": "grenade", "massKg": 0.25, "case": "NONE", "rounds": {"he": "he"}}
+  "wflib:vog25": {"item": "wflib:cartridge_vog25", "kind": "grenade", "massKg": 0.25, "case": "NONE", "rounds": {"he": "he", "thermobaric": "thermobaric", "smoke": "smoke", "cs": "gas"}}
 }

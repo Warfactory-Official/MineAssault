@@ -102,3 +102,24 @@
 {"gun": "launchers/strela2m", "op": "unlink", "node": "raw:^ma_elbow_right$", "time": "2026-12-22T18:13:24+00:00"}
 {"gun": "launchers/strela2m", "op": "def", "path": "sounds", "value": {"dryFire": {"event": "ma_motions_rpg:dry_fire", "range": 16}, "fire": {"event": "ma_motions_rpg:rpg7/rpg7_shoot", "range": 64.0}, "fire3p": {"event": "ma_motions_rpg:rpg7/rpg7_shoot", "range": 64.0}, "fireDistant": {"event": "ma_motions_rpg:rpg7/rpg7_shoot.gen_distant", "range": 96.0}, "draw.0": {"event": "ma_motions_rpg:rpg7/rpg7_draw", "range": 16}, "takedown.0": {"event": "ma_motions_rpg:rpg7/rpg7_put_away", "range": 16, "delay": 0.2}, "loadStart.0": {"event": "ma_motions_rpg:rpg7/rpg7_reload.a0", "range": 16}, "loadStart.2.0": {"event": "ma_motions_rpg:rpg7/rpg7_reload.a1", "range": 16, "delay": 0.452}, "loadStart.2.1": {"event": "ma_motions_rpg:rpg7/rpg7_reload.a2", "range": 16, "delay": 0.876}, "loadStart.3": {"event": "ma_motions_rpg:rpg7/rpg7_reload.a3", "range": 16}, "unload.0": {"event": "ma_motions_rpg:rpg7/rpg7_reload.a0", "range": 16}, "unload.2": {"event": "ma_motions_rpg:rpg7/rpg7_reload.a2", "range": 16, "delay": 0.176}, "unload.3": {"event": "ma_motions_rpg:rpg7/rpg7_reload.a3", "range": 16}, "inspect.0": {"event": "ma_motions_rpg:rpg7/rpg7_inspect.a0", "range": 16}, "inspect.1": {"event": "ma_motions_rpg:rpg7/rpg7_inspect.a1", "range": 16, "delay": 0.55}, "inspectEmpty.0": {"event": "ma_motions_rpg:rpg7/rpg7_inspect.a0", "range": 16}, "inspectEmpty.1": {"event": "ma_motions_rpg:rpg7/rpg7_inspect.a1", "range": 16, "delay": 0.55}}, "time": "2026-12-22T18:13:24+00:00"}
 {"gun": "launchers/strela2m", "op": "def", "path": "animationFamily", "value": "ma_motions_rpg:tube_tactical", "time": "2026-12-22T18:13:24+00:00"}
+{"gun": "launchers/smaw", "op": "scale", "factor": 1.142, "axis": "x", "time": "2026-12-25T23:11:03+00:00"}
+{"gun": "launchers/smaw", "op": "scale", "factor": 1.142, "axis": "y", "time": "2026-12-25T23:11:03+00:00"}
+{"gun": "launchers/c90", "op": "scale", "factor": 1.145, "axis": "x", "time": "2026-12-25T23:11:04+00:00"}
+{"gun": "launchers/c90", "op": "scale", "factor": 1.145, "axis": "y", "time": "2026-12-25T23:11:04+00:00"}
+{"gun": "launchers/m79", "op": "swell", "nodes": "raw:^Object_(14|15)$", "by": 2.4, "radius": [17, 28], "z": [-366, -12], "time": "2026-12-25T23:17:37+00:00"}
+{"gun": "launchers/mgl", "op": "swell", "nodes": "raw:^Object_8$", "by": 3.0, "radius": [17, 31], "z": [-390, -64], "time": "2026-12-25T23:17:37+00:00"}
+{"gun": "launchers/smaw", "op": "frame", "role": "muzzle", "by": [0.6, -23.2, 0], "time": "2026-12-26T02:48:04+00:00"}
+{"gun": "launchers/smaw", "op": "frame", "role": "load_socket", "by": [0.6, -23.2, 0], "time": "2026-12-26T02:48:04+00:00"}
+{"gun": "launchers/smaw", "op": "frame", "role": "held_round", "by": [0.6, -23.2, 0], "time": "2026-12-26T02:48:04+00:00"}
+{"gun": "launchers/smaw", "op": "frame", "role": "eject", "by": [0, -23.2, 0], "time": "2026-12-26T02:48:04+00:00"}
+{"gun": "launchers/smaw", "op": "move", "nodes": "raw:^ma_rocket$", "by": [0.6, -23.2, 0], "time": "2026-12-26T02:57:13+00:00"}
+{"gun": "launchers/strela2m", "op": "turn", "nodes": "raw:^ma_rocket$", "deg": 180, "about": [-13.098991475999355, 60.339026153087616, 643.7116861343384], "time": "2026-12-26T02:57:46+00:00"}
+{"gun": "launchers/strela2m", "op": "move", "nodes": "raw:^ma_rocket$", "by": [0.0, 0.0, -1291.13], "time": "2026-12-26T02:57:46+00:00"}
+{"gun": "launchers/strela2m", "op": "frame", "role": "held_round", "by": [0.0, 0.0, 58.52], "time": "2026-12-26T02:57:46+00:00"}
+{"gun": "launchers/strela2m", "op": "extras", "role": "load_socket", "key": "mineassaultInsertDepth", "value": 1.44, "time": "2026-12-26T02:57:46+00:00"}
+{"gun": "launchers/strela2m", "op": "def", "path": "animationFamily", "value": "ma_motions_rpg:tube_tactical", "time": "2026-12-26T02:57:46+00:00"}
+{"gun": "launchers/smaw", "op": "frame", "role": "breech", "at": [-15.0, 66.7, 364.5], "time": "2026-12-26T04:28:12+00:00"}
+{"gun": "launchers/m320_standalone", "op": "rescale", "factor": 0.5, "time": "2026-12-26T06:12:58+00:00"}
+{"gun": "launchers/m320_standalone", "op": "extras", "role": "stock", "key": "mineassaultTravel", "value": 0.365, "time": "2026-12-26T06:12:58+00:00"}
+{"gun": "launchers/m320_standalone", "op": "frame", "role": "grip_right", "at": [7, -89, 3], "time": "2026-12-26T06:29:03+00:00"}
+{"gun": "launchers/m320_standalone", "op": "frame", "role": "grip_left", "at": [-6, -92, -140], "time": "2026-12-26T06:29:03+00:00"}

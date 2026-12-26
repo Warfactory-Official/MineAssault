@@ -1,6 +1,5 @@
 package com.wf.mineassault.grenade.client;
 
-import com.wf.mineassault.grenade.GrenadeHandling;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.TextureSlots;
@@ -52,12 +51,7 @@ public final class GrenadeViewmodel {
     private static final Vector3f ELBOW = new Vector3f();
     private static final Quaternionf HAND = new Quaternionf();
     private static final Quaternionf TURN = new Quaternionf();
-    /** View space already faces the camera. */
-    private static final Quaternionf FACING = new Quaternionf();
     /** Off fist relative to the ring it pinches: beside it, or the fist hides ring and grenade. View space. */
-    /** Off fist relative to the wick's foot while lighting, and the lighter's case relative to that fist. */
-    private static final Vector3f UNDER_WICK = new Vector3f(-0.046F, -0.105F, 0);
-    private static final Vector3f IN_FIST = new Vector3f(0.006F, 0.045F, 0.032F);
     private static final Vector3f PINCH = new Vector3f(-0.048F, -0.018F, 0);
     /** Grenade past the fist end along the forearm, metres: centred on it, the fist block hides the body. */
     private static final float HELD_OUT = 0.045F;
@@ -182,8 +176,9 @@ public final class GrenadeViewmodel {
         WRIST[1].set(FRAME.offHand);
         Quaternionf hand = null;
         if (rig != null && FRAME.visible) {
-            boolean lit = LocalGrenade.lit(p);
-            rig.pose(FRAME.ringGone && !lit, null, FRAME.spoon);
+            boolean timed = LocalGrenade.arms(p.getMainHandItem());
+            LiveGrenadeView view = LiveGrenadeView.of(item.def());
+            rig.pose(FRAME.ringGone && !timed, null, FRAME.spoon);
             float mpu = item.def().metresPerUnit();
             Vector3f grip = rig.palette[rig.grip].getTranslation(new Vector3f());
             Quaternionf gripRot = rig.palette[rig.grip].getUnnormalizedRotation(new Quaternionf()).normalize();
@@ -195,20 +190,12 @@ public final class GrenadeViewmodel {
             M.set(VIEW).translate(held).rotate(TURN).scale(mpu).translate(-grip.x, -grip.y, -grip.z);
             Vector3f pin = rig.palette[rig.pin].getTranslation(new Vector3f()).sub(grip).mul(mpu);
             TURN.transform(pin).add(held);
-            WRIST[1].lerp(new Vector3f(pin).add(LocalGrenade.lit(p) ? UNDER_WICK : PINCH), FRAME.onPin);
-            // a wick stays on the grenade: the off hand brings the lighter under it
-            float struck = LocalGrenade.lighting + pt;
-            if (lit && LocalGrenade.mode != LocalGrenade.Mode.IDLE && struck < Lighter.GONE) {
-                Lighter.draw(VIEW, new Vector3f(WRIST[1]).add(IN_FIST), struck, light, RenderPasses.buffers(e));
+            WRIST[1].lerp(new Vector3f(pin).add(view == null ? PINCH : view.offHand(PINCH)), FRAME.onPin);
+            if (view != null) {
+                view.draw(new LiveGrenadeView.Frame(p, VIEW, pin, TURN, WRIST[1], LocalGrenade.mode,
+                        LocalGrenade.sincePull + pt, pt, light, RenderPasses.buffers(e)));
             }
-            if (lit && (LocalGrenade.mode == LocalGrenade.Mode.HOLD || LocalGrenade.mode == LocalGrenade.Mode.COOKING)
-                    && WickFx.ready()) {
-                // low on the wick: its tip leaves the frame when the stick is wound back
-                Vector3f tip = TURN.transform(new Vector3f(0, 0.022F, 0)).add(pin);
-                WickFx.burning(RenderPasses.buffers(e), VIEW, tip, FACING,
-                        new Vector3f(0, 1, 0), 0.022F, (p.tickCount + pt) / 20F, 0.6F);
-            }
-            if (FRAME.ringHeld && !lit) {
+            if (FRAME.ringHeld && !timed) {
                 Vector3f moved = new Vector3f(WRIST[1]).sub(PINCH).sub(pin);
                 TURN.transformInverse(moved).div(mpu);
                 rig.pose(false, moved, FRAME.spoon);

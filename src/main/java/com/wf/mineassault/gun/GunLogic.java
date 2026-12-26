@@ -252,6 +252,11 @@ public final class GunLogic {
         return new Cycled(s.chamber().orElse(null), chamberIfEmpty(def, open));
     }
 
+    /** Rotor turned by a motor: no bolt to cock. */
+    public static boolean powered(GunDef def) {
+        return def.fireModes().stream().anyMatch(m -> def.mechanics().trigger(m) instanceof Mechanics.Trigger.Windup);
+    }
+
     /** reloadTactical vs reloadEmpty: open bolt => seated mag not empty; else chambered. Cell: one seated. */
     public static boolean tactical(GunDef def, GunState s) {
         if (def.cellFeed()) {

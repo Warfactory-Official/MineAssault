@@ -23,6 +23,7 @@ final class PackingPose {
     /** Belt: round lies along the forearm => near its axis. */
     private static final float BELT_TOP = 0.012F, BELT_BACK = 0.012F;
     private static final int FIT = 4;
+    private static final PackingSway STILL = new PackingSway();
     /** Off-hand fist under the mouth, m: share of the body, bounds; drawn half width; how deep the body sits in it. */
     private static final float HOLD = 0.6F, HOLD_MIN = 0.085F, HOLD_MAX = 0.13F, FIST_HALF = 0.042F, SUNK = 0.010F,
             FIST_CORNER = 0.055F;
@@ -31,7 +32,7 @@ final class PackingPose {
     final Matrix4f mouth = new Matrix4f();
     private final Vector3f at = new Vector3f(), x = new Vector3f(), y = new Vector3f(), z = new Vector3f(), along = new Vector3f(),
             palm = new Vector3f(), thumb = new Vector3f(), elbow = new Vector3f(), pole = new Vector3f();
-    private final Matrix4f upper = new Matrix4f(), lower = new Matrix4f();
+    private final Matrix4f upper = new Matrix4f(), lower = new Matrix4f(), still = new Matrix4f();
     private final Quaternionf hand = new Quaternionf();
     private PackingSway sway;
 
@@ -47,10 +48,20 @@ final class PackingPose {
             y.x = -y.x;
         }
         x.set(y).cross(z);
-        float s = mirrored ? -1 : 1;
-        mouth.set(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, at.x, at.y, at.z, 1)
-                .translate(s * sway.give.x, sway.give.y, sway.give.z).rotateX(sway.tip).rotateZ(-s * sway.lean);
-        mouth.getTranslation(at);
+        mouth.set(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, at.x, at.y, at.z, 1);
+    }
+
+    /** {@link #support} at rest, then the arm swayed and {@link #mouth} carried by its forearm: no slip in the fist. */
+    void hold(float x, float depth, boolean belt, boolean pan, boolean mirrored, PlayerArms.Lengths lengths, Vector3f shoulder, Vector3f wrist) {
+        PackingSway moving = sway;
+        sway = STILL;
+        support(x, depth, belt, pan, mirrored, lengths, shoulder, wrist);
+        ArmViewPose.solve(wrist, null, shoulder, pole(!mirrored, mirrored), lengths, upper, still, elbow);
+        sway = moving;
+        wrist.add(mouth.transformDirection(palm.set(moving.give).mul(mirrored ? -1 : 1, 1, 1)));
+        shoulder(!mirrored, mirrored, shoulder);
+        ArmViewPose.solve(wrist, null, shoulder, pole(!mirrored, mirrored), lengths, upper, lower, elbow);
+        mouth.mulLocal(still.invertAffine()).mulLocal(lower).getTranslation(at);
     }
 
     /** Fist end {@code wrist} with {@code packing}'s round in it; returns the hand frame. {@code shoulder}: unmoved joint. */
@@ -70,7 +81,7 @@ final class PackingPose {
     }
 
     /** Off-hand fist end round a body {@code depth} m deep; shallower than the fist's place => up against its bottom. */
-    void support(float x, float depth, boolean belt, boolean pan, boolean mirrored, PlayerArms.Lengths lengths, Vector3f shoulder, Vector3f wrist) {
+    private void support(float x, float depth, boolean belt, boolean pan, boolean mirrored, PlayerArms.Lengths lengths, Vector3f shoulder, Vector3f wrist) {
         float down = pan ? depth + FIST_CORNER : mirrored && belt ? depth : Math.clamp(depth * HOLD, HOLD_MIN, HOLD_MAX);
         for (int k = 0; ; k++) {
             mouth.transformPosition(wrist.set(x, -down, 0));

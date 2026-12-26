@@ -421,7 +421,7 @@ public final class LocalGun {
 
     /** Local player may start sprinting: no gun, or ADS neither wanted nor ramping. */
     public static boolean sprintAllowed() {
-        return held == null || rmb.sprintAllowed(ads.v());
+        return held == null || !triggerHeld && rmb.sprintAllowed(ads.v());
     }
 
     /** HUD opacity [0, 1]: timed actions, mag check and inspect commits show it, then it fades. */
@@ -465,7 +465,7 @@ public final class LocalGun {
             Float.MAX_VALUE);
 
     /**
-     * Visual kick, view m (+y up, +z back). Translation: bore keeps the aim ({@code WeaponPose.OFF_AIM_DEG} gate).
+     * Visual kick, view m (+y up, +z back). Translation: bore keeps the aim.
      */
     public static Vector3f kick(float pt, Vector3f out) {
         GunDef.Visual.Kick k = fireDef.recoil().visual().kick();
@@ -473,7 +473,7 @@ public final class LocalGun {
         return out.set(0, back * k.rise(), back);
     }
 
-    /** Viewmodel muzzle-up, deg: drawn only, rounds / aim / camera unchanged. */
+    /** Viewmodel muzzle-up, deg: rounds follow the barrel ({@link ViewPort#shotTurn}), camera unchanged. */
     public static float kickTilt(float pt) {
         GunDef.Visual.Kick k = fireDef.recoil().visual().kick();
         return k.tilt() * k.back().at(recoil, now(pt), RecoilRing.PITCH) * Mth.lerp(ads(pt), 1, ADS_TILT);
@@ -554,7 +554,7 @@ public final class LocalGun {
         ShotRules.Launch l = ShotRules.launch(def, s, rd, trigger, charge);
         Vec3 at = ShotRules.clip(p, p.getEyePosition(), origin);
         Zeroing.Solution z = Zeroing.sighted(geometry, preset,
-                Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]), l.speed(),
+                barrel(p, off), l.speed(),
                 at.subtract(p.getEyePosition()), sightYaw, sightPitch);
         Vec3 carrier = ShotRules.carrier(p);
         Vec3 drawnFrom = ViewPort.get().drawnMuzzle(p, def);
@@ -567,15 +567,20 @@ public final class LocalGun {
             ClientRounds.predict(rd.id(), p.getId(), shotSeq, at, shots.keyed() ? l.pellet(z.dir(), cone, seed, k, carrier)
                     : z.dir().scale(l.speed()).add(carrier), shots.rttTicks() + ShotPrediction.ADOPT_SLACK_TICKS, drawnFrom);
         }
-        ViewPort.get().ownShot(p, shotSeq, at, z.dir(), l.speed(), preset,
-                Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]));
+        ViewPort.get().ownShot(p, shotSeq, at, z.dir(), l.speed(), preset, barrel(p, off));
+    }
+
+    /** Barrel direction at weapon offset {@code off}, turned as of the last {@link ViewPort#shotOrigin}. */
+    private static Vec3 barrel(LocalPlayer p, float[] off) {
+        float[] turn = ViewPort.get().shotTurn();
+        return ShotRules.barrel(p.getXRot() + off[1], p.getYRot() + off[0], turn[0], turn[1]);
     }
 
     /** Eye -> muzzle of the shot at offset {@code off} ({@link Zeroing#shotOrigin}). */
     private static Vec3 origin(LocalPlayer p, GunDef def, GunState s, Round rd, float[] off) {
         lead(LEAD);
-        return Zeroing.shotOrigin(ViewPort.get().shotOrigin(p, def, s, ads.v(), sprint.v(), off, LEAD, ORIGIN), def, s, rd,
-                Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]));
+        Vector3f muzzle = ViewPort.get().shotOrigin(p, def, s, ads.v(), sprint.v(), off, LEAD, ORIGIN);
+        return Zeroing.shotOrigin(muzzle, def, s, rd, barrel(p, off));
     }
 
     /**
@@ -603,7 +608,11 @@ public final class LocalGun {
     static Vec3[] shotRay(LocalPlayer p, GunDef def, GunState s, float pt) {
         offset(Minecraft.getInstance(), pt, RAY_OFFSET);
         ViewPort.get().turnLag(RAY_OFFSET);
-        Vec3 aim = Vec3.directionFromRotation(p.getViewXRot(pt) + RAY_OFFSET[1], p.getViewYRot(pt) + RAY_OFFSET[0]);
+        float[] turn = ViewPort.get().shotTurn();
+        lead(LEAD);
+        ViewPort.get().shotOrigin(p, def, s, ads.v(), sprint.v(), RAY_OFFSET, LEAD, ORIGIN);
+        Vec3 aim = ShotRules.barrel(p.getViewXRot(pt) + RAY_OFFSET[1], p.getViewYRot(pt) + RAY_OFFSET[0], turn[0],
+                turn[1]);
         Underbarrel.Armed a = Underbarrel.armed(def, s);
         nextRound(a.def(), a.state());
         if (zeroRound == null) {
@@ -720,8 +729,10 @@ public final class LocalGun {
             offset(mc, 1, tmp2);
             ViewPort.get().turnLag(tmp2);
             Vec3 o = held ? heldMuzzle(p, def, host, tmp2) : Vec3.ZERO;
+            float[] turn = ViewPort.get().shotTurn();
             PacketDistributor.sendToServer(new TriggerInput(alt, trigger, clock, tmp2[0], tmp2[1], (float) o.x,
-                    (float) o.y, (float) o.z, mc.level.getGameTime() - AhfConfig.lagCompInterpTicks()));
+                    (float) o.y, (float) o.z, held ? turn[0] : 0, held ? turn[1] : 0,
+                    mc.level.getGameTime() - AhfConfig.lagCompInterpTicks()));
             SoundSpec spin = edge ? GunSoundKeys.spin(w, eff.trigger(), trigger) : null;
             if (spin != null) {
                 GunFx.play(p, spin);
@@ -773,7 +784,8 @@ public final class LocalGun {
                         float cone = ShotRules.cone(w, s, round, AhfStance.posture(p), ads.v(), moving, air(), gameTime,
                                 Durability.client(), !p.getOffhandItem().isEmpty());
                         return new FireShot.Shot(sub, tmp2[0], tmp2[1], (float) origin.x, (float) origin.y,
-                                (float) origin.z, SIGHT_FLEX[0], SIGHT_FLEX[1], cone);
+                                (float) origin.z, SIGHT_FLEX[0], SIGHT_FLEX[1], cone,
+                                ViewPort.get().shotTurn()[0], ViewPort.get().shotTurn()[1]);
                     }
 
                     @Override
@@ -847,7 +859,7 @@ public final class LocalGun {
     /** Owner's beam (the server's excludes the owner), drawn muzzle -> first hit, this tick. */
     private static void ownBeam(LocalPlayer p, Vec3 muzzle, float[] off, Mechanics.Delivery.Beam b) {
         Vec3 from = p.getEyePosition().add(muzzle);
-        Vec3 dir = Vec3.directionFromRotation(p.getXRot() + off[1], p.getYRot() + off[0]);
+        Vec3 dir = barrel(p, off);
         Vec3 to = from.add(dir.scale(b.range()));
         HitResult hit = p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (hit.getType() != HitResult.Type.MISS) {
@@ -1101,9 +1113,7 @@ public final class LocalGun {
         }
         SightControl.tick(def, Guns.state(stack), state(stack), now);
         act = anim.action(now);
-        float sprinted = Ease.smooth(Math.max(sprint.v(), Math.max(sprint.o(), sprint.oo())));
         fire(mc, p, stack, def, !blocked && !keyLogic.underPending()
-                && !ViewPort.get().offAim(sprinted, Ease.smooth(Math.min(ads.v(), ads.o())))
                 && FireGates.allow(def) && ActionGate.triggerFree(act));
         s = state(stack);
         boolean empty = !GunLogic.tactical(def, s);

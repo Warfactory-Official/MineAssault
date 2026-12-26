@@ -57,11 +57,6 @@ public interface GunFeature<C> extends PackFeature<C> {
         return false;
     }
 
-    /** True => this feature's held delivery is a burning stream: the client draws the flamer nozzle (pilot flame, jet) at the muzzle. */
-    default boolean igniting() {
-        return false;
-    }
-
     /** Alt-fire key on a def whose {@code altFire.feature} is this. */
     default void alt(ServerPlayer p, ItemStack gun, GunDef def, C config) {
     }

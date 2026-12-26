@@ -6,7 +6,7 @@
       ]
     }
   },
-  "action": "closed",
+  "action": "open",
   "fireModes": [
     "auto",
     "semi"
@@ -366,5 +366,14 @@
   "commit": {
     "barrelChange": 2.654,
     "barrelAssist": 1.086
+  },
+  "pose": {
+    "hip": {
+      "offset": [
+        0,
+        -0.06,
+        0
+      ]
+    }
   }
 }

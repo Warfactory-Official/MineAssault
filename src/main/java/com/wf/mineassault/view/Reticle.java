@@ -118,7 +118,7 @@ public final class Reticle {
     /**
      * Hand pass after the mounts: active mounted non-PiP sight with a reticle => window + axis in view space. {@code m}:
      * gun model -> pose stack (drawn); {@code aims}: this frame's mount frames, {@code ref}: on the reference pose;
-     * {@code ads}: eased; {@code fovDeg}: this frame's hand FOV.
+     * {@code ads}: eased; {@code fovDeg}: this frame's world (= hand) FOV.
      */
     static void hand(GunDef def, GunState s, GunRig rig, Matrix4f m, MountRender.Aims aims, MountRender.Aims ref,
                      float ads, float fovDeg, float now) {

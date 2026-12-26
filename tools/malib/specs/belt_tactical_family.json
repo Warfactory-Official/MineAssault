@@ -1102,6 +1102,22 @@
      0.004,
      0.0913
     ]
+   },
+   "cover_wait": {
+    "role": "belt_feed",
+    "offset": [
+     -0.06,
+     0.1,
+     0.06
+    ]
+   },
+   "cover_tip": {
+    "role": "belt_feed",
+    "offset": [
+     -0.05,
+     0.12,
+     0.14
+    ]
    }
   },
   "orient": {
@@ -1179,9 +1195,9 @@
    },
    "cover": {
     "forearm": [
-     0.75,
-     0.55,
-     -0.37
+     0.5,
+     0.72,
+     -0.48
     ],
     "palm": [
      0.6,
@@ -1204,8 +1220,8 @@
    "lay": {
     "forearm": [
      0.3,
-     0.4,
-     -0.86
+     0.7,
+     -0.65
     ],
     "palm": [
      1,
@@ -2120,19 +2136,15 @@
      [
       0.41,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       0.5,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -2206,25 +2218,21 @@
       3.15,
       {
        "at": "near_low",
-       "orient": "mag_left"
+       "orient": "lay"
       }
      ],
      [
       3.32,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       3.43,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -3323,19 +3331,15 @@
      [
       0.41,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       0.5,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -3383,19 +3387,15 @@
      [
       1.64,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       1.75,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -3618,7 +3618,7 @@
       0,
       {
        "at": "near_low",
-       "orient": "mag_left"
+       "orient": "lay"
       }
      ],
      [
@@ -3659,19 +3659,15 @@
      [
       0.98,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       1.09,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -4059,19 +4055,15 @@
      [
       0.41,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       0.5,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -4128,19 +4120,15 @@
      [
       2.36,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       2.47,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -5172,19 +5160,15 @@
      [
       0.41,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       0.5,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -5218,19 +5202,15 @@
      [
       1.73,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       1.84,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -5568,19 +5548,15 @@
      [
       1.91,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       2.0,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -5614,19 +5590,15 @@
      [
       3.18,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       3.29,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -6004,19 +5976,15 @@
      [
       1.91,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       2.0,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -6050,19 +6018,15 @@
      [
       3.18,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       3.29,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -6440,19 +6404,15 @@
      [
       1.91,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       2.0,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -6486,19 +6446,15 @@
      [
       3.18,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       3.29,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -6876,19 +6832,15 @@
      [
       1.91,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       2.0,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -6922,19 +6874,15 @@
      [
       3.18,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       3.29,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [

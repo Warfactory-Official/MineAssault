@@ -259,3 +259,15 @@
 {"gun": "scar/scar_h_tt", "op": "muzzle-device", "back": 113.0, "time": "2026-12-23T16:28:08+00:00"}
 {"gun": "scar/scar16s", "op": "muzzle-device", "back": 70.0, "time": "2026-12-23T16:28:09+00:00"}
 {"gun": "scar/scar_l_tt", "op": "muzzle-device", "back": 57.0, "time": "2026-12-23T16:28:11+00:00"}
+{"gun": "scar/scar_h_gb", "op": "frame", "role": "grip_left", "by": [39.0, 9.0, 0.0], "time": "2026-12-25T22:51:23+00:00"}
+{"gun": "scar/scar_l_nk", "op": "frame", "role": "grip_left", "by": [39.0, 3.0, 0.0], "time": "2026-12-25T22:51:28+00:00"}
+{"gun": "scar/mk20_gb", "op": "frame", "role": "grip_left", "by": [33.0, 15.0, 0.0], "time": "2026-12-25T22:51:30+00:00"}
+{"gun": "scar/scar_h_sf", "op": "frame", "role": "grip_left", "by": [39.0, 9.0, 0.0], "time": "2026-12-25T22:51:32+00:00"}
+{"gun": "scar/scar_h_tt", "op": "frame", "role": "grip_left", "by": [39.0, 9.0, 0.0], "time": "2026-12-25T22:51:35+00:00"}
+{"gun": "scar/scar_l_gb", "op": "frame", "role": "grip_left", "by": [39.0, 9.0, 0.0], "time": "2026-12-25T22:51:40+00:00"}
+{"gun": "scar/scar_l_tt", "op": "frame", "role": "grip_left", "by": [39.0, 12.0, 0.0], "time": "2026-12-25T22:51:42+00:00"}
+{"gun": "scar/mk16", "op": "frame", "role": "grip_left", "by": [39.0, 9.0, 0.0], "time": "2026-12-25T22:51:43+00:00"}
+{"gun": "scar/scar16s", "op": "frame", "role": "grip_left", "by": [39.0, 12.0, 0.0], "time": "2026-12-25T22:51:48+00:00"}
+{"gun": "scar/mk17", "op": "frame", "role": "grip_left", "by": [39.0, 9.0, 0.0], "time": "2026-12-25T22:51:58+00:00"}
+{"gun": "scar/scar_sc", "op": "frame", "role": "grip_left", "by": [39.0, 3.0, 0.0], "time": "2026-12-25T22:51:59+00:00"}
+{"gun": "scar/scar_sc", "op": "frame", "role": "grip_left", "by": [-19.5, -1.5, -0.0], "time": "2026-12-25T23:09:42+00:00"}

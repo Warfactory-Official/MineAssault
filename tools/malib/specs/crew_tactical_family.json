@@ -584,9 +584,9 @@
    "mag_hand": {
     "role": "mag_socket",
     "offset": [
-     -0.044,
-     0.036,
-     0
+     -0.09,
+     -0.05,
+     0.01
     ],
     "final": 1
    },
@@ -644,9 +644,9 @@
    "near_mag": {
     "role": "mag_socket",
     "offset": [
-     -0.09,
-     0.12,
-     0.06
+     -0.14,
+     -0.05,
+     0.07
     ],
     "final": 1
    },
@@ -1102,19 +1102,35 @@
      0.004,
      0.0913
     ]
+   },
+   "cover_wait": {
+    "role": "belt_feed",
+    "offset": [
+     -0.06,
+     0.1,
+     0.06
+    ]
+   },
+   "cover_tip": {
+    "role": "belt_feed",
+    "offset": [
+     -0.05,
+     0.12,
+     0.14
+    ]
    }
   },
   "orient": {
    "mag_left": {
     "forearm": [
-     0.35,
-     -0.3,
-     -0.89
+     0.4,
+     0.5,
+     -0.77
     ],
     "palm": [
-     0.1,
-     -1,
-     0.35
+     0.9,
+     0.35,
+     0.2
     ]
    },
    "lever": {
@@ -1179,8 +1195,8 @@
    },
    "cover": {
     "forearm": [
-     0.75,
-     0.45,
+     0.5,
+     0.72,
      -0.48
     ],
     "palm": [
@@ -1204,8 +1220,8 @@
    "lay": {
     "forearm": [
      0.3,
-     0.4,
-     -0.86
+     0.7,
+     -0.65
     ],
     "palm": [
      1,
@@ -2036,19 +2052,15 @@
      [
       0.4756,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       0.58,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -2128,19 +2140,15 @@
      [
       3.8512,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       3.9788,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -3269,19 +3277,15 @@
      [
       0.4756,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       0.58,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -3329,19 +3333,15 @@
      [
       1.9024,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       2.03,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -3620,19 +3620,15 @@
      [
       1.1368,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       1.2644,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -4035,19 +4031,15 @@
      [
       0.4756,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       0.58,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -4104,19 +4096,15 @@
      [
       2.8976,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       3.0252,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -5193,19 +5181,15 @@
      [
       0.4756,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       0.58,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -5239,19 +5223,15 @@
      [
       2.0068,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       2.1344,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -5604,19 +5584,15 @@
      [
       2.2156,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       2.32,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -5650,19 +5626,15 @@
      [
       3.6888,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       3.8164,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -6055,19 +6027,15 @@
      [
       2.2156,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       2.32,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -6101,19 +6069,15 @@
      [
       3.6888,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       3.8164,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -6506,19 +6470,15 @@
      [
       2.2156,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       2.32,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -6552,19 +6512,15 @@
      [
       3.6888,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       3.8164,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [
@@ -6957,19 +6913,15 @@
      [
       2.2156,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "cover"
       }
      ],
      [
       2.32,
       {
-       "at": "cover_on",
-       "orient": "cover",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_near",
+       "orient": "lay"
       }
      ],
      [
@@ -7003,19 +6955,15 @@
      [
       3.6888,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_wait",
+       "orient": "lay"
       }
      ],
      [
       3.8164,
       {
-       "at": "cover_push",
-       "orient": "push",
-       "on": "cover",
-       "swivel": true
+       "at": "cover_tip",
+       "orient": "lay"
       }
      ],
      [

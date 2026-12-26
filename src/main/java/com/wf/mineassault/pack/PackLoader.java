@@ -14,6 +14,7 @@ import com.wf.mineassault.pack.def.*;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.Calibre;
+import com.wf.wflib.ammo.api.CalibreKind;
 import com.wf.wflib.ammo.api.Casing;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.core.api.WFLibContent;
@@ -392,8 +393,7 @@ public final class PackLoader {
 
     /**
      * After every mod's WFLib ammo registration (item {@code RegisterEvent}, {@link WFLibContent#freeze}): WFLib references
-     * resolve (else {@link PackException}, one entry per def file), default {@code coopReload} from every accepted
-     * variant. Linked content => {@link IllegalStateException}.
+     * resolve (else {@link PackException}, one entry per def file), default {@code coopReload}. Linked content => {@link IllegalStateException}.
      */
     public static Content link(Content c) {
         if (c.unlinked() == null) {
@@ -514,7 +514,7 @@ public final class PackLoader {
         return out;
     }
 
-    /** Belt feed, or every variant (WFLib registered + pack) of an accepted calibre explosive. */
+    /** Belt feed, or every accepted calibre explosive: launcher by its default variant, others by all. */
     static boolean defaultCoop(GunDef g, List<ResourceLocation> magazines, Map<ResourceLocation, RoundDef> rounds,
                                Map<ResourceLocation, MagazineDef> mags) {
         if (g.disposable() != null) {
@@ -529,12 +529,15 @@ public final class PackLoader {
         } else {
             magazines.forEach(m -> calibres.add(mags.get(m).calibre()));
         }
-        List<AmmoVariant> accepted = new ArrayList<>();
-        Ammo.variants().stream().filter(x -> calibres.contains(x.calibre())).forEach(accepted::add);
-        rounds.values().stream().filter(RoundDef::adds).map(RoundDef::variant)
-                .filter(x -> calibres.contains(x.calibre()))
-                .forEach(accepted::add);
-        return !accepted.isEmpty() && accepted.stream().allMatch(x -> x.explosive() != null);
+        return !calibres.isEmpty() && calibres.stream().allMatch(id -> {
+            List<AmmoVariant> accepted = Stream.concat(Ammo.variants().stream(),
+                            rounds.values().stream().filter(RoundDef::adds).map(RoundDef::variant))
+                    .filter(x -> x.calibre().equals(id)).toList();
+            Calibre c = Ammo.calibre(id);
+            boolean launched = c != null && (c.kind() == CalibreKind.GRENADE || c.kind() == CalibreKind.ROCKET);
+            return !accepted.isEmpty() && (launched ? accepted.getFirst().explosive() != null
+                    : accepted.stream().allMatch(x -> x.explosive() != null));
+        });
     }
 
     /**

@@ -38,11 +38,15 @@ public interface LiveGrenade {
     }
 
     /**
-     * A wick, not a pin: it has to be lit ({@link GrenadeHandling#LIGHT_TICKS}), the fuse runs from the catch,
-     * there is no re-pinning and nothing comes off.
+     * Ticks the button is held until the grenade is armed; 0 = a pin. {@code > 0}: letting go before costs nothing, the
+     * fuse runs once armed, there is no re-pinning and nothing comes off.
      */
-    default boolean lit(ItemStack stack) {
-        return false;
+    default int armTicks(ItemStack stack) {
+        return 0;
+    }
+
+    /** Server, once per tick of arming: {@code tick} 0 = started, {@link #armTicks} = armed. */
+    default void arming(ServerPlayer holder, ItemStack stack, int tick) {
     }
 
     /**

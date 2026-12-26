@@ -104,6 +104,21 @@ class GunLogicTest {
                 "cover still closed");
     }
 
+    @Test
+    void openBoltBeltRacksOnlyWhenDry() {
+        Map<GunAction, List<GunDef.Segment>> a = new EnumMap<>(GunAction.class);
+        a.put(GunAction.RELOAD_TACTICAL, List.of(new GunDef.Segment("swap", 0, 2, 1)));
+        a.put(GunAction.RELOAD_EMPTY, List.of(new GunDef.Segment("swap", 0, 3, 1)));
+        a.put(GunAction.LOAD_START, List.of(new GunDef.Segment("in", 0, 1, 1)));
+        a.put(GunAction.BELT_FEED, List.of(new GunDef.Segment("feed", 0, 1.5F, 1)));
+        a.put(GunAction.CHARGE, List.of(new GunDef.Segment("charge", 0, 0.5F, 1)));
+        GunDef lmg = gun("matestg:lmg").withAnimations(a);
+        GunState loaded = withMag(lmg, mag(1, BALL, 5)), out = GunLogic.unloadMag(loaded).after();
+        assertEquals(List.of(GunAction.BELT_FEED, GunAction.CHARGE), GunActions.magazineSteps(lmg, out, 50, false, false));
+        assertEquals(List.of(GunAction.LOAD_START, GunAction.BELT_FEED, GunAction.CHARGE), GunActions.magazineSteps(lmg, out, 50, false, true));
+        assertEquals(List.of(GunAction.BELT_FEED), GunActions.magazineSteps(lmg, loaded, 50, false, false), "still cocked");
+    }
+
     /**
      * Boxless belt (seated / incoming has no {@link com.wf.mineassault.pack.def.MagazineDef.Display#model}) at
      * either end: no magazine motion to show, straight to beltFeed.

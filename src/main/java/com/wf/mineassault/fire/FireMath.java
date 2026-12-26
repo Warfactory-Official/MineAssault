@@ -61,19 +61,23 @@ public final class FireMath {
     }
 
     /**
-     * Client clock vs server wall time since an anchor: lead above {@link #AHEAD} ticks => refused and the anchor
-     * moved one tick later (an anchor packet that arrived late heals); lag banked beyond {@link #BANK} ticks is
-     * forgotten. Window {@code AHEAD + BANK} = client's free choice of shot time (sway phase). Client tick = 50 ms.
+     * Client clock vs packet arrival (server wall time) since an anchor: lead above {@link #AHEAD} ticks (anchored on a
+     * packet a freeze or the network held up) => anchor moved to now against {@link #SLACK}; slack short => refused and
+     * the anchor moved one tick later. Lag banked beyond {@link #BANK} ticks is forgotten. Window {@code AHEAD + BANK} =
+     * client's free choice of shot time (sway phase). Client tick = 50 ms.
      */
     public static final class ClientClock {
         static final double AHEAD = 5;
         static final double BANK = 10;
+        /** Re-anchoring, ticks of lead: at most this banked, refilled per tick (= a client clock 2 % fast for good). */
+        static final double SLACK = 40, SLACK_PER_TICK = 0.02;
         /** Client clock counts from 0 at login; cap keeps {@code clientTick + subTick} sub-tick exact as a double. */
         static final long MAX_TICK = Integer.MAX_VALUE;
 
         private boolean anchored;
         private long c0;
         private long w0;
+        private final Budget slack = new Budget();
 
         public boolean accept(long clientTick, long nowNanos) {
             if (clientTick < 0 || clientTick > MAX_TICK) {
@@ -87,8 +91,10 @@ public final class FireMath {
             }
             double lead = (clientTick - c0) - (nowNanos - w0) / NANOS_PER_TICK;
             if (lead > AHEAD) {
-                c0++;
-                return false;
+                long late = (long) Math.ceil(lead);
+                boolean paid = slack.take(nowNanos, SLACK_PER_TICK, SLACK, late);
+                c0 += paid ? late : 1;
+                return paid;
             }
             if (lead < -BANK) {
                 c0 += (long) Math.floor(lead + BANK);
@@ -111,12 +117,17 @@ public final class FireMath {
 
         /** Takes one token; false => empty (nothing taken). Starts full. */
         public boolean take(long nowNanos, double perTick, double cap) {
+            return take(nowNanos, perTick, cap, 1);
+        }
+
+        /** Takes {@code n} tokens or none. */
+        public boolean take(long nowNanos, double perTick, double cap, double n) {
             tokens = Double.isNaN(tokens) ? cap : Math.min(cap, tokens + (nowNanos - at) / NANOS_PER_TICK * perTick);
             at = nowNanos;
-            if (tokens < 1) {
+            if (tokens < n) {
                 return false;
             }
-            tokens--;
+            tokens -= n;
             return true;
         }
     }

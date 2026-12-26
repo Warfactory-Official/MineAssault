@@ -481,6 +481,16 @@
         0.0,
         0.0
       ]
+    },
+    "carry_handle": {
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "hz": 4,
+      "damping": 0.4,
+      "limit": 12
     }
   },
   "animations": {

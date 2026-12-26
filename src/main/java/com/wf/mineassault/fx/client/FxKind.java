@@ -19,15 +19,6 @@ enum FxKind {
             .alpha(1, 1.5F)
             .glow(1)
             .build(), "flash", Material.GLOW),
-    /** Burning gas (flamer nozzle, pilot light): coloured per particle by {@link ParticleLook}. */
-    FLAME(512, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
-            .drag(ParticleStyle.dragFromPerTickFactor(0.9F))
-            .gravity(-1.5F)
-            .size(1, 2.5F)
-            .alpha(1, 1.5F)
-            .glow(1)
-            .spin(1.5F)
-            .build(), "flash", Material.GLOW),
     SMOKE(256, GemRenderParticleTypes.BILLBOARD, () -> ParticleStyle.builder()
             .drag(ParticleStyle.dragFromPerTickFactor(0.88F))
             .gravity(-0.25F)

@@ -12,6 +12,8 @@ import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
+import java.util.stream.IntStream;
+
 /** Magazine model at rest, its {@code roundNodes} drawn by the rounds each coupled half holds. */
 public final class MagRig {
     public final GemRenderGltfModel model;
@@ -31,6 +33,8 @@ public final class MagRig {
     private final float[] a;
     private final int[] slots;
     private final int[] counts;
+    /** Rounds and their strip, nothing else; strip = second node of a count. */
+    final boolean clip;
     private final GltfPose.Scratch scratch = new GltfPose.Scratch();
     public final float[] morphs;
 
@@ -54,6 +58,12 @@ public final class MagRig {
             }
             counts[i++] = en.getValue();
         }
+        boolean body = false;
+        for (int k = 0; k < model.bounds().size(); k++) {
+            int slot = model.bounds().slot(k);
+            body |= IntStream.of(slots).noneMatch(s -> s == slot);
+        }
+        clip = !body;
     }
 
     /** Flat, wide => held level from underneath / by its rim. */
@@ -100,7 +110,7 @@ public final class MagRig {
             Vector3f z = l == null ? new Vector3f(0, 0, 1) : new Vector3f(l.nose()).normalize().negate();
             Vector3f x = new Vector3f(y).cross(z);
             loadInverse = new Matrix4f(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, at.x, at.y, at.z, 1).invertAffine();
-            pose(0);
+            pose(clip ? def.capacity() : 0);
             float[] box = new float[6];
             Matrix4f to = new Matrix4f();
             for (int i = 0; i < model.bounds().size(); i++) {
@@ -134,10 +144,32 @@ public final class MagRig {
         return Math.clamp(total - capacity * (coupled - 1 - h), 0, capacity) > n % capacity;
     }
 
+    /** In the hand: loose rounds are {@link MagViewmodel}'s, a clip's its own. */
+    void held(int total) {
+        if (clip) pose(total, true);
+        else pose(slots.length == 0 ? total : 0);
+    }
+
+    /** Clip place {@code n} below its last one, m, mouth frame. */
+    float below(int n) {
+        Vector3f at = place(n).sub(place(def.capacity() - 1));
+        return loadInverse.transformDirection(at).y * def.metresPerUnit();
+    }
+
+    private Vector3f place(int n) {
+        for (int i = 0; ; i++) {
+            if (counts[i] == n) return palette[slots[i]].getTranslation(new Vector3f());
+        }
+    }
+
     public void pose(int total) {
+        pose(total, false);
+    }
+
+    private void pose(int total, boolean strip) {
         table.resetToRest(a);
         for (int i = 0; i < slots.length; i++) {
-            if (!drawn(total, def.capacity(), def.coupled(), counts[i])) {
+            if (!(strip && i > 0 && counts[i] == counts[i - 1]) && !drawn(total, def.capacity(), def.coupled(), counts[i])) {
                 table.setScale(a, slots[i], 0, 0, 0);
             }
         }

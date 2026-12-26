@@ -3,6 +3,7 @@ package com.wf.mineassault.anim;
 import com.wf.mineassault.fx.GunSoundKeys;
 import com.wf.mineassault.gun.ActionTimes;
 import com.wf.mineassault.gun.GunActions;
+import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MotionDef;
@@ -37,6 +38,10 @@ public final class GunAnimator {
     public static final float FIRE_CYCLE_S = 0.066F;
     /** Fire clip speed-up cap. */
     public static final float FIRE_MAX_SPEED = 3F;
+    /** Open bolt, sear to sear, s, shot interval permitting: fire clips peak within one 60 Hz frame, read static. */
+    public static final float OPEN_CYCLE_S = 0.1F;
+    /** Share of the open-bolt cycle running home. */
+    static final float OPEN_HOME = 0.3F;
 
     public enum Base {IDLE, IDLE_EMPTY, AIM}
 
@@ -117,6 +122,10 @@ public final class GunAnimator {
         public float sprintWeight;
         /** Trigger finger travel 0..1: follows the held trigger, independent of the action cycle. */
         public float triggerPull;
+        /** Open bolt: 1 on the sear .. 0 home; NaN => other actions. */
+        public float sear = Float.NaN;
+        /** Open bolt found home by the running action: its clip moves it up to its furthest pull, {@link #sear} past it. */
+        public boolean racking;
         /** Clip-time rate at {@code time} (0 = held), and the clip time it holds at. */
         float speed;
         float holdAt;
@@ -177,7 +186,14 @@ public final class GunAnimator {
     /** Step of {@link #steps} last sampled; crossing into a later one pushes the previous step's end. */
     private int shownStep;
     private Base base = Base.IDLE;
+    /** {@link #base} when the running steps started: the server chambers at the magazine commit, before CHARGE. */
+    private Base stepsBase = Base.IDLE;
     private float baseStart;
+    private final boolean openBolt;
+    private float openStart = Float.NEGATIVE_INFINITY;
+    private float openCycle;
+    private float sear;
+    private float searAt;
     /** Top's own fade in. */
     private float fadeStart;
     private float fadeLen;
@@ -423,6 +439,7 @@ public final class GunAnimator {
     public GunAnimator(GunDef def) {
         this.def = def;
         animations = def.animations();
+        openBolt = openBolt(def);
         def.layers().entrySet().stream().sorted(Comparator.comparing(Map.Entry::getKey))
                 .forEach(e -> stateLayers.add(new LayerState(e.getKey(), e.getValue())));
         for (int i = 0; i < MAX_FADES; i++) {
@@ -432,6 +449,11 @@ public final class GunAnimator {
 
     public GunDef def() {
         return def;
+    }
+
+    static boolean openBolt(GunDef def) {
+        return def.action() == GunDef.Action.OPEN && def.animations().containsKey(GunAction.CHARGE)
+                && !GunLogic.powered(def);
     }
 
     /**
@@ -474,7 +496,8 @@ public final class GunAnimator {
         revealAt = Float.POSITIVE_INFINITY;
         fadeCount = 0;
         fadeLen = 0;
-        base = empty ? Base.IDLE_EMPTY : Base.IDLE;
+        base = stepsBase = empty ? Base.IDLE_EMPTY : Base.IDLE;
+        sear = empty && !set().containsKey(GunAction.IDLE_EMPTY) ? 0 : 1;
         baseStart = now;
         gateFrom = 1;
         gateDown = false;
@@ -498,6 +521,8 @@ public final class GunAnimator {
      */
     public void play(GunAction a, float now, float cycleS) {
         if (firing(a)) {
+            openStart = now;
+            openCycle = Math.min(cycleS, OPEN_CYCLE_S);
             fire(step(chosen(a)), now, Math.clamp(FIRE_CYCLE_S / Math.max(cycleS, 1e-3F), 1, FIRE_MAX_SPEED));
             return;
         }
@@ -774,6 +799,7 @@ public final class GunAnimator {
         }
         resolve(now, ads, out);
         under(now, out);
+        sear(now, out);
         fires(now, out);
         prune(now);
         out.fromCount = 0;
@@ -798,7 +824,9 @@ public final class GunAnimator {
     }
 
     private void under(float now, Sample out) {
-        List<GunDef.Segment> segs = base == Base.IDLE_EMPTY ? set().get(GunAction.IDLE_EMPTY) : null;
+        boolean locked = base == Base.IDLE_EMPTY
+                || stepsBase == Base.IDLE_EMPTY && !steps.isEmpty() && steps.getLast().action == GunAction.CHARGE;
+        List<GunDef.Segment> segs = locked ? set().get(GunAction.IDLE_EMPTY) : null;
         if (segs == null) {
             out.underClip = null;
             return;
@@ -806,6 +834,27 @@ public final class GunAnimator {
         at(segs, now - baseStart, true, underScratch);
         out.underClip = underScratch.clip;
         out.underTime = underScratch.time;
+    }
+
+    private void sear(float now, Sample out) {
+        out.sear = Float.NaN;
+        out.racking = false;
+        if (!openBolt) return;
+        boolean lockedDry = set().containsKey(GunAction.IDLE_EMPTY);
+        boolean ready = (lockedDry || base != Base.IDLE_EMPTY) && !out.jammed;
+        boolean running = !steps.isEmpty() && now < actionEnd;
+        out.racking = running && (!lockedDry && stepsBase == Base.IDLE_EMPTY || stepAt(now - actionStart).action == GunAction.UNJAM);
+        float t = (now - openStart) / openCycle;
+        if (t >= 0 && t < 1) {
+            sear = t < OPEN_HOME ? 1 - t / OPEN_HOME : ready ? smooth((t - OPEN_HOME) / (1 - OPEN_HOME)) : 0;
+        } else if (out.racking || out.jammed) {
+            sear = ready ? 1 : 0;
+        } else {
+            float step = Math.max(now - searAt, 0) / FADE_S;
+            sear = ready ? Math.min(sear + step, 1) : Math.max(sear - step, 0);
+        }
+        searAt = now;
+        out.sear = sear;
     }
 
     private void fires(float now, Sample out) {
@@ -885,6 +934,7 @@ public final class GunAnimator {
     private void start(float now, float fade) {
         freeze(now, fade);
         steps.clear();
+        stepsBase = base;
         shownStep = 0;
         actionStart = now;
         revealAt = Float.POSITIVE_INFINITY;
@@ -1006,6 +1056,7 @@ public final class GunAnimator {
     /** {@code idle} at its start: the pose a family motion starts from. */
     public static void idle(GunDef def, Sample out) {
         out.underClip = null;
+        out.sear = Float.NaN;
         out.weight = 1;
         out.fromCount = 0;
         out.action = null;
@@ -1020,6 +1071,7 @@ public final class GunAnimator {
     /** Idle full-ADS pose: {@code aim} at its end, else {@code idle} ({@code empty}: {@code idleEmpty}) at its start. */
     public static void reference(GunDef def, boolean empty, Sample out) {
         out.underClip = null;
+        out.sear = Float.NaN;
         out.weight = 1;
         out.fromCount = 0;
         out.action = null;

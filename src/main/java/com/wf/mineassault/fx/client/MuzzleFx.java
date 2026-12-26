@@ -13,6 +13,7 @@ import com.wf.mineassault.gun.GunItem;
 import com.wf.mineassault.gun.Guns;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.mineassault.view.GunDrawObservers;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.client.MuzzleEffects;
@@ -423,8 +424,8 @@ public final class MuzzleFx {
         }
         if (muzzle != null) {
             BarrelHeatFx.drawn(level, shooter, def, s, muzzle, dir, pt);
-            if (NozzleFx.applies(def)) {
-                NozzleFx.drawn(shooter, muzzle, dir, u, pt);
+            for (GunDrawObservers o : GunDrawObservers.OBSERVERS.values()) {
+                o.muzzle(shooter, def, muzzle, dir);
             }
         }
         Pending p = PENDING.get(shooter.getId());

@@ -39,7 +39,20 @@
   },
   "ads": {
     "time": 0.21,
-    "zoom": 1.5
+    "zoom": 1.5,
+    "zeros": [
+      100,
+      200,
+      300,
+      400
+    ],
+    "ladder": "wflib:7.62x51/ball",
+    "drum": [
+      0,
+      90,
+      180,
+      270
+    ]
   },
   "massKg": 4.4,
   "model": "ma_marksman:models/hk417.glb",

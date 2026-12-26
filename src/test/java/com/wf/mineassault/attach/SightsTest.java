@@ -45,6 +45,38 @@ class SightsTest {
         assertEquals(List.of(Slot.SIGHT), Sights.list(CARBINE, state(optic)).getFirst().path(), "optic hides irons");
     }
 
+    /** Irons beside the bore clear a fitted optic: kept, after it. */
+    @Test
+    void offsetIronsFollowTheOptic() {
+        Map<Slot, Mount> optic = Map.of(Slot.SIGHT, at("optic", 0, Map.of()));
+        List<Sights.Sight> offset = Sights.list(CARBINE.withSemanticRig(ironsRig(Sights.OFFSET_IRONS_MM + 1)), state(optic));
+        assertEquals(3, offset.size(), "optic, irons, canted point");
+        assertEquals(List.of(Slot.SIGHT), offset.getFirst().path());
+        assertEquals(Sights.Kind.IRON, offset.get(1).kind());
+        assertEquals(Sights.OFFSET_IRONS_MM + 1, Math.abs(offset.get(1).boreX()), E);
+        List<Sights.Sight> near = Sights.list(CARBINE.withSemanticRig(ironsRig(Sights.OFFSET_IRONS_MM - 1)), state(optic));
+        assertTrue(near.stream().noneMatch(x -> x.kind() == Sights.Kind.IRON));
+        assertEquals(Sights.Kind.IRON, Sights.list(CARBINE.withSemanticRig(ironsRig(Sights.OFFSET_IRONS_MM + 1)),
+                state(Map.of())).getFirst().kind(), "no optic: first");
+    }
+
+    /** Bore on z; irons 60 mm up, {@code xMm} beside it; top rail 200 mm long, 50 mm up. */
+    private static SemanticRig ironsRig(float xMm) {
+        float u = 1 / (CARBINE.metresPerUnit() * 1000);
+        var gltf = JsonParser.parseString("""
+                {"nodes":[
+                  {"name":"breech","extras":{"mineassaultRole":"breech"}},
+                  {"name":"muzzle","translation":[0,0,%2$s],"extras":{"mineassaultRole":"muzzle"}},
+                  {"name":"sight_rear","translation":[%1$s,%3$s,0],"extras":{"mineassaultRole":"sight_rear"}},
+                  {"name":"sight_front","translation":[%1$s,%3$s,%2$s],"extras":{"mineassaultRole":"sight_front"}},
+                  {"name":"rail_start","translation":[0,%4$s,0],
+                   "extras":{"mineassaultRole":"rail_start","mineassaultInterface":"top"}},
+                  {"name":"rail_end","translation":[0,%4$s,%5$s],
+                   "extras":{"mineassaultRole":"rail_end","mineassaultInterface":"top"}}]}
+                """.formatted(xMm * u, -400 * u, 60 * u, 50 * u, -200 * u)).getAsJsonObject();
+        return SemanticRig.read(gltf, ModelFrames.read(gltf));
+    }
+
     @Test
     void piggybackStacksHeights() {
         Map<Slot, Mount> t = Map.of(Slot.SIGHT, at("optic", 0, Map.of(Slot.SIGHT, at("rmr", 0, Map.of()))));

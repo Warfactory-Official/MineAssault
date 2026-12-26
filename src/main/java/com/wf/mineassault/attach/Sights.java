@@ -19,7 +19,7 @@ import java.util.Map;
 
 /**
  * Sights the mounted tree offers, both sides: iron (no top-level sight-kind mount nor {@link #main} sight, or no
- * mounted sight at all) first, then every mounted sight depth first, slots in {@link Slot} order. Never empty.
+ * mounted sight at all) first ({@link #OFFSET_IRONS_MM} beside a fitted optic: last), then every mounted sight depth first, slots in {@link Slot} order. Never empty.
  */
 public final class Sights {
     /**
@@ -34,6 +34,8 @@ public final class Sights {
      */
     public static final int WEAPON = -2;
     public static final float CANT_DEG = 45, CANT_LIFT_MM = 40;
+    /** Irons this far beside the bore clear a fitted optic: listed after it. */
+    static final float OFFSET_IRONS_MM = 10;
     /** Canted beyond this => the list already has a canted position. */
     static final float CANTED_MIN_DEG = 10;
 
@@ -120,9 +122,11 @@ public final class Sights {
                 ? mag.def().magnifier().zoom() : 1;
         walk(gun, s, gun.slots(), s.attachments(), new ArrayList<>(), magnify, out, gun.semanticRig(),
                 gun.metresPerUnit(), new Matrix4f(), s.magnifier());
-        if (out.isEmpty() || Tree.kind(s.attachments(), Slot.SIGHT) == null && out.stream().noneMatch(x -> main(s, x))) {
-            float[] bore = SightFrames.iron(gun, s);
-            out.addFirst(new Sight(null, 0, gun.ads().zoom(), 0, false, bore[0], bore[1],
+        boolean replaced = !out.isEmpty()
+                && (Tree.kind(s.attachments(), Slot.SIGHT) != null || out.stream().anyMatch(x -> main(s, x)));
+        float[] bore = SightFrames.iron(gun, s);
+        if (!replaced || Math.abs(bore[0]) > OFFSET_IRONS_MM) {
+            out.add(replaced ? out.size() : 0, new Sight(null, 0, gun.ads().zoom(), 0, false, bore[0], bore[1],
                     gun.ads().zeros(), s.ironZero(), 0, 0, ironLine(gun), null, 0, false));
         }
         if (out.stream().noneMatch(x -> Math.abs(x.cant()) > CANTED_MIN_DEG)) {

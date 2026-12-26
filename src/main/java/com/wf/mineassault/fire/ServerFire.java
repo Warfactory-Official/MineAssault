@@ -33,6 +33,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
@@ -74,6 +75,7 @@ public final class ServerFire {
         int breathSlot = -1;
         long breathSwayGraceUntil;
         Vec3 lastPos;
+        long sprintAt = Long.MIN_VALUE / 2;
     }
 
     /** {@link ShotSession} equip key. */
@@ -145,12 +147,10 @@ public final class ServerFire {
                 state.breathHold.remainingCooldown(now)));
     }
 
-    /** One verdict per shot ({@link ShotSession#packet}, {@link ShotSession#judge}); acks: {@link #onServerTick}. */
-    public static List<Verdict> handle(ServerPlayer p, FireShot f) {
-        return handle(p, f, System.nanoTime());
-    }
-
-    /** Test seam: {@code now} = wall clock for the client clock and the budgets. */
+    /**
+     * One verdict per shot ({@link ShotSession#packet}, {@link ShotSession#judge}); acks: {@link #onServerTick}.
+     * {@code now}: arrival, wall clock.
+     */
     public static List<Verdict> handle(ServerPlayer p, FireShot f, long now) {
         Shooter st = shooter(p);
         updateBreathHold(p, st, p.level().getGameTime());
@@ -167,12 +167,7 @@ public final class ServerFire {
         return out;
     }
 
-    /** Owner trigger edge / held tick ({@link TriggerInput}); refused input dropped. */
-    public static void trigger(ServerPlayer p, TriggerInput in) {
-        trigger(p, in, System.nanoTime());
-    }
-
-    /** Test seam: {@code now} = wall clock. */
+    /** Owner trigger edge / held tick ({@link TriggerInput}); refused input dropped. {@code now}: arrival, wall clock. */
     public static void trigger(ServerPlayer p, TriggerInput in, long now) {
         ItemStack held = p.getMainHandItem();
         if (!in.finite() || !(held.getItem() instanceof GunItem g)) {
@@ -236,15 +231,16 @@ public final class ServerFire {
         }
     }
 
-    private static Launch fire(ServerPlayer p, Shooter st, FireShot f, int i, long nowNanos, boolean scripted) {
-        FireShot.Shot s = f.shots().get(i);
-        if (!s.finite()) {
+    private static Launch fire(ServerPlayer p, Shooter st, FireShot sent, int i, long nowNanos, boolean scripted) {
+        if (!sent.shots().get(i).finite()) {
             return Launch.refused(Verdict.MALFORMED);
         }
         ItemStack gun = p.getMainHandItem();
         if (!(gun.getItem() instanceof GunItem g)) {
             return Launch.refused(Verdict.NO_GUN);
         }
+        FireShot f = sent.bounded(turnCap(p, st, g.def()));
+        FireShot.Shot s = f.shots().get(i);
         Gates.Refusal no = Gates.refusal(p, Gates.Activity.FIRE);
         if (no != null) {
             return Launch.refused(switch (no) {
@@ -303,6 +299,16 @@ public final class ServerFire {
                 + (ServerConfig.TURN_INERTIA_MULTIPLIER.get() > 0 ? Deadzone.TURN_LAG_DEG : 0);
     }
 
+    /** {@link FireShot.Shot#bounded} of {@code p} now: carry poses only out of a sprint or with blocks in the gun's reach. */
+    private static float turnCap(ServerPlayer p, Shooter st, GunDef host) {
+        if (p.isSprinting() || p.level().getGameTime() - st.sprintAt <= ShotRules.CARRY_TICKS) {
+            return ShotRules.CARRY_TURN_DEG;
+        }
+        Vec3 eye = p.getEyePosition();
+        AABB reach = new AABB(eye, eye.add(p.getLookAngle().scale(ShotRules.reach(host)))).inflate(ShotRules.ORIGIN_LATERAL);
+        return p.level().noBlockCollision(p, reach) ? ShotRules.TURN_DEG : ShotRules.CARRY_TURN_DEG;
+    }
+
     private static ShotSession.World world(ServerPlayer p, FireShot.Shot s, GunDef host) {
         return new ShotSession.World() {
             @Override
@@ -335,7 +341,7 @@ public final class ServerFire {
     /** Delivery of {@code x}; {@link GunFeature#launch} first, {@link GunFeature#shot} after. */
     private static long[] launch(ServerPlayer p, ItemStack gun, FireShot f, int i, ShotSession.Fired x, GunDef def) {
         FireShot.Shot s = f.shots().get(i);
-        Vec3 aim = Vec3.directionFromRotation(p.getXRot() + s.dPitch(), p.getYRot() + s.dYaw()).normalize();
+        Vec3 aim = s.barrel(p.getXRot(), p.getYRot());
         long[][] keys = {null};
         Features.each(def.mechanics().features(), GunFeature.class, (feature, config) -> {
             if (keys[0] == null) {
@@ -440,9 +446,12 @@ public final class ServerFire {
         }
         Armed armed = armed(p);
         st.session.equip(armed);
+        if (p.isSprinting()) {
+            st.sprintAt = p.level().getGameTime();
+        }
         updateBreathHold(p, st, p.level().getGameTime());
         CookOff.tick(p);
-        HeldFire.tick(p, st.session, st.held, held, g, aimCap());
+        HeldFire.tick(p, st.session, st.held, held, g, aimCap(), turnCap(p, st, g.def()));
         GunState gs = Guns.state(held);
         StanceState stance = AhfStance.get(p);
         boolean blocked = Gates.blocked(p);

@@ -244,3 +244,28 @@
 {"gun": "snipers/as50", "op": "muzzle-device", "back": 107.0, "radius": 75, "time": "2026-12-23T16:29:39+00:00"}
 {"gun": "snipers/ba50", "op": "muzzle-device", "back": 98.0, "radius": 75, "time": "2026-12-23T16:29:41+00:00"}
 {"gun": "snipers/awm", "op": "muzzle-device", "back": 59.0, "radius": 32, "time": "2026-12-23T16:36:05+00:00"}
+{"gun": "snipers/wa2000", "op": "scale", "factor": 1.57, "axis": "x", "time": "2026-12-25T22:41:47+00:00"}
+{"gun": "snipers/wa2000", "op": "mag-scale", "factor": 1.57, "mag": "ma_snipers:mag/7.62x51_6_wa2000", "axis": "x", "time": "2026-12-25T22:41:47+00:00"}
+{"gun": "snipers/vks", "op": "scale", "factor": 1.18, "axis": "x", "time": "2026-12-25T22:41:49+00:00"}
+{"gun": "snipers/vks", "op": "mag-scale", "factor": 1.18, "mag": "ma_snipers:mag/12.7x55_5_vks", "axis": "x", "time": "2026-12-25T22:41:49+00:00"}
+{"gun": "snipers/cs5", "op": "frame", "role": "grip_left", "by": [24.0, 15.0, 0.0], "time": "2026-12-25T22:51:47+00:00"}
+{"gun": "snipers/l96a1", "op": "frame", "role": "grip_left", "by": [27.0, 9.0, 0.0], "time": "2026-12-25T22:51:49+00:00"}
+{"gun": "snipers/as50", "op": "frame", "role": "grip_left", "by": [27.0, 9.0, 0.0], "time": "2026-12-25T22:51:50+00:00"}
+{"gun": "snipers/c14", "op": "frame", "role": "grip_left", "by": [30.0, 9.0, 0.0], "time": "2026-12-25T22:51:50+00:00"}
+{"gun": "snipers/m24a2", "op": "frame", "role": "grip_left", "by": [27.0, 15.0, 0.0], "time": "2026-12-25T22:51:50+00:00"}
+{"gun": "snipers/alligator", "op": "frame", "role": "grip_left", "by": [15.0, 3.0, 0.0], "time": "2026-12-25T22:51:51+00:00"}
+{"gun": "snipers/m1903a1", "op": "frame", "role": "grip_left", "by": [30.0, 6.0, 0.0], "time": "2026-12-25T22:51:52+00:00"}
+{"gun": "snipers/awm", "op": "frame", "role": "grip_left", "by": [30.0, 9.0, 0.0], "time": "2026-12-25T22:51:52+00:00"}
+{"gun": "snipers/gm6_lynx", "op": "frame", "role": "grip_left", "by": [42.0, 48.0, 0.0], "time": "2026-12-25T22:51:52+00:00"}
+{"gun": "snipers/m82a1", "op": "frame", "role": "grip_left", "by": [21.0, 21.0, 0.0], "time": "2026-12-25T22:51:54+00:00"}
+{"gun": "snipers/trex", "op": "frame", "role": "grip_left", "by": [27.0, 15.0, 0.0], "time": "2026-12-25T22:51:54+00:00"}
+{"gun": "snipers/osv96", "op": "frame", "role": "grip_left", "by": [18.0, 15.0, 0.0], "time": "2026-12-25T22:51:55+00:00"}
+{"gun": "snipers/m93", "op": "frame", "role": "grip_left", "by": [21.0, 6.0, 0.0], "time": "2026-12-25T22:51:56+00:00"}
+{"gun": "snipers/wa2000", "op": "frame", "role": "grip_left", "by": [42.0, 9.0, 0.0], "time": "2026-12-25T22:51:56+00:00"}
+{"gun": "snipers/hecate2", "op": "frame", "role": "grip_left", "by": [18.0, 0.0, 0.0], "time": "2026-12-25T22:51:58+00:00"}
+{"gun": "snipers/r700", "op": "frame", "role": "grip_left", "by": [24.0, 6.0, 0.0], "time": "2026-12-25T22:51:58+00:00"}
+{"gun": "snipers/vks", "op": "frame", "role": "grip_left", "by": [18.0, 12.0, 0.0], "time": "2026-12-25T22:52:02+00:00"}
+{"gun": "snipers/ntw20", "op": "frame", "role": "grip_left", "by": [12.0, 27.0, 0.0], "time": "2026-12-25T22:52:02+00:00"}
+{"gun": "snipers/m1903a1", "op": "swell", "nodes": "raw:^Cylinder_0$", "by": 0.5, "radius": [3.5, 3.8], "z": [-550.0, 351.0], "time": "2026-12-26T06:10:45+00:00"}
+{"gun": "snipers/vks", "op": "extras", "role": "bolt", "key": "mineassaultTurn", "value": 0.0, "time": "2026-12-26T08:06:56+00:00"}
+{"gun": "snipers/vks", "op": "extras", "role": "bolt", "key": "mineassaultTurn", "value": 0.001, "time": "2026-12-26T08:09:10+00:00"}
