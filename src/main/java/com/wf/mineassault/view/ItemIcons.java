@@ -17,6 +17,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -165,6 +167,7 @@ final class ItemIcons {
         int missing = GunModels.misses();
         scratch.clear(Minecraft.ON_OSX);
         scratch.bindWrite(true);
+        GL30.glClearBufferfv(GL11.GL_COLOR, 0, new float[4]); // the target clears to white, which bleeds into see-through edges
         RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, CELL, CELL, 0, -DEPTH, DEPTH),
                 VertexSorting.ORTHOGRAPHIC_Z);
         PoseStack pose = new PoseStack();
@@ -200,7 +203,6 @@ final class ItemIcons {
         int px = CELL * scale;
         atlas = new TextureTarget(SIDE * px, SIDE * px, false, Minecraft.ON_OSX);
         scratch = new TextureTarget(px * IconPass.SAMPLES, px * IconPass.SAMPLES, true, Minecraft.ON_OSX);
-        scratch.setClearColor(0, 0, 0, 0);
         Minecraft.getInstance().getTextureManager().register(ATLAS, new AbstractTexture() {
             @Override
             public int getId() {
