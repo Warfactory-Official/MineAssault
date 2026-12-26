@@ -86,6 +86,62 @@
   },
   "flash": "launcher",
   "animationFamily": "ma_motions_rpg:tube_tactical",
+  "animations": {
+    "loadStart": [
+      {
+        "clip": "@motion/ma_motions_rpg:tube_clip_tactical/load_start",
+        "start": 0.0,
+        "end": 0.34
+      },
+      {
+        "clip": "@motion/ma_motions_rpg:tube_clip_tactical/load_start",
+        "start": 0.34,
+        "end": 0.84
+      },
+      {
+        "clip": "@motion/ma_motions_rpg:tube_clip_tactical/load_start",
+        "start": 0.84,
+        "end": 2.4
+      },
+      {
+        "clip": "@motion/ma_motions_rpg:tube_clip_tactical/load_start",
+        "start": 2.4,
+        "end": 2.9
+      },
+      {
+        "clip": "@motion/ma_motions_rpg:tube_clip_tactical/load_start",
+        "start": 2.9,
+        "end": 3.5
+      }
+    ],
+    "unload": [
+      {
+        "clip": "@motion/ma_motions_rpg:tube_clip_tactical/unload",
+        "start": 0.0,
+        "end": 0.34
+      },
+      {
+        "clip": "@motion/ma_motions_rpg:tube_clip_tactical/unload",
+        "start": 0.34,
+        "end": 0.84
+      },
+      {
+        "clip": "@motion/ma_motions_rpg:tube_clip_tactical/unload",
+        "start": 0.84,
+        "end": 1.7
+      },
+      {
+        "clip": "@motion/ma_motions_rpg:tube_clip_tactical/unload",
+        "start": 1.7,
+        "end": 2.2
+      },
+      {
+        "clip": "@motion/ma_motions_rpg:tube_clip_tactical/unload",
+        "start": 2.2,
+        "end": 2.8
+      }
+    ]
+  },
   "sounds": {
     "dryFire": {
       "event": "ma_motions_rpg:dry_fire",

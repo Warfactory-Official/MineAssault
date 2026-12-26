@@ -81,6 +81,7 @@ def body():
 T=np.array([103.,-11.,501.])   # eyepiece on the cheek / sight line
 G=lambda p: (np.array(p,float)*[-1,1,-1]+T)/1000
 MOUNT=np.array([-.06,.04,-.4])
+GRAB=G((0,-95,900))   # left hand under the incoming tube; the round hangs off it
 class Glb:
     def __init__(s): s.b=b''; s.v=[]; s.a=[]
     def add(s,x,t,ty,tg,mm=False):
@@ -98,13 +99,14 @@ def tex(cs,ns,rel):
 def look(ns,rels): return dict(materials=[dict(name=n,pbrMetallicRoughness=dict(baseColorTexture=dict(index=i),metallicFactor=0.,roughnessFactor=r)) for i,(n,r,_) in enumerate(rels)],textures=[dict(source=i,sampler=0) for i in range(len(rels))],samplers=[dict(magFilter=9728,minFilter=9728)],images=[tex(c,ns,x) for _,_,(x,c) in rels])
 def gun():
     p=P/'ma_defaults_launchers/assets/ma_launch/models/javelin.glb'; b=p.read_bytes(); old=json.loads(b[20:20+struct.unpack('<I',b[12:16])[0]])['nodes']; g=Glb(); prim,cs=part(g,body(),np.zeros(3),0)
-    tube=lambda z,y=0,x=0: G((x,y,z)).tolist(); at=dict(muzzle=tube(1200),breech=tube(0),eject=tube(600),butt=tube(520,-104),grip_right=tube(842,-236,150),grip_left=tube(842,-236,306),mount_socket_barrel=tube(1200),load_socket=tube(0),held_round=tube(0),rocket=tube(0))
+    tube=lambda z,y=0,x=0: G((x,y,z)).tolist(); at=dict(muzzle=tube(1200),breech=tube(0),eject=tube(600),butt=tube(520,-104),grip_right=tube(842,-236,150),grip_left=tube(842,-236,306),mount_socket_barrel=tube(1200),load_socket=GRAB.tolist(),held_round=GRAB.tolist(),rocket=tube(0))
     ns=[dict(name='javelin',extras=dict(mineassaultRole='root',mineassaultMotionTarget='weapon')),dict(name='clu grips',mesh=0)]
     for n in old:
         if not n.get('name','').startswith(('ma_','mineassault_')) or n['name'].endswith('_guess'): continue
         n=dict(n); k=n['name'][3:]
         if k in at: n['translation']=at[k]
         if 'extras' in n: n['extras']={a:c for a,c in n['extras'].items() if a in('mineassaultRole','mineassaultInterface','mineassaultMotionTarget')}
+        if k=='held_round': n['extras'].update(mineassaultRoundBase=(G((0,0,0))-GRAB).tolist(),mineassaultRoundNose=(G((0,0,1200))-GRAB).tolist())
         ns.append(n)
     ns[0]['children']=list(range(1,len(ns))); g.write(p,dict(nodes=ns,meshes=[dict(primitives=[prim])],**look('ma_launch',[('gun',.6,('textures/gun/javelin.png',cs))])))
 def attachment():

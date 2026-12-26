@@ -45,7 +45,8 @@ public final class CluScreen {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         GunItem held = LocalGun.held();
-        if (p == null || held == null || !PipScope.fullscreen() || mc.options.hideGui) {
+        if (p == null || held == null || p.getMainHandItem().getItem() != held || !PipScope.fullscreen()
+                || mc.options.hideGui) {
             return;
         }
         float ads = LocalGun.ads(e.getPartialTick().getGameTimeDeltaPartialTick(false));
