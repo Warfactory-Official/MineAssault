@@ -95,6 +95,7 @@ public final class GunModels {
             r = new GunRig(m, def, def.semanticRig(),
                     MineAssault.content().motionTargets().get(def.display().model()));
             RIGS.put(def, r);
+            r.warm(); // asks for the clips' files: one that arrives mid-reload lets the gun sag to its base first
         }
         return r;
     }

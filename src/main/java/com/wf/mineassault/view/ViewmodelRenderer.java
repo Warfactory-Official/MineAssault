@@ -1434,7 +1434,7 @@ public final class ViewmodelRenderer {
     private static final Vector3f CHEEK_END = new Vector3f();
 
     private static final Matrix4f ARM_DRAWN = new Matrix4f();
-    private static final Vector3f ARM_RIGHT_WRIST = new Vector3f();
+    private static final Vector3f ARM_RIGHT_WRIST = new Vector3f(), ARM_JOINT = new Vector3f();
 
     /**
      * {@link PlayerArms} from the shoulder ({@link ArmViewPose#stance}, pistol: square) to the hand goals on the drawn gun.
@@ -1525,12 +1525,15 @@ public final class ViewmodelRenderer {
         for (int arm = 0; arm < 2; arm++) {
             Quaternionf hand = GOALS.oriented[arm] ? GOALS.hand[arm] : null;
             ARM_BEND[arm].limits(rig.def.pose().arms());
+            ARM_JOINT.set(ARM_SHOULDER[arm]);
             float twist = ArmViewPose.solve(ARM_WRIST[arm], hand, ARM_SHOULDER[arm], GOALS.pole[arm], GOALS.hinted[arm],
                     arms.lengths, minReach, ArmViewPose.MAX_REACH, ARM_BEND[arm], dt, ARM_UPPER,
                     ARM_LOWER, ARM_ELBOW[arm]);
             if (bodyShoulder > 0 && FirstPersonBody.shoulder(arm == 1, BODY_SHOULDER)) {
                 ArmViewPose.reroot(BODY_SHOULDER.sub(ARM_SHOULDER[arm]).mul(bodyShoulder).add(ARM_SHOULDER[arm]),
                         arms.lengths, ARM_SHOULDER[arm], ARM_UPPER, ARM_LOWER);
+            } else {
+                rootArm(ARM_UPPER, ARM_LOWER, ARM_JOINT, ARM_WRIST[arm], arms.lengths);
             }
             arms.pose(arm, ARM_UPPER, ARM_LOWER, twist * (1 - rig.freeRoll()) * (1 - HAND.freeTwist),
                     ArmViewPose.swing(hand, ARM_LOWER),
@@ -1733,6 +1736,25 @@ public final class ViewmodelRenderer {
         cam.rotation().conjugate(HELP_TURN).transform(out.set((float) d.x, (float) d.y, (float) d.z));
         out.z = Math.min(out.z, -HELP_NEAR);
         return true;
+    }
+
+    /** Fist past the wrist, m: stays on the grip when the forearm is stretched. */
+    private static final float FIST = 0.05F;
+
+    /**
+     * Hand out of reach: the solver slid the shoulder toward it, the sleeve's cut end into view (vertical FOV 110). Whole
+     * arm back to {@code joint} (behind the eye), the forearm drawn longer to the hand: sleeve stays off screen.
+     */
+    static void rootArm(Matrix4f upper, Matrix4f lower, Vector3fc joint, Vector3fc wrist, PlayerArms.Lengths lengths) {
+        float slid = wrist.distance(joint) - (lengths.upper() + lengths.forearm()) * ArmViewPose.MAX_REACH;
+        if (slid <= 0) return;
+        Vector3f back = new Vector3f(joint).sub(wrist).normalize(slid);
+        Vector3f elbow = lower.getTranslation(new Vector3f()).add(back);
+        Vector3f along = new Vector3f(wrist).sub(elbow);
+        Quaternionf turn = new Quaternionf().rotationTo(lower.transformDirection(new Vector3f(0, 1, 0)), along);
+        upper.translateLocal(back);
+        lower.setTranslation(0, 0, 0).rotateLocal(turn).setTranslation(elbow)
+                .scale(1, (along.length() + FIST) / (lengths.forearm() + FIST), 1);
     }
 
     /** {@code goal} out of the arm's reach -> toward the eye until in it: same screen point, shoulder stays off screen. */

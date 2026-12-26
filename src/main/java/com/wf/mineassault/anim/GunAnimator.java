@@ -60,6 +60,8 @@ public final class GunAnimator {
         public GunAction action;
         /** s into {@link #action}'s step; clipless steps too (procedural mode switch). */
         public float actionElapsed;
+        /** Clip time {@link #action}'s step starts at. */
+        public float stepStart;
         /** loadLoop steps of the running load already finished: rounds seated, the server's count may trail them. */
         public int loaded;
         /** Outgoing layers, newest first; weights sum to {@code 1 - weight}. */
@@ -1025,6 +1027,7 @@ public final class GunAnimator {
             out.speed = 0;
             return;
         }
+        out.stepStart = s.segs.getFirst().playbackStart();
         at(s.segs, e, false, out);
     }
 

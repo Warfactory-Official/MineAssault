@@ -839,11 +839,11 @@ public final class LocalGun {
     /** Ticks each trigger (primary, alt) has held its delivery, for the own {@code heldLoop} sound. */
     private static final int[] HELD_SOUND_TICKS = new int[2];
 
-    /** Eye -> drawn muzzle at weapon offset {@code off}, world axes. */
+    /** Eye -> drawn muzzle at weapon offset {@code off}, world axes; model still loading => the eye. */
     private static Vec3 heldMuzzle(LocalPlayer p, GunDef def, GunState s, float[] off) {
         lead(LEAD);
         Vector3f o = ViewPort.get().shotOrigin(p, def, s, ads.v(), sprint.v(), off, LEAD, ORIGIN);
-        return new Vec3(o.x, o.y, o.z);
+        return o == null ? Vec3.ZERO : new Vec3(o.x, o.y, o.z);
     }
 
     /** A gun feature draws the held delivery itself (wfntm's gluon gun: NTM's beam). */

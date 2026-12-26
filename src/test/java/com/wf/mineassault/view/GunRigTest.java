@@ -85,6 +85,18 @@ class GunRigTest {
         assertEquals(0.5F, out[1], 1e-6, "incoming layer at 0.25");
     }
 
+    /** Loading steps that meet: the hand is on its clip from the first frame; 2 apart: that gap alone fades. */
+    @Test
+    void handKeepsItsClipsPaceThroughTheFade() {
+        float outgoing = 5, start = 5, now = 9, share = 0.75F;
+        float[] pose = {share * outgoing + (1 - share) * now, 0, 0};
+        GunRig.carry(pose, 0, new float[]{start, 0, 0}, 0, new float[]{now, 0, 0}, share);
+        assertEquals(now, pose[0], 1e-5F);
+        pose[0] = share * (outgoing + 2) + (1 - share) * now;
+        GunRig.carry(pose, 0, new float[]{start, 0, 0}, 0, new float[]{now, 0, 0}, share);
+        assertEquals(now + share * 2, pose[0], 1e-5F);
+    }
+
     /** Masked sprint: lerped in by its weight on the mask only; outgoing layers keep their share elsewhere. */
     @Test
     void sprintLayerOnlyOnItsNodes() {

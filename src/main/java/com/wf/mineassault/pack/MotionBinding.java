@@ -596,7 +596,7 @@ public final class MotionBinding {
         for (int r = 0; r < riders.size(); r++) {
             int c = riders.get(r)[1];
             int[][] pin = shot ? new int[0][] : pin(times, partT[c], partR[c], partS[c], riderSource[r], riderTarget[r],
-                    handPositions, handShift, held);
+                    handPositions, handShift, held, carried(parts.get(c)));
             pins.add(pin);
             if (!parts.get(c).under || !carried(parts.get(c))) continue;
             // own frame, path exact: hand rides the round (host parts: round rides the hand, below)
@@ -1834,9 +1834,15 @@ public final class MotionBinding {
      */
     static int[][] pin(float[] times, Vector3f[] partT, Quaternionf[] partR, Vector3f[] partS, Vector3f[] riderSource,
                        Vector3f[] riderTarget, Vector3f[][] hands, Vector3f[][] shift, boolean[][] held) {
+        return pin(times, partT, partR, partS, riderSource, riderTarget, hands, shift, held, false);
+    }
+
+    /** {@code slides}: a hand on a carried part keeps its own slide along it; frozen, it jumped back when let go. */
+    static int[][] pin(float[] times, Vector3f[] partT, Quaternionf[] partR, Vector3f[] partS, Vector3f[] riderSource,
+                       Vector3f[] riderTarget, Vector3f[][] hands, Vector3f[][] shift, boolean[][] held, boolean slides) {
         List<int[]> pinned = new ArrayList<>(1);
         for (int[] run : runs(times, partT, partR, partS)) {
-            int[] pin = pinRun(times, run[0], run[1], partR, riderSource, riderTarget, hands, shift, held);
+            int[] pin = pinRun(times, run[0], run[1], partR, riderSource, riderTarget, hands, shift, held, slides);
             if (pin != null) pinned.add(pin);
         }
         return pinned.toArray(new int[0][]);
@@ -1895,7 +1901,8 @@ public final class MotionBinding {
     }
 
     private static int @Nullable [] pinRun(float[] times, int a, int b, Quaternionf[] partR, Vector3f[] riderSource,
-                                          Vector3f[] riderTarget, Vector3f[][] hands, Vector3f[][] shift, boolean[][] held) {
+                                          Vector3f[] riderTarget, Vector3f[][] hands, Vector3f[][] shift, boolean[][] held,
+                                          boolean slides) {
         boolean turned = false;
         Quaternionf turn = new Quaternionf();
         for (int i = a; i <= b; i++) turned |= partR[a].conjugate(turn).mul(partR[i]).angle() > PIN_TURN;
@@ -1940,7 +1947,8 @@ public final class MotionBinding {
         int on = start;  // resting on the rider before it moves; another contact as near => blended shift is not the rider's
         while (start == a && on > 0 && now.set(hands[best][on - 1]).sub(riderSource[on - 1]).distance(offset) < PIN_TIE) on--;
         for (int i = on; i <= end; i++) {
-            shift[best][i].set(riderTarget[i]).add(offset).sub(hands[best][i]);
+            if (slides) shift[best][i].set(riderTarget[i]).sub(riderSource[i]);
+            else shift[best][i].set(riderTarget[i]).add(offset).sub(hands[best][i]);
             held[best][i] = true;
         }
         return new int[]{best, a, start};

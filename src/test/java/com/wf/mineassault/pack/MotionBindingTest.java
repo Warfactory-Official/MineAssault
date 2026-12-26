@@ -886,4 +886,26 @@ class MotionBindingTest {
         assertEquals(1, MotionBinding.magHold(new Vector3f(0.01F, -0.17F, -0.1F), curved), 1e-6);
         assertEquals(0, MotionBinding.magHold(new Vector3f(0.01F, -0.17F, -0.1F), new Vector3f(0, -0.192F, 0)), 1e-6);
     }
+
+    /** Hand sliding 3 cm down a carried round at 0.3 m/s, then letting go: no jump, slide kept. */
+    @Test
+    void handSlidesAlongACarriedRound() {
+        int n = 11;
+        float[] times = new float[n];
+        Vector3f[] partT = new Vector3f[n], partS = new Vector3f[n], source = new Vector3f[n], target = new Vector3f[n];
+        Quaternionf[] partR = new Quaternionf[n];
+        Vector3f[][] hands = new Vector3f[1][n], shift = new Vector3f[1][n];
+        for (int i = 0; i < n; i++) {
+            times[i] = i * 0.01F;
+            partT[i] = new Vector3f(0, 0, -0.01F * i);
+            partS[i] = new Vector3f(1);
+            partR[i] = new Quaternionf();
+            source[i] = new Vector3f(partT[i]);
+            target[i] = new Vector3f(partT[i]).add(0, 0.02F, 0);
+            hands[0][i] = new Vector3f(partT[i]).add(0, 0, 0.03F + 0.003F * i);
+            shift[0][i] = new Vector3f();
+        }
+        assertEquals(1, MotionBinding.pin(times, partT, partR, partS, source, target, hands, shift, new boolean[1][n], true).length);
+        for (int i = 0; i < n; i++) assertEquals(0, shift[0][i].distance(0, 0.02F, 0), 1e-6F);
+    }
 }

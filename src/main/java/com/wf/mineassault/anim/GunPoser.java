@@ -245,6 +245,7 @@ public class GunPoser {
     public void blendState(GunAnimator.Sample s) {
         blend(table, blend, s, clipOf, drivenOf, bipodRef, selectorRef, stateLayerRefs, sprintMask, sprintRest, a,
                 blendScratch);
+        carryHands(s);
         cutHeldRound(s);
         cutIncomingMagazine(s);
         if (HoldEdits.capturing()) HoldEdits.captureClip(def, table, a);
@@ -423,19 +424,51 @@ public class GunPoser {
         return Vector3f.distanceSquared(state[o], state[o + 1], state[o + 2], rest[o], rest[o + 1], rest[o + 2]);
     }
 
+    private static final Set<GunAction> NEXT_LOAD = EnumSet.of(GunAction.LOAD_LOOP, GunAction.LOAD_END);
+    private final float[] stepPose = new float[6];
+
     /**
-     * Crossfades: after a seated round (loadLoop finished) the held node takes the incoming clip only, a blend would draw
-     * the seated round back out of its chamber; a round its own clip hides stays hidden, a blend with a clip that does not
-     * author it would grow it to its rest.
+     * Next loading step fading in: a hand moves as its own clip does, only the offset between the steps fades. A plain
+     * crossfade holds it back at the pouch while the round, never blended ({@link #cutHeldRound}), goes up without it.
+     */
+    private void carryHands(GunAnimator.Sample s) {
+        if (s.fromCount == 0 || s.action == null || !NEXT_LOAD.contains(s.action) || s.clip == null) return;
+        float time = s.time;
+        s.time = s.stepStart;
+        blendOnly(s, 0);
+        s.time = time;
+        for (int side = 0; side < 2; side++) {
+            if (animatedHandTarget[side] >= 0) System.arraycopy(splitState, translation(animatedHandTarget[side]), stepPose, side * 3, 3);
+        }
+        blendOnly(s, 0);
+        for (int side = 0; side < 2; side++) {
+            if (animatedHandTarget[side] >= 0) carry(a, translation(animatedHandTarget[side]), stepPose, side * 3, splitState, 1 - s.weight);
+        }
+    }
+
+    private static int translation(int node) {
+        return node * NodeTable.TRS_STRIDE + NodeTable.TRANSLATION;
+    }
+
+    /** {@code pose} (crossfaded, {@code share} of it outgoing) + the incoming clip's move since {@code start} the fade left out. */
+    public static void carry(float[] pose, int at, float[] start, int startAt, float[] now, float share) {
+        for (int k = 0; k < 3; k++) pose[at + k] += share * (now[at + k] - start[startAt + k]);
+    }
+
+    /**
+     * Crossfades: an incoming clip that authors the round has it to itself, a blend with the hidden round before it would grow
+     * the first one out of the gun on its way to the hand; so has any clip after a seated round, a blend would draw that back
+     * out of its chamber. A round its own outgoing clip hides stays hidden, a blend with a clip that does not author it would
+     * grow it to its rest.
      */
     private void cutHeldRound(GunAnimator.Sample s) {
         int node = roleSlot(RigRole.HELD_ROUND);
         if (node < 0 || s.fromCount == 0) return;
-        if (s.loaded > 0) {
+        if (s.loaded > 0 || hasMotionChannel(s.baseClip(0), MotionChannel.ROUND)) {
             cutFade(s, node);
             return;
         }
-        for (int i = 0; i < s.baseCount(); i++) {
+        for (int i = 1; i < s.baseCount(); i++) {
             if (!hasMotionChannel(s.baseClip(i), MotionChannel.ROUND)) continue;
             blendOnly(s, i);
             if (splitState[node * NodeTable.TRS_STRIDE + NodeTable.SCALE] <= 1e-6F) table.setScale(a, node, 0, 0, 0);

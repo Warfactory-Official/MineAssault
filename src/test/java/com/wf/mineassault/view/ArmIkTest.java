@@ -1,6 +1,8 @@
 package com.wf.mineassault.view;
 
 import com.wf.ahf.rig.ArmSolver;
+import com.wf.wflib.view.api.ArmViewPose;
+import com.wf.wflib.view.api.PlayerArms;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -98,5 +100,19 @@ class ArmIkTest {
             prevElbow = elbow;
             prevSide = side;
         }
+    }
+
+    /** Hand past the arm's reach: shoulder and sleeve length kept, the forearm drawn on to the wrist. */
+    @Test
+    void outOfReachArmStaysRootedAtItsShoulder() {
+        PlayerArms.Lengths lengths = new PlayerArms.Lengths(0.26F, 0.33F);
+        Vector3f joint = new Vector3f(-0.18F, -0.2F, 0.1F), wrist = new Vector3f(-0.02F, -0.1F, -0.64F);
+        Matrix4f upper = new Matrix4f(), lower = new Matrix4f();
+        ArmViewPose.solve(wrist, null, new Vector3f(joint), ArmViewPose.LEFT_POLE, lengths, upper, lower, new Vector3f());
+        assertTrue(upper.getTranslation(new Vector3f()).distance(joint) > 0.1F, "solver slides the shoulder");
+        ViewmodelRenderer.rootArm(upper, lower, joint, wrist, lengths);
+        assertEquals(0, upper.getTranslation(new Vector3f()).distance(joint), 1e-4F);
+        assertEquals(0, upper.transformPosition(new Vector3f(0, 0.26F, 0)).distance(lower.getTranslation(new Vector3f())), 1e-3F);
+        assertEquals(0, lower.transformPosition(new Vector3f(0, 0.33F + 0.05F, 0)).distance(wrist), 0.051F);
     }
 }
