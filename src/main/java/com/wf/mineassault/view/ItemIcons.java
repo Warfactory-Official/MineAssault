@@ -28,8 +28,8 @@ import java.util.Map;
 
 /**
  * GUI icons of dark models: drawn once per distinct stack, supersampled, tones lifted and rimmed ({@link IconPass}) into
- * an atlas at the slot's on-screen size. Requests of one frame are baked before the next; until then the item's last
- * icon stands in. Render thread.
+ * an atlas at the slot's on-screen size, one atlas per slot size. Requests of one frame are baked before the next; until
+ * then the item's last icon stands in. Render thread.
  */
 final class ItemIcons {
     /** Item drawn as the live renderer does it, without the icon's look. */
@@ -42,20 +42,17 @@ final class ItemIcons {
         void apply(ItemStack stack, PoseStack pose);
     }
 
-    /** Slot and cell, GUI px: the rim and what overhangs the slot need the difference. */
-    private static final int SLOT = 16;
-    private static final int CELL = 28;
-    /** Cells per atlas side. */
-    private static final int SIDE = 16;
-    /** Baking per frame; one icon always. */
+    /** Baking per frame; one icon per atlas always. */
     private static final long BUDGET_NANOS = 3_000_000L;
     /** Frames before an icon with a model still loading is baked again. */
     private static final int RETRY = 10;
-    /** On-screen size over the atlas's, beyond which the live model is drawn. */
-    private static final float MAX_SCALE = 1.5F;
     private static final float DEPTH = 1000;
 
-    private static final ResourceLocation ATLAS = MineAssault.id("item_icons");
+    private static final List<Sheet> SHEETS = List.of(
+            new Sheet("item_icons", 16, 28, 24, 16),
+            new Sheet("item_icons_large", 28, 50, 28, 8));
+
+    private static long frame;
 
     private record Key(Item item, DataComponentPatch patch) {
     }
@@ -74,17 +71,6 @@ final class ItemIcons {
         }
     }
 
-    /** Least recently used first. */
-    private static final LinkedHashMap<Key, Icon> ICONS = new LinkedHashMap<>(256, 0.75F, true);
-    private static final Map<Item, Icon> LAST = new IdentityHashMap<>();
-    private static final Map<Key, Request> REQUESTS = new LinkedHashMap<>();
-    private static final ArrayDeque<Integer> FREE = new ArrayDeque<>();
-
-    private static int scale;
-    private static long frame;
-    private static RenderTarget atlas;
-    private static RenderTarget scratch;
-
     private ItemIcons() {
     }
 
@@ -93,137 +79,184 @@ final class ItemIcons {
                         Framing framing) {
         Matrix4f m = pose.last().pose();
         float slot = m.m00();
-        if (scale == 0 || m.m01() != 0 || m.m10() != 0 || slot < SLOT / 2F || slot > SLOT * MAX_SCALE) {
+        if (m.m01() != 0 || m.m10() != 0 || slot < SHEETS.getFirst().slot / 2F) {
             return false;
         }
-        Key key = new Key(stack.getItem(), stack.getComponentsPatch());
-        Icon icon = ICONS.get(key);
-        if (icon == null || icon.retry >= 0 && icon.retry <= frame) {
-            if (icon == null && ICONS.size() == SIDE * SIDE && ICONS.firstEntry().getValue().used >= frame - 1) {
-                return false;
+        for (Sheet sheet : SHEETS) {
+            if (slot <= sheet.maxSlot) {
+                return sheet.draw(stack, pose, buffers, light, body, framing);
             }
-            REQUESTS.putIfAbsent(key, new Request(stack.copy(), body, framing));
         }
-        if (icon == null) {
-            icon = LAST.get(stack.getItem());
-        }
-        if (icon != null) {
-            icon.used = frame;
-            float u = icon.cell % SIDE / (float) SIDE;
-            float v = 1 - icon.cell / SIDE / (float) SIDE;
-            FlatIcon.unshaded(pose, buffers, ATLAS, light, (float) CELL / SLOT, u, v, 1F / SIDE);
-        }
-        return true;
+        return false;
     }
 
     /** Before the frame draws anything. */
     static void bake() {
         frame++;
-        Minecraft mc = Minecraft.getInstance();
-        int now = (int) mc.getWindow().getGuiScale();
-        if (now != scale) {
-            resize(now);
-        }
-        if (REQUESTS.isEmpty()) {
-            return;
-        }
-        List<Map.Entry<Key, Request>> due = new ArrayList<>(REQUESTS.entrySet());
-        REQUESTS.clear();
-        RenderSystem.backupProjectionMatrix();
-        RenderSystem.getModelViewStack().pushMatrix().identity();
-        RenderSystem.applyModelViewMatrix();
-        Lighting.setupFor3DItems();
-        // Never baked first, then longest due: retries of the first slots must not starve the rest.
-        due.sort(Comparator.comparingLong(e -> dueSince(e.getKey())));
-        long end = System.nanoTime() + BUDGET_NANOS;
-        for (var e : due) {
-            Icon icon = ICONS.get(e.getKey());
-            if (icon == null) {
-                icon = new Icon(cell());
-                ICONS.put(e.getKey(), icon);
-            }
-            icon.used = frame;
-            icon.retry = bake(mc, e.getValue(), icon.cell) ? -1 : frame + RETRY;
-            LAST.put(e.getKey().item(), icon);
-            if (System.nanoTime() >= end) {
-                break;
-            }
-        }
-        RenderSystem.getModelViewStack().popMatrix();
-        RenderSystem.applyModelViewMatrix();
-        RenderSystem.restoreProjectionMatrix();
-        mc.getMainRenderTarget().bindWrite(true);
-    }
-
-    private static long dueSince(Key key) {
-        Icon icon = ICONS.get(key);
-        return icon == null ? -1 : icon.retry;
-    }
-
-    /** True => every model it draws was loaded. */
-    private static boolean bake(Minecraft mc, Request r, int cell) {
-        int missing = GunModels.misses();
-        scratch.clear(Minecraft.ON_OSX);
-        scratch.bindWrite(true);
-        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, CELL, CELL, 0, -DEPTH, DEPTH),
-                VertexSorting.ORTHOGRAPHIC_Z);
-        PoseStack pose = new PoseStack();
-        pose.translate(CELL / 2F, CELL / 2F, 0);
-        pose.scale(SLOT, -SLOT, SLOT);
-        r.framing().apply(r.stack(), pose);
-        pose.translate(-0.5F, -0.5F, -0.5F);
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        r.body().draw(r.stack(), pose, buffers);
-        buffers.endBatch();
-        DirectRenderer.flushGui();
-        int px = CELL * scale;
-        IconPass.run(scratch, atlas, cell % SIDE * px, (SIDE - 1 - cell / SIDE) * px, px, scale);
-        return GunModels.misses() == missing;
-    }
-
-    private static int cell() {
-        if (!FREE.isEmpty()) {
-            return FREE.pop();
-        }
-        Icon oldest = ICONS.pollFirstEntry().getValue();
-        LAST.values().remove(oldest);
-        return oldest.cell;
-    }
-
-    private static void resize(int now) {
-        scale = now;
-        clear();
-        if (atlas != null) {
-            atlas.destroyBuffers();
-            scratch.destroyBuffers();
-        }
-        int px = CELL * scale;
-        atlas = new TextureTarget(SIDE * px, SIDE * px, false, Minecraft.ON_OSX);
-        scratch = new TextureTarget(px * IconPass.SAMPLES, px * IconPass.SAMPLES, true, Minecraft.ON_OSX);
-        Minecraft.getInstance().getTextureManager().register(ATLAS, new AbstractTexture() {
-            @Override
-            public int getId() {
-                return atlas.getColorTextureId();
-            }
-
-            @Override
-            public void releaseId() {
-            }
-
-            @Override
-            public void load(ResourceManager manager) {
-            }
-        });
+        int scale = (int) Minecraft.getInstance().getWindow().getGuiScale();
+        SHEETS.forEach(sheet -> sheet.bake(scale));
     }
 
     /** Models, textures or content changed. */
     static void clear() {
-        ICONS.clear();
-        LAST.clear();
-        REQUESTS.clear();
-        FREE.clear();
-        for (int i = 0; i < SIDE * SIDE; i++) {
-            FREE.add(i);
+        SHEETS.forEach(Sheet::clear);
+    }
+
+    private static final class Sheet {
+        final ResourceLocation id;
+        /** Slot and cell, GUI px: the rim and what overhangs the slot need the difference. Both even: whole screen px. */
+        final int slot;
+        final int cell;
+        /** Largest slot drawn from this atlas, GUI px. */
+        final int maxSlot;
+        /** Cells per atlas side. */
+        final int side;
+
+        /** Least recently used first. */
+        final LinkedHashMap<Key, Icon> icons = new LinkedHashMap<>(256, 0.75F, true);
+        final Map<Item, Icon> last = new IdentityHashMap<>();
+        final Map<Key, Request> requests = new LinkedHashMap<>();
+        final ArrayDeque<Integer> free = new ArrayDeque<>();
+
+        int scale;
+        RenderTarget atlas;
+        RenderTarget scratch;
+
+        Sheet(String name, int slot, int cell, int maxSlot, int side) {
+            id = MineAssault.id(name);
+            this.slot = slot;
+            this.cell = cell;
+            this.maxSlot = maxSlot;
+            this.side = side;
+        }
+
+        boolean draw(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, Body body,
+                     Framing framing) {
+            Key key = new Key(stack.getItem(), stack.getComponentsPatch());
+            Icon icon = icons.get(key);
+            if (icon == null || icon.retry >= 0 && icon.retry <= frame) {
+                if (icon == null && icons.size() == side * side && icons.firstEntry().getValue().used >= frame - 1) {
+                    return false;
+                }
+                requests.putIfAbsent(key, new Request(stack.copy(), body, framing));
+            }
+            if (icon == null) {
+                icon = last.get(stack.getItem());
+            }
+            if (icon != null) {
+                icon.used = frame;
+                float u = icon.cell % side / (float) side;
+                float v = 1 - icon.cell / side / (float) side;
+                FlatIcon.unshaded(pose, buffers, id, light, (float) cell / slot, u, v, 1F / side);
+            }
+            return true;
+        }
+
+        void bake(int now) {
+            if (now != scale && (atlas != null || !requests.isEmpty())) {
+                resize(now);
+            }
+            if (requests.isEmpty()) {
+                return;
+            }
+            Minecraft mc = Minecraft.getInstance();
+            List<Map.Entry<Key, Request>> due = new ArrayList<>(requests.entrySet());
+            requests.clear();
+            RenderSystem.backupProjectionMatrix();
+            RenderSystem.getModelViewStack().pushMatrix().identity();
+            RenderSystem.applyModelViewMatrix();
+            Lighting.setupFor3DItems();
+            // Never baked first, then longest due: retries of the first slots must not starve the rest.
+            due.sort(Comparator.comparingLong(e -> dueSince(e.getKey())));
+            long end = System.nanoTime() + BUDGET_NANOS;
+            for (var e : due) {
+                Icon icon = icons.get(e.getKey());
+                if (icon == null) {
+                    icon = new Icon(take());
+                    icons.put(e.getKey(), icon);
+                }
+                icon.used = frame;
+                icon.retry = bake(mc, e.getValue(), icon.cell) ? -1 : frame + RETRY;
+                last.put(e.getKey().item(), icon);
+                if (System.nanoTime() >= end) {
+                    break;
+                }
+            }
+            RenderSystem.getModelViewStack().popMatrix();
+            RenderSystem.applyModelViewMatrix();
+            RenderSystem.restoreProjectionMatrix();
+            mc.getMainRenderTarget().bindWrite(true);
+        }
+
+        long dueSince(Key key) {
+            Icon icon = icons.get(key);
+            return icon == null ? -1 : icon.retry;
+        }
+
+        /** True => every model it draws was loaded. */
+        boolean bake(Minecraft mc, Request r, int index) {
+            int missing = GunModels.misses();
+            scratch.clear(Minecraft.ON_OSX);
+            scratch.bindWrite(true);
+            RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, cell, cell, 0, -DEPTH, DEPTH),
+                    VertexSorting.ORTHOGRAPHIC_Z);
+            PoseStack pose = new PoseStack();
+            pose.translate(cell / 2F, cell / 2F, 0);
+            pose.scale(slot, -slot, slot);
+            r.framing().apply(r.stack(), pose);
+            pose.translate(-0.5F, -0.5F, -0.5F);
+            MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+            r.body().draw(r.stack(), pose, buffers);
+            buffers.endBatch();
+            DirectRenderer.flushGui();
+            int px = cell * scale;
+            IconPass.run(scratch, atlas, index % side * px, (side - 1 - index / side) * px, px, scale);
+            return GunModels.misses() == missing;
+        }
+
+        int take() {
+            if (!free.isEmpty()) {
+                return free.pop();
+            }
+            Icon oldest = icons.pollFirstEntry().getValue();
+            last.values().remove(oldest);
+            return oldest.cell;
+        }
+
+        void resize(int now) {
+            scale = now;
+            clear();
+            if (atlas != null) {
+                atlas.destroyBuffers();
+                scratch.destroyBuffers();
+            }
+            int px = cell * scale;
+            atlas = new TextureTarget(side * px, side * px, false, Minecraft.ON_OSX);
+            scratch = new TextureTarget(px * IconPass.SAMPLES, px * IconPass.SAMPLES, true, Minecraft.ON_OSX);
+            Minecraft.getInstance().getTextureManager().register(id, new AbstractTexture() {
+                @Override
+                public int getId() {
+                    return atlas.getColorTextureId();
+                }
+
+                @Override
+                public void releaseId() {
+                }
+
+                @Override
+                public void load(ResourceManager manager) {
+                }
+            });
+        }
+
+        void clear() {
+            icons.clear();
+            last.clear();
+            requests.clear();
+            free.clear();
+            for (int i = 0; i < side * side; i++) {
+                free.add(i);
+            }
         }
     }
 }
