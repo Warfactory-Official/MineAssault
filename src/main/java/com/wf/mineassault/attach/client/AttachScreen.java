@@ -761,7 +761,7 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         int rows = Math.max(1, (entries.size() + cols - 1) / cols);
         int w = Math.max(cols * CELL, font.width(tabName(paths.get(selected))));
         g.pose().pushPose();
-        g.pose().translate(0, 0, 300);
+        g.pose().translate(0, 0, 200);
         g.fill(x0 - 5, y0 - 17, x0 + w + 5, y0 + rows * CELL + 5, TILE_EDGE);
         g.fill(x0 - 4, y0 - 16, x0 + w + 4, y0 + rows * CELL + 4, 0xF0101418);
         g.drawString(font, tabName(paths.get(selected)), x0, y0 - 12, 0xFFE8E8E8, false);

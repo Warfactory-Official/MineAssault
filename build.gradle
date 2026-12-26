@@ -216,7 +216,11 @@ def installClientMods = tasks.register('installClientMods') {
             }
             File target = new File(mods, gemRenderJar.name)
             if (!target.exists() || !Arrays.equals(target.bytes, gemRenderJar.bytes)) {
-                target.bytes = gemRenderJar.bytes
+                // In place => a running client reads the new bytes through its open zip (NoClassDefFoundError).
+                File fresh = new File(mods, gemRenderJar.name + '.tmp')
+                fresh.bytes = gemRenderJar.bytes
+                java.nio.file.Files.move(fresh.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE)
             }
         }
     }

@@ -7,7 +7,6 @@ import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.def.GunAction;
 import com.wf.mineassault.pack.def.GunDef;
-import com.wf.mineassault.view.GunModels;
 import com.wf.mineassault.view.NodePoints;
 import com.wf.mineassault.view.PoseOverrides;
 import imgui.ImGui;
@@ -79,7 +78,7 @@ public final class HoldEditorScreen extends Screen {
         super(Component.literal("Hold editor"));
         this.def = def;
         this.gun = def.id();
-        this.table = GunModels.skeleton(def.display().model()).layout().nodeTable();
+        this.table = MineAssault.content().skeletons().get(def.display().model()).layout().nodeTable();
         for (int i = 0; i < table.nodeCount(); i++) {
             nodeNames.add(table.nodeName(i));
         }
@@ -734,7 +733,7 @@ public final class HoldEditorScreen extends Screen {
     }
 
     private String copyTo(GunDef target) {
-        NodeTable tt = GunModels.skeleton(target.display().model()).layout().nodeTable();
+        NodeTable tt = MineAssault.content().skeletons().get(target.display().model()).layout().nodeTable();
         Map<String, HoldEdits.NodeEdit> out = new java.util.LinkedHashMap<>(HoldEdits.snapshot(target.id()));
         int n = 0;
         for (Map.Entry<String, HoldEdits.NodeEdit> en : HoldEdits.snapshot(gun).entrySet()) {
