@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * GUI icons of dark models: drawn once per distinct stack, supersampled, tones lifted and rimmed ({@link IconPass}) into
+ * GUI icons of dark models: drawn once per distinct stack, supersampled, exposed and edge-lit ({@link IconPass}) into
  * an atlas at the slot's on-screen size. Requests of one frame are baked before the next; until then the item's last
  * icon stands in. Render thread.
  */
@@ -42,7 +42,7 @@ final class ItemIcons {
         void apply(ItemStack stack, PoseStack pose);
     }
 
-    /** Slot and cell, GUI px: the rim and what overhangs the slot need the difference. */
+    /** Slot and cell, GUI px: the contour and what overhangs the slot need the difference. */
     private static final int SLOT = 16;
     private static final int CELL = 28;
     /** Cells per atlas side. */
@@ -200,6 +200,7 @@ final class ItemIcons {
         int px = CELL * scale;
         atlas = new TextureTarget(SIDE * px, SIDE * px, false, Minecraft.ON_OSX);
         scratch = new TextureTarget(px * IconPass.SAMPLES, px * IconPass.SAMPLES, true, Minecraft.ON_OSX);
+        scratch.setClearColor(0, 0, 0, 0);
         Minecraft.getInstance().getTextureManager().register(ATLAS, new AbstractTexture() {
             @Override
             public int getId() {
