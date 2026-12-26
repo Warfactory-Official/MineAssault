@@ -563,3 +563,17 @@
 {"gun": "ww2/mas38", "op": "def", "path": "animationFamily", "value": "ma_motions_mp40:fixed_handle_tactical", "time": "2026-12-26T07:57:34+00:00"}
 {"gun": "ww2/mp40", "op": "squeeze", "nodes": ["raw:^Object_6$"], "short": 22, "time": "2026-12-26T07:57:49+00:00"}
 {"gun": "ww2/lewis", "op": "backing", "box": [[-5, -26, 250], [5, -14, 374]], "time": "2026-12-26T07:57:55+00:00"}
+{"gun": "ww2/stg44", "op": "copy", "node": "raw:^ma_charge$", "name": "stg44 cocking handle", "time": "2026-12-26T09:29:02+00:00"}
+{"gun": "ww2/stg44", "op": "reparent", "to": "raw:^ma_bolt$", "node": "raw:^stg44 cocking handle$", "time": "2026-12-26T09:29:02+00:00"}
+{"gun": "ww2/stg44", "op": "unlink", "node": "raw:^Cylinder.016_4$", "time": "2026-12-26T09:29:02+00:00"}
+{"gun": "ww2/stg44", "op": "unlink", "node": "raw:^ma_charge$", "time": "2026-12-26T09:29:02+00:00"}
+{"gun": "ww2/stg44", "op": "frame", "role": "charging_handle", "at": [-20, 65, 4], "time": "2026-12-26T09:29:02+00:00"}
+{"gun": "ww2/stg44", "op": "frame", "role": "charging_grab", "at": [-20, 65, 4], "time": "2026-12-26T09:29:02+00:00"}
+{"gun": "ww2/sten", "op": "frame", "role": "grip_left", "at": [-25.0, 88.0, -200.0], "rotation": [0.08011900521959632, -0.6253029703025784, 0.6266900880403895, -0.4580793314321483], "time": "2026-12-26T09:29:19+00:00"}
+{"gun": "ww2/sten", "op": "frame", "role": "elbow_left", "at": [-241.4, -98.6, 82.9], "time": "2026-12-26T09:29:19+00:00"}
+{"gun": "ww2/type100", "op": "frame", "role": "grip_left", "at": [-18.0, 86.0, -178.0], "rotation": [0.08011900521959632, -0.6253029703025784, 0.6266900880403895, -0.4580793314321483], "time": "2026-12-26T09:29:24+00:00"}
+{"gun": "ww2/type100", "op": "frame", "role": "elbow_left", "at": [-234.4, -100.6, 104.9], "time": "2026-12-26T09:29:24+00:00"}
+{"gun": "ww2/sten", "op": "frame", "role": "grip_left", "at": [-46.0, 76.0, -186.0], "rotation": [0.08254961441951965, -0.6146906806400685, 0.641806797721899, -0.45102656539432306], "time": "2026-12-26T09:30:19+00:00"}
+{"gun": "ww2/sten", "op": "frame", "role": "elbow_left", "at": [-263.6, -97.6, 99.0], "time": "2026-12-26T09:30:19+00:00"}
+{"gun": "ww2/type100", "op": "frame", "role": "grip_left", "at": [-40.0, 74.0, -164.0], "rotation": [0.08254961441951965, -0.6146906806400685, 0.641806797721899, -0.45102656539432306], "time": "2026-12-26T09:30:23+00:00"}
+{"gun": "ww2/type100", "op": "frame", "role": "elbow_left", "at": [-257.6, -99.6, 121.0], "time": "2026-12-26T09:30:23+00:00"}

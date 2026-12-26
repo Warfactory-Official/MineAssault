@@ -816,6 +816,41 @@ class MotionBindingTest {
     }
 
     @Test
+    void unkeyedBoltStaysFreeForTheLockedBackLayer() {
+        String sourceJson = """
+                {"extras":{"mineassaultMotionNormalization":{"canonicalFrame":"mineassault-v2"}},"nodes":[
+                  {"name":"w","children":[1,2,3],"extras":{"mineassaultMotionChannel":"weapon"}},
+                  {"name":"b","extras":{"mineassaultMotionChannel":"bolt","mineassaultMotionOrigin":[0,0,0]}},
+                  {"name":"r","extras":{"mineassaultMotionChannel":"hand_right"}},
+                  {"name":"cr","extras":{"mineassaultMotionContact":"grip_right"}}]}
+                """;
+        String targetJson = """
+                {"nodes":[
+                  {"name":"root","children":[1,2,3],"extras":{"mineassaultMotionTarget":"weapon"}},
+                  {"name":"hr","extras":{"mineassaultMotionTarget":"hand_right"}},
+                  {"name":"gr","extras":{"mineassaultRole":"grip_right"}},
+                  {"name":"bolt","extras":{"mineassaultRole":"bolt"}}]}
+                """;
+        JsonObject sourceObj = JsonParser.parseString(sourceJson).getAsJsonObject();
+        JsonObject targetObj = JsonParser.parseString(targetJson).getAsJsonObject();
+        NodeTable sourceTable = table(sourceObj);
+        NodeTable targetTable = table(targetObj);
+        float[] rest = key(new Vector3f(), new Quaternionf());
+        MotionDef def = new MotionDef(Ids.parse("t:m"), Ids.parse("t:f"), GunAction.DRAW,
+                Ids.parse("t:g"), "draw", 0, 1, 1);
+        for (boolean keyed : new boolean[]{false, true}) {
+            GltfAnimation clip = new GltfAnimation("draw", List.of(new MotionBinding.Track(new float[]{0, 1},
+                    new float[][]{rest, rest}, (keyed ? 1 : 2) * NodeTable.TRS_STRIDE)), 1);
+            GltfAnimation bound = MotionBinding.bind(def, MotionRig.read(sourceObj, ModelFrames.read(sourceObj)),
+                    GltfPaletteLayout.ofNodes(sourceTable), clip,
+                    MotionTargetRig.read(targetObj, ModelFrames.read(targetObj)),
+                    SemanticRig.read(targetObj, ModelFrames.read(targetObj)), targetTable, rest(targetTable), MPU).animation();
+            int bolt = targetTable.slotOfName("bolt");
+            assertEquals(keyed, bound.drivers().stream().anyMatch(d -> targetTable.slotOfOffset(d.offset()) == bolt));
+        }
+    }
+
+    @Test
     void roundHiddenAtEveryKeyIsNotShown() {
         float[] seen = key(new Vector3f(), new Quaternionf()), gone = seen.clone();
         for (int k = 7; k < 10; k++) gone[k] = 0;
