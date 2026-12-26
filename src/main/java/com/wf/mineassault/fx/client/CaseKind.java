@@ -26,6 +26,15 @@ record CaseKind(ResourceLocation key, @Nullable ResourceLocation variant, boolea
 
     private static int style = -1;
 
+    /** Spent launch tube: dropped, not thrown. */
+    boolean tube() {
+        return variant != null && !live && AmmoModels.tube(variant);
+    }
+
+    float scale() {
+        return tube() ? 1 : SCALE;
+    }
+
     /** Null: unknown or caseless (nothing leaves the gun). */
     @Nullable
     static CaseKind of(@Nullable ResourceLocation variant, boolean live) {
@@ -69,7 +78,7 @@ record CaseKind(ResourceLocation key, @Nullable ResourceLocation variant, boolea
                 : AmmoModels.casingCentred(variant, out);
     }
 
-    /** The drawn centre rests this x {@link #SCALE} off a surface, m. */
+    /** The drawn centre rests this x {@link #scale} off a surface, m. */
     float radius() {
         if (link != null) {
             float[] b = linkBox();

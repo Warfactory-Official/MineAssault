@@ -89,6 +89,8 @@ public final class MuzzleFx {
     static final double DUMP_SPREAD = 0.008, DUMP_DRIFT = 0.25;
     /** Single-chamber break-open: speed (blocks/s) along `eject` +X, the opened bore's rear. */
     static final float EXTRACT = 1.4F;
+    /** Spent launch tube: m/s sideways, rad/s. */
+    private static final float TUBE_ASIDE = 0.9F, TUBE_ROLL = 1.5F;
     /** Case start behind `eject` along -X (m): bore side of the port, hidden by the receiver. */
     static final double CHAMBER_INSET = 0.02;
     /** Case spin (rad/s): mouth-out about bore x out; tumble about out (uniform +-); dumped, per axis sigma. */
@@ -523,7 +525,8 @@ public final class MuzzleFx {
         Vector3f o = new Vector3f((float) out.x, (float) out.y, (float) out.z);
         Vector3f b = muzzle == null ? new Vector3f((float) d.x, (float) d.y, (float) d.z)
                 : new Vector3f((float) (muzzle.x - at.x), (float) (muzzle.y - at.y), (float) (muzzle.z - at.z));
-        boolean drawn = dump && breakOpen(def);
+        boolean tube = kind.tube();
+        boolean drawn = dump && !tube && breakOpen(def);
         if (drawn) {
             b.set(o).negate();
         } else {
@@ -532,7 +535,7 @@ public final class MuzzleFx {
         Vec3 port = at;
         if (drawn) {
             at = port;
-        } else if (dump) {
+        } else if (dump && !tube) {
             at = at.add(RANDOM.nextGaussian() * DUMP_SPREAD, RANDOM.nextGaussian() * DUMP_SPREAD,
                     RANDOM.nextGaussian() * DUMP_SPREAD);
         } else {
@@ -552,7 +555,13 @@ public final class MuzzleFx {
         }
         double vx, vy, vz;
         Vector3f w;
-        if (drawn) {
+        if (tube) {
+            // off the shoulder, away from the sight unit
+            vx = u.x - d.z * TUBE_ASIDE;
+            vy = u.y;
+            vz = u.z + d.x * TUBE_ASIDE;
+            w = new Vector3f((float) d.x, 0, (float) d.z).mul(TUBE_ROLL);
+        } else if (drawn) {
             float r = EXTRACT * (0.85F + 0.3F * RANDOM.nextFloat());
             vx = u.x + out.x * r;
             vy = u.y + out.y * r;
@@ -579,13 +588,13 @@ public final class MuzzleFx {
         if (kind.link() == null) lastEjectV = new Vec3(vx - u.x, vy - u.y, vz - u.z);
         Vector3f v = new Vector3f((float) vx, (float) vy, (float) vz);
         ParticleStyle style = ParticleBuffer.getInstance().style(CaseKind.style());
-        float radius = kind.radius() * CaseKind.SCALE;
+        float radius = kind.radius() * kind.scale();
         ParticleCollision.Contact c = ParticleCollision.predict(LevelContactProbe.of(level), style, at.x, at.y, at.z,
                 v.x, v.y, v.z, CaseKind.LIFE, radius);
         int look = ParticleLook.lit(level, at.x, at.y, at.z, ParticleLook.WHITE);
         if (!CaseFlight.launch(kind, style, at.x, at.y, at.z, v, new Quaternionf().rotationTo(0, 1, 0, b.x, b.y, b.z),
                 w, c)) {
-            em.spawn(LevelContactProbe.of(level), at.x, at.y, at.z, vx, vy, vz, CaseKind.LIFE, CaseKind.SCALE,
+            em.spawn(LevelContactProbe.of(level), at.x, at.y, at.z, vx, vy, vz, CaseKind.LIFE, kind.scale(),
                     CaseFlight.phase(v.x, v.z, b), 1, radius, look);
         }
         if (def.effects().ejectSmoke() && kind.link() == null) {

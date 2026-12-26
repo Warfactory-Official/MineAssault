@@ -893,13 +893,11 @@ com.wf.mineassault.view.Reticle -> com.mojang.blaze3d.systems.RenderSystem#enabl
 com.wf.mineassault.view.Reticle -> com.mojang.blaze3d.systems.RenderSystem#enableDepthTest
 com.wf.mineassault.view.Reticle -> com.mojang.blaze3d.systems.RenderSystem#getModelViewStack
 com.wf.mineassault.view.Reticle -> com.mojang.blaze3d.systems.RenderSystem#getProjectionMatrix
-com.wf.mineassault.view.Reticle -> com.mojang.blaze3d.systems.RenderSystem#setShader
 com.wf.mineassault.view.Reticle -> com.mojang.blaze3d.systems.RenderSystem#setShaderTexture
 com.wf.mineassault.view.Reticle -> com.mojang.blaze3d.vertex.BufferBuilder#addVertex
 com.wf.mineassault.view.Reticle -> com.mojang.blaze3d.vertex.BufferBuilder#buildOrThrow
 com.wf.mineassault.view.Reticle -> com.mojang.blaze3d.vertex.BufferUploader
 com.wf.mineassault.view.Reticle -> com.mojang.blaze3d.vertex.Tesselator#begin
-com.wf.mineassault.view.Reticle -> com.mojang.blaze3d.vertex.VertexConsumer#setColor
 com.wf.mineassault.view.Reticle -> com.mojang.blaze3d.vertex.VertexConsumer#setUv
 com.wf.mineassault.view.SightFocusFx -> com.mojang.blaze3d.platform.NativeImage#setPixelRGBA
 com.wf.mineassault.view.SightFocusFx -> com.mojang.blaze3d.systems.RenderSystem#enableBlend

@@ -107,7 +107,7 @@ final class CaseFlight {
             }
             attitude(f, Math.max(0, age), Q);
             M.translation((float) (px - cam.x), (float) (py - cam.y), (float) (pz - cam.z)).rotate(Q)
-                    .scale(CaseKind.SCALE).mul(f.kind.centred(CENTRE));
+                    .scale(f.kind.scale()).mul(f.kind.centred(CENTRE));
             int light = LevelRenderer.getLightColor(level, BlockPos.containing(px, py, pz));
             DirectRenderer.submitPalette(model, PALETTES.computeIfAbsent(model, GemRenderGltfModel::restPalette), null, M, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
                     DirectPass.LEVEL, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
@@ -135,8 +135,8 @@ final class CaseFlight {
         float phase = phase(V.x, V.z, Y);
         lastHandoverError = (float) Math.acos(Math.min(1, bodyY(V.x, V.z, phase, P).dot(Y)));
         landed++;
-        em.spawn(LevelContactProbe.of(level), x, y, z, V.x, V.y, V.z, CaseKind.LIFE - t, CaseKind.SCALE,
-                phase, 1, f.kind.radius() * CaseKind.SCALE,
+        em.spawn(LevelContactProbe.of(level), x, y, z, V.x, V.y, V.z, CaseKind.LIFE - t, f.kind.scale(),
+                phase, 1, f.kind.radius() * f.kind.scale(),
                 ParticleLook.lit(level, x, y, z, ParticleLook.WHITE));
     }
 

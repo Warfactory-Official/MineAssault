@@ -5,7 +5,8 @@
       "calibres": [
         "wflib:fgm_148"
       ],
-      "perRound": false
+      "perRound": false,
+      "cylinder": true
     }
   },
   "action": "open",
@@ -41,14 +42,14 @@
     "time": 0.2,
     "zoom": 1.2
   },
-  "massKg": 11.8,
+  "massKg": 1.4,
   "model": "ma_launch:models/javelin.glb",
   "display": {
     "thirdPerson": {
       "translate": [
-        0.15617,
-        0.55167,
-        -0.26667
+        -0.0118,
+        0.5457,
+        -0.2687
       ],
       "rotate": [
         -90,
@@ -172,6 +173,7 @@
       "default": "ma_launcher_optics:javelin_clu"
     }
   },
+  "ejectDelay": 0.35,
   "smoke": 3,
   "delivery": {
     "type": "guided",
@@ -187,7 +189,7 @@
   "pose": {
     "hip": {
       "offset": [
-        -0.02,
+        0.06,
         -0.1,
         -0.1
       ]

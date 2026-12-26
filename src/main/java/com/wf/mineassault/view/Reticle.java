@@ -14,9 +14,9 @@ import com.wf.mineassault.pack.def.AttachmentDef;
 import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.view.debug.ViewObservers;
 import com.wf.wflib.sight.api.client.ReticleMath;
+import com.wf.wflib.sight.api.client.ReticleShader;
 import com.wf.wflib.sight.api.client.ReticleTextures;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.jetbrains.annotations.Nullable;
@@ -338,24 +338,24 @@ public final class Reticle {
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        ReticleShader.glow(rgb, alpha);
         RenderSystem.setShaderTexture(0, id);
-        int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, bl = rgb & 0xFF, a = Math.round(alpha * 255);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN,
-                DefaultVertexFormat.POSITION_TEX_COLOR);
+                DefaultVertexFormat.POSITION_TEX);
         uv(C, UV);
-        b.addVertex(C.x, C.y, C.z).setUv(UV[0], UV[1]).setColor(r, g, bl, a);
+        b.addVertex(C.x, C.y, C.z).setUv(UV[0], UV[1]);
         for (int i = 0; i <= SEGMENTS; i++) {
             double t = 2 * Math.PI * i / SEGMENTS;
             float c = (float) Math.cos(t), s = (float) Math.sin(t);
             Q.set(C).fma(c, U).fma(s, V);
             uv(Q, UV);
-            b.addVertex(Q.x, Q.y, Q.z).setUv(UV[0], UV[1]).setColor(r, g, bl, a);
+            b.addVertex(Q.x, Q.y, Q.z).setUv(UV[0], UV[1]);
         }
         BufferUploader.drawWithShader(b.buildOrThrow());
+        ReticleShader.end();
         if (label != null) {
             int c = rgb == AttachmentDef.Sight.WHITE ? PipScope.LABEL_ARGB & 0xFFFFFF : rgb;
-            RangeReadout.draw(label, LABEL_POSE, 0, 0, labelH, a << 24 | c, false);
+            RangeReadout.draw(label, LABEL_POSE, 0, 0, labelH, Math.round(alpha * 255) << 24 | c, false);
         }
         RenderSystem.disableBlend();
         RenderSystem.enableCull();

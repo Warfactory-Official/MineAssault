@@ -203,6 +203,7 @@
   "ma_snipers:alligator": {"polymer": 0.09},
   "ma_snipers:as50": {"polymer": 0.12},
   "ma_snipers:awm": {"polymer": 0.52},
+  "ma_snipers:ak50": {"polymer": 0.1},
   "ma_snipers:ba50": {"polymer": 0.12},
   "ma_snipers:c14": {"polymer": 0.14},
   "ma_snipers:cs5": {"polymer": 0.2},

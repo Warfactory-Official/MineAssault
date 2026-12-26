@@ -246,60 +246,6 @@
     }
    }
   },
-  "javelin": {
-   "recoil": {"mechanism": "recoilless", "device": "bare", "brace": "shoulder", "character": "ma_recoil:launcher"},
-   "family": "rpg_rail",
-   "model": "fgm-148-javelin-low-poly-140a6ed5",
-   "creator": "goldbergr",
-   "name": "FGM-148 Javelin",
-   "lengthM": 1.558,
-   "barrelMm": 1200,
-   "massKg": 11.8,
-   "calibre": "fgm_148",
-   "rpm": 10,
-   "fireModes": ["top", "direct"],
-   "feed": {
-    "internal": {"capacity": 1, "calibres": ["wflib:fgm_148"], "perRound": false}
-   },
-   "frames": {
-    "grip_right": [205, -250, -350],
-    "grip_left": [-245, -250, -350],
-    "sight_rear": [-112, -3, -195],
-    "sight_front": [-112, -3, -560],
-    "cheek": [-112, -3, -170],
-    "butt": [153.8, -155, -40],
-    "mount_socket:sight": [-60, 40, -400]
-   },
-   "def": {
-    "massKg": 11.8,
-    "smoke": 3,
-    "delivery": {
-     "type": "guided",
-     "seeker": "infrared",
-     "missile": "wflib:fgm_148",
-     "lockTime": 3.0,
-     "lockCone": 3,
-     "lockRange": 2500,
-     "targets": "vehicles",
-     "seekerFov": 15,
-     "launchSpeed": 28
-    },
-    "pose": {
-     "hip": {"offset": [0.06, -0.1, -0.1]}
-    }
-   },
-   "pieces": {
-    "javelin clu": {
-     "rawNode": "^Object_(5|6|10|11)$",
-     "box": [[-360, -520, -620], [340, 80, -170]],
-     "exact": true,
-     "drop": true
-    }
-   },
-   "slots": {"sight": ["javelin_clu"]},
-   "defaults": {"sight": "ma_launcher_optics:javelin_clu"},
-   "rocket": {"depthM": 1.1}
-  },
   "mgl": {
    "recoil": {"mechanism": "revolver", "device": "bare", "character": "ma_recoil:launcher"},
    "family": "mgl_cylinder",
