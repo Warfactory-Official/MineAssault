@@ -95,6 +95,7 @@ neoForge {
         }
         gameTestServer {
             type = 'gameTestServer'
+            jvmArgument('-Xmx4g')
             gameDirectory = rootProject.file('run/gametest')
             loadedMods = [mods.gametest]
         }
