@@ -6,6 +6,7 @@ import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,26 +24,54 @@ public record FireShot(int seq, long clientTick, long viewTick, List<Shot> shots
     /**
      * {@code subTick} in [0, 1) after {@code clientTick}; {@code d*}: weapon offset from the camera, degrees;
      * {@code o*}: muzzle from the eye, world axes, blocks; {@code sight*}: transient angular sight flex, degrees;
-     * {@code cone}: spread half-angle the client predicted with, degrees (server clamps to its ADS band).
+     * {@code cone}: spread half-angle the client predicted with, degrees (server clamps to its ADS band);
+     * {@code turn*}: drawn barrel off the weapon offset (carry poses, animation), degrees
+     * right / up of it ({@link ShotRules#barrel}, {@link #bounded}).
      */
     public record Shot(float subTick, float dYaw, float dPitch, float ox, float oy, float oz,
-                       float sightYaw, float sightPitch, float cone) {
+                       float sightYaw, float sightPitch, float cone, float turnYaw, float turnPitch) {
         static final StreamCodec<ByteBuf, Shot> CODEC = StreamCodec.of((b, s) -> {
             b.writeFloat(s.subTick).writeFloat(s.dYaw).writeFloat(s.dPitch)
                     .writeFloat(s.ox).writeFloat(s.oy).writeFloat(s.oz)
-                    .writeFloat(s.sightYaw).writeFloat(s.sightPitch).writeFloat(s.cone);
+                    .writeFloat(s.sightYaw).writeFloat(s.sightPitch).writeFloat(s.cone)
+                    .writeFloat(s.turnYaw).writeFloat(s.turnPitch);
         }, b -> new Shot(b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(),
-                b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
+                b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
 
         public Shot(float subTick, float dYaw, float dPitch, float ox, float oy, float oz) {
             this(subTick, dYaw, dPitch, ox, oy, oz, 0, 0, 0);
+        }
+
+        public Shot(float subTick, float dYaw, float dPitch, float ox, float oy, float oz, float sightYaw,
+                    float sightPitch, float cone) {
+            this(subTick, dYaw, dPitch, ox, oy, oz, sightYaw, sightPitch, cone, 0, 0);
+        }
+
+        /** World barrel direction, unit, for a camera at {@code xRot}, {@code yRot}. */
+        public Vec3 barrel(float xRot, float yRot) {
+            return ShotRules.barrel(xRot + dPitch, yRot + dYaw, turnYaw, turnPitch);
+        }
+
+        public float turnDeg() {
+            return (float) Math.hypot(turnYaw, turnPitch);
+        }
+
+        /** Turn shortened to {@code maxDeg}. */
+        public Shot bounded(float maxDeg) {
+            float deg = turnDeg();
+            if (deg <= maxDeg) {
+                return this;
+            }
+            float k = maxDeg / deg;
+            return new Shot(subTick, dYaw, dPitch, ox, oy, oz, sightYaw, sightPitch, cone, turnYaw * k, turnPitch * k);
         }
 
         public boolean finite() {
             return subTick >= 0 && subTick < 1 && Float.isFinite(dYaw) && Float.isFinite(dPitch) && Float.isFinite(ox)
                     && Float.isFinite(oy) && Float.isFinite(oz) && Float.isFinite(sightYaw)
                     && Float.isFinite(sightPitch) && Math.abs(sightYaw) <= SightDynamics.MAX_DEG
-                    && Math.abs(sightPitch) <= SightDynamics.MAX_DEG && cone >= 0 && cone < 90;
+                    && Math.abs(sightPitch) <= SightDynamics.MAX_DEG && cone >= 0 && cone < 90
+                    && Float.isFinite(turnYaw) && Float.isFinite(turnPitch);
         }
     }
 
@@ -57,6 +86,12 @@ public record FireShot(int seq, long clientTick, long viewTick, List<Shot> shots
 
     public FireShot(int seq, long clientTick, long viewTick, List<Shot> shots) {
         this(seq, clientTick, viewTick, shots, false);
+    }
+
+    /** Every shot {@link Shot#bounded}. */
+    public FireShot bounded(float maxDeg) {
+        return shots.stream().allMatch(s -> s.turnDeg() <= maxDeg) ? this
+                : new FireShot(seq, clientTick, viewTick, shots.stream().map(s -> s.bounded(maxDeg)).toList(), alt);
     }
 
     private static void write(ByteBuf b, FireShot f) {

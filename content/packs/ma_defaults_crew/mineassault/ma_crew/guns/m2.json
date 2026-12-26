@@ -6,7 +6,7 @@
       ]
     }
   },
-  "action": "open",
+  "action": "closed",
   "fireModes": [
     "auto"
   ],
@@ -373,12 +373,12 @@
     }
   },
   "pose": {
-    "hold": "pistol",
+    "hold": "hip",
     "hip": {
       "offset": [
-        0.1,
-        -0.1,
-        0.1
+        -0.07,
+        0,
+        -0.1
       ]
     }
   },

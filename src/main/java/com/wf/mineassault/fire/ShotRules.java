@@ -38,6 +38,12 @@ public final class ShotRules {
     static final double ORIGIN_BREECH = 0.9;
     /** Muzzle off the shot line through the eye, blocks: hip sight line 0.09 (one-handed 0.18) + bore + sway. */
     public static final double ORIGIN_LATERAL = 0.5;
+    /** Barrel turned off the aim swings the muzzle about the shoulder: extra lateral room, blocks, full at this turn, deg. */
+    static final double TURN_LATERAL = 0.5, TURN_LATERAL_DEG = 20;
+    /** {@link FireShot.Shot#turnDeg} bound, deg: animation and visual kick; carry poses (pistol wall ready 51). */
+    static final float TURN_DEG = 10, CARRY_TURN_DEG = 60;
+    /** Sprint carry after the server saw the sprint end, ticks: 7 of client ease + jitter. */
+    static final int CARRY_TICKS = 20;
     /** Muzzle behind the eye along the shot, blocks: pocket depth 0.1 + wall pull 0.3. */
     public static final double ORIGIN_BEHIND = 0.4;
     /** Blocked eye -> muzzle: origin this far back from the hit toward the eye. */
@@ -76,6 +82,30 @@ public final class ShotRules {
         return rd == null ? gun : gun * rd.coneMul();
     }
 
+    /** Unit direction at {@code pitch}, {@code yaw} turned {@code right}, {@code up} in its own frame; deg. */
+    public static Vec3 barrel(float pitch, float yaw, float right, float up) {
+        Vec3 f = Vec3.directionFromRotation(pitch, yaw).normalize();
+        if (right == 0 && up == 0) {
+            return f;
+        }
+        Vec3 r = right(yaw);
+        double a = Math.toRadians(right), b = Math.toRadians(up);
+        return f.scale(Math.cos(a) * Math.cos(b)).add(r.scale(Math.sin(a) * Math.cos(b)))
+                .add(r.cross(f).scale(Math.sin(b))).normalize();
+    }
+
+    /** Inverse of {@link #barrel}: unit {@code d} -> {@code out} = {right, up}. */
+    public static void turn(Vec3 d, float pitch, float yaw, float[] out) {
+        Vec3 f = Vec3.directionFromRotation(pitch, yaw).normalize(), r = right(yaw);
+        out[0] = (float) Math.toDegrees(Math.atan2(d.dot(r), d.dot(f)));
+        out[1] = (float) Math.toDegrees(Math.asin(Math.clamp(d.dot(r.cross(f)), -1, 1)));
+    }
+
+    private static Vec3 right(float yaw) {
+        double y = Math.toRadians(yaw);
+        return new Vec3(-Math.cos(y), 0, -Math.sin(y));
+    }
+
     /** Server has no model: muzzle bound from the def's barrel. */
     public static double reach(GunDef def) {
         return Math.max(ORIGIN_REACH, ORIGIN_BREECH + def.barrelMm() * 1e-3);
@@ -83,15 +113,16 @@ public final class ShotRules {
 
     /**
      * Eye + the shot's muzzle offset; along the shot outside [-{@link #ORIGIN_BEHIND}, {@link #reach}] or over
-     * {@link #ORIGIN_LATERAL} off its line => null; else {@link #clip}.
+     * {@link #ORIGIN_LATERAL} (+ up to {@link #TURN_LATERAL} for a turned barrel) off its line => null; else {@link #clip}.
      */
     @Nullable
     public static Vec3 origin(Player p, FireShot.Shot s, GunDef host) {
         Vec3 o = new Vec3(s.ox(), s.oy(), s.oz());
-        Vec3 aim = Vec3.directionFromRotation(p.getXRot() + s.dPitch(), p.getYRot() + s.dYaw()).normalize();
+        Vec3 aim = s.barrel(p.getXRot(), p.getYRot());
         double along = o.dot(aim);
+        double lateral = ORIGIN_LATERAL + TURN_LATERAL * Math.min(1, s.turnDeg() / TURN_LATERAL_DEG);
         if (along > reach(host) || along < -ORIGIN_BEHIND
-                || o.subtract(aim.scale(along)).lengthSqr() > ORIGIN_LATERAL * ORIGIN_LATERAL) {
+                || o.subtract(aim.scale(along)).lengthSqr() > lateral * lateral) {
             return null;
         }
         return clip(p, p.getEyePosition(), o);

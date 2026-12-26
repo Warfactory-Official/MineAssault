@@ -41,7 +41,20 @@
   },
   "ads": {
     "time": 0.16,
-    "zoom": 1.33
+    "zoom": 1.33,
+    "zeros": [
+      100,
+      200,
+      300,
+      400
+    ],
+    "ladder": "wflib:5.56x45/ball",
+    "drum": [
+      0,
+      90,
+      180,
+      270
+    ]
   },
   "massKg": 3.5,
   "model": "ma_assault:models/hk416.glb",

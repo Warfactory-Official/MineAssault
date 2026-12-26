@@ -167,3 +167,5 @@
 {"gun": "revolvers/colt_python_2020", "op": "irons", "rear": [-0.01, 70.09, 55.094], "front": [-0.017, 71.311, -137.615], "time": "2026-12-23T08:37:29+00:00"}
 {"gun": "revolvers/python_nk", "op": "irons", "rear": [0.03, 69.949, 55.861], "front": [0.036, 68.945, -133.174], "time": "2026-12-23T08:37:30+00:00"}
 {"gun": "revolvers/rhino", "op": "irons", "rear": [-0.0, 76.405, 70.695], "front": [-0.0, 76.072, -114.854], "time": "2026-12-23T08:37:31+00:00"}
+{"gun": "revolvers/agl45", "op": "frame", "role": "breech", "at": [0, 34.1, 77.8], "time": "2026-12-26T04:27:57+00:00"}
+{"gun": "revolvers/python_nk", "op": "swell", "nodes": "raw:^Object_53$", "by": 0.45, "radius": [3.8, 5.1], "z": [-144.0, 7.0], "time": "2026-12-26T06:10:35+00:00"}

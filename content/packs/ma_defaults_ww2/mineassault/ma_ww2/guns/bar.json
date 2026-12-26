@@ -6,7 +6,7 @@
       ]
     }
   },
-  "action": "closed",
+  "action": "open",
   "fireModes": [
     "auto"
   ],

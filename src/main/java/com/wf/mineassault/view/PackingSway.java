@@ -7,14 +7,12 @@ final class PackingSway {
     /** Hz, damping ratio. */
     private static final float GIVE_HZ = 6.5F, GIVE_DAMP = 0.42F, LATE_HZ = 3.2F, LATE_DAMP = 0.6F;
     private static final float SUBSTEP = 1 / 240F;
-    /** m, rad at full load. */
-    private static final float DOWN = 0.013F, MEET = 0.009F, TIP = 0.10F, LEAN = 0.05F;
-    private static final float DRIFT = 0.0035F, DRIFT_RAD = 0.022F;
+    /** m at full load. */
+    private static final float DOWN = 0.013F, MEET = 0.009F, DRIFT = 0.0035F;
     private static final float ROLL_OUT = -0.22F, ROLL_PRESS = 0.20F;
 
-    /** Mouth frame offset, m; turn about its X (rear down) and Z, rad. */
+    /** Holding fist, mouth axes, m. */
     final Vector3f give = new Vector3f();
-    float tip, lean;
     /** Working wrist, rad. */
     float roll;
     /** Per arm (0 working): added to the elbow's pole; to the shoulder, m. */
@@ -36,11 +34,9 @@ final class PackingSway {
             away += awayV * h;
         }
         give.set(DRIFT * noise(0.31F, 0), -DOWN * load + DRIFT * noise(0.43F, 1), DRIFT * noise(0.37F, 2) + 0.004F * late);
-        tip = TIP * load + DRIFT_RAD * noise(0.39F, 3);
-        lean = LEAN * (late - away * 0.6F) + DRIFT_RAD * noise(0.29F, 4);
         roll = ROLL_OUT * away + ROLL_PRESS * late + 0.05F * noise(0.61F, 5);
         pole[0].set(0.30F * late + 0.12F * noise(0.47F, 6), 0.35F * late - 0.30F * away, 0);
-        pole[1].set(-0.10F * late + 0.10F * noise(0.33F, 7), 0.22F * late - 0.10F * away, 0);
+        pole[1].set(-0.10F * late + 0.04F * noise(0.33F, 7), 0.22F * late - 0.10F * away, 0);
         shoulder[0].set(0.004F * noise(0.27F, 8), 0.010F * late - 0.014F * away, -0.012F * late + 0.010F * away);
         shoulder[1].set(0, -0.008F * late, 0.006F * late);
     }

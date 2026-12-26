@@ -36,3 +36,22 @@
 {"gun": "crew/m2", "op": "irons", "rear": [0.0, 150.036, 430.163], "front": [0.0, 150.115, -158.196], "time": "2026-12-23T08:42:31+00:00"}
 {"gun": "crew/kord", "op": "frame", "role": "belt_exit", "at": [81, 77, -270], "time": "2026-12-23T19:38:57+00:00"}
 {"gun": "crew/kord", "op": "frame", "role": "belt_exit", "rotation": [0.0, 0.0, 0.0, 1.0], "time": "2026-12-23T19:38:57+00:00"}
+{"gun": "crew/m2", "op": "def", "path": "action", "value": "closed", "time": "2026-12-25T22:50:13+00:00"}
+{"gun": "crew/mk19", "op": "def", "path": "pose.hold", "value": "hip", "time": "2026-12-25T23:08:33+00:00"}
+{"gun": "crew/m2", "op": "def", "path": "pose.hold", "value": "hip", "time": "2026-12-25T23:08:37+00:00"}
+{"gun": "crew/m134", "op": "def", "path": "pose.hold", "value": "hip", "time": "2026-12-25T23:08:37+00:00"}
+{"gun": "crew/spg9", "op": "scale", "factor": 1.045, "axis": "x", "time": "2026-12-25T23:11:04+00:00"}
+{"gun": "crew/spg9", "op": "scale", "factor": 1.045, "axis": "y", "time": "2026-12-25T23:11:04+00:00"}
+{"gun": "crew/mk19", "op": "def", "path": "pose.hip.offset", "value": [0, 0, -0.1], "time": "2026-12-25T23:18:18+00:00"}
+{"gun": "crew/m2", "op": "def", "path": "pose.hip.offset", "value": [0, 0, -0.1], "time": "2026-12-25T23:18:24+00:00"}
+{"gun": "crew/m134", "op": "def", "path": "pose.hip.offset", "value": [0, 0, -0.1], "time": "2026-12-25T23:18:24+00:00"}
+{"gun": "crew/mk19", "op": "def", "path": "pose.hip.offset", "value": [-0.07, 0, -0.1], "time": "2026-12-25T23:28:45+00:00"}
+{"gun": "crew/m2", "op": "def", "path": "pose.hip.offset", "value": [-0.07, 0, -0.1], "time": "2026-12-25T23:28:48+00:00"}
+{"gun": "crew/m134", "op": "def", "path": "pose.hip.offset", "value": [-0.07, 0, -0.1], "time": "2026-12-25T23:28:48+00:00"}
+{"gun": "crew/m134", "op": "def", "path": "pose.hip.offset", "value": [-0.07, -0.06, -0.1], "time": "2026-12-25T23:45:44+00:00"}
+{"gun": "crew/spg9", "op": "part", "role": "feed_cover", "nodes": ["raw:^breech$"], "pivot": [96, 85, 545], "time": "2026-12-26T05:44:59+00:00"}
+{"gun": "crew/spg9", "op": "frame", "role": "cover_grab", "at": [-88, 85, 610], "time": "2026-12-26T05:44:59+00:00"}
+{"gun": "crew/spg9", "op": "frame", "role": "load_socket", "at": [0, 85, 545], "time": "2026-12-26T05:44:59+00:00"}
+{"gun": "crew/spg9", "op": "frame", "role": "held_round", "at": [0, 85, 545], "time": "2026-12-26T05:44:59+00:00"}
+{"gun": "crew/spg9", "op": "extras", "role": "load_socket", "key": "mineassaultInsertDepth", "value": null, "time": "2026-12-26T05:44:59+00:00"}
+{"gun": "crew/spg9", "op": "move", "nodes": ["raw:^ma_rocket$"], "by": [0, 0, 1110], "time": "2026-12-26T05:44:59+00:00"}

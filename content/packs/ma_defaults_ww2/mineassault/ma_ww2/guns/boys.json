@@ -31,8 +31,8 @@
     "brace": "shoulder",
     "character": "ma_recoil:amr",
     "prone": {
-      "pitch": 0.2,
-      "yaw": 0.2
+      "pitch": 0.5,
+      "yaw": 0.5
     }
   },
   "ads": {

@@ -51,11 +51,6 @@ final class ViewPortImpl implements ViewPort {
     }
 
     @Override
-    public boolean offAim(float sprintEased, float adsEased) {
-        return ViewmodelRenderer.blocked(sprintEased, adsEased);
-    }
-
-    @Override
     public void turnLag(float[] out) {
         ViewmodelRenderer.turnLag(out);
     }
@@ -75,6 +70,11 @@ final class ViewPortImpl implements ViewPort {
     public Vector3f shotOrigin(LocalPlayer p, GunDef def, GunState s, float ads, float sprint, float[] off,
                                float[] lead, Vector3f out) {
         return ViewmodelRenderer.shotOrigin(p, def, s, ads, sprint, off, lead, out);
+    }
+
+    @Override
+    public float[] shotTurn() {
+        return ViewmodelRenderer.SHOT_TURN;
     }
 
     @Override

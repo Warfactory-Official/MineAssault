@@ -216,8 +216,9 @@ public final class GunActions {
         boolean open = def.action() == GunDef.Action.OPEN;
         boolean emptyClosed = def.action() == GunDef.Action.CLOSED && s.chamber().isEmpty();
         boolean manual = manualCharge && def.action() != GunDef.Action.MANUAL;
-        boolean charge = ActionTimes.has(def, GunAction.CHARGE) && (open
-                ? def.feed() instanceof GunDef.Feed.Magazine && !GunLogic.tactical(def, s) : s.chamber().isEmpty());
+        boolean ready = GunLogic.tactical(def, s) || open && GunLogic.powered(def);
+        boolean charge = ActionTimes.has(def, GunAction.CHARGE) && (open ? !ready : s.chamber().isEmpty());
+        boolean racksInClip = open && def.feed() instanceof GunDef.Feed.Belt;
         boolean feed = incoming > 0 && ActionTimes.has(def, GunAction.BELT_FEED);
         List<GunAction> steps = new ArrayList<>(4);
         if (!seatedBoxed && !incomingBoxed && feed) {
@@ -230,11 +231,11 @@ public final class GunActions {
             }
             steps.add(GunAction.LOAD_START);
             if (ActionTimes.has(def, GunAction.LOAD_END)) steps.add(GunAction.LOAD_END);
-        } else if (seatedBoxed && GunLogic.tactical(def, s)) {
+        } else if (seatedBoxed && ready) {
             steps.add(GunAction.RELOAD_TACTICAL);
             if (incomingBoxed && ActionTimes.has(def, GunAction.MAG_IN_TACTICAL)) steps.add(GunAction.MAG_IN_TACTICAL);
             charge = false;
-        } else if ((charge || manual && emptyClosed)
+        } else if ((charge && !racksInClip || manual && emptyClosed)
                 && (open || manual || !ActionTimes.has(def, GunAction.RELOAD_EMPTY))) {
             steps.add(GunAction.RELOAD_TACTICAL);
             if (incomingBoxed && ActionTimes.has(def, GunAction.MAG_IN_TACTICAL)) steps.add(GunAction.MAG_IN_TACTICAL);

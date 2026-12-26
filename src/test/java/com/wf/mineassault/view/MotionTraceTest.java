@@ -43,7 +43,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
  * Headless runtime trace of a family motion bound onto a real target: {@code -PmotionTrace=<request.json>} from
  * {@code tools/ma.py motion-check} / {@code motion-preview}. Real {@link MotionBinding}, {@link GltfPose}; no client.
  * Request {@code view} {ads (number, or one per clip time: hip <-> ADS sweep), sprint, shoulder ({@link ShoulderSwap}; same; absent 0), pitch (camera, deg; same; absent 0), dt (same, s per frame; absent => clip time
- * step / speed), pistol, hipOffset, armsGlb, present ({@link PortPresentation} strength; absent 1, 0 off)}: per frame
+ * step / speed), pistol, carried ({@link GunDef.Hold#HIP}; absent false), hipOffset, armsGlb, present ({@link PortPresentation} strength; absent 1, 0 off)}: per frame
  * model -> view matrix ({@link WeaponPose}, eye = {@code cheek}) and player arm joint globals ({@link ArmViewPose},
  * {@link PlayerArms} twist), view space, m. Hand the motion rig does not key => its grip (game: hand override weight 0).
  * Gap: sight alignment tilt, sway, recoil, wall pull, inertia, sprint clip / rifle elbow pivot not replayed. {@code batch: [request...]}:
@@ -392,8 +392,9 @@ class MotionTraceTest {
             Vector3f hip = new Vector3f();
             WeaponPose.clampOffset(new Vector3f(offset.get(0).getAsFloat(), offset.get(1).getAsFloat(),
                     offset.get(2).getAsFloat()), hip);
-            pocket.set(pistol ? WeaponPose.PISTOL : WeaponPose.STAND).add(hip);
-            gripAds = pistol ? pAds.transformPosition(point(semantic, table, base, RigRole.GRIP_RIGHT)) : null;
+            boolean carried = json.has("carried") && json.get("carried").getAsBoolean();
+            pocket.set(carried ? WeaponPose.HIP : pistol ? WeaponPose.PISTOL : WeaponPose.STAND).add(hip);
+            gripAds = pistol || carried ? pAds.transformPosition(point(semantic, table, base, RigRole.GRIP_RIGHT)) : null;
             anchoredButt = semantic.get(RigRole.BUTT) != null;
             RigRole[] hints = {RigRole.ELBOW_RIGHT, RigRole.ELBOW_LEFT};
             for (int side = 0; side < 2; side++) {

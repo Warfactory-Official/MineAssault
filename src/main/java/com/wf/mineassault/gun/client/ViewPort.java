@@ -37,8 +37,6 @@ public interface ViewPort {
 
     void cycleScope(int dir);
 
-    boolean offAim(float sprintEased, float adsEased);
-
     void turnLag(float[] out);
 
     void turnInput(float yawDeg, float pitchDeg, long timeNanos);
@@ -49,6 +47,9 @@ public interface ViewPort {
     @Nullable
     Vector3f shotOrigin(LocalPlayer p, GunDef def, GunState s, float ads, float sprint, float[] off, float[] lead,
                         Vector3f out);
+
+    /** Barrel off the aim (view + offset) at the last {@link #shotOrigin}, deg {@code {right, up}}. */
+    float[] shotTurn();
 
     @Nullable Vec3 drawnMuzzle(LocalPlayer p, GunDef def);
 

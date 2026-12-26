@@ -490,3 +490,76 @@
 {"gun": "ww2/mp38", "op": "frame", "role": "cheek", "at": [9.6, 116.3, 490], "time": "2026-12-23T15:57:25+00:00"}
 {"gun": "ww2/mp38", "op": "frame", "role": "elbow_left", "by": [0, 0, 291], "time": "2026-12-23T15:58:11+00:00"}
 {"gun": "ww2/bren", "op": "barrel", "picks": [{"box": [[-60, -60, -600], [60, 140, -320]], "islands": true}, {"box": [[-60, -60, -600], [60, 140, 20]], "islands": true, "nodes": ["Cylinder_0", "Cylinder.001"]}], "back": 66, "grab": [-6, 104, -55], "whole": [], "time": "2026-12-23T23:08:02+00:00"}
+{"gun": "ww2/m3", "op": "rescale", "factor": 0.873, "time": "2026-12-25T22:41:46+00:00"}
+{"gun": "ww2/m3", "op": "mag-scale", "factor": 0.873, "mag": "ma_ww2:mag/4523_30_m3", "axis": "x", "time": "2026-12-25T22:41:46+00:00"}
+{"gun": "ww2/m3", "op": "mag-scale", "factor": 0.873, "mag": "ma_ww2:mag/4523_30_m3", "axis": "y", "time": "2026-12-25T22:41:46+00:00"}
+{"gun": "ww2/m3", "op": "mag-scale", "factor": 0.873, "mag": "ma_ww2:mag/4523_30_m3", "axis": "z", "time": "2026-12-25T22:41:46+00:00"}
+{"gun": "ww2/mp40", "op": "rescale", "factor": 0.756, "time": "2026-12-25T22:41:46+00:00"}
+{"gun": "ww2/mp40", "op": "mag-scale", "factor": 0.756, "mag": "ma_ww2:mag/9x19_32_mp40", "axis": "x", "time": "2026-12-25T22:41:46+00:00"}
+{"gun": "ww2/mp40", "op": "mag-scale", "factor": 0.756, "mag": "ma_ww2:mag/9x19_32_mp40", "axis": "y", "time": "2026-12-25T22:41:46+00:00"}
+{"gun": "ww2/mp40", "op": "mag-scale", "factor": 0.756, "mag": "ma_ww2:mag/9x19_32_mp40", "axis": "z", "time": "2026-12-25T22:41:46+00:00"}
+{"gun": "ww2/boys", "op": "scale", "factor": 1.5, "axis": "x", "time": "2026-12-25T22:41:48+00:00"}
+{"gun": "ww2/boys", "op": "mag-scale", "factor": 1.5, "mag": "ma_ww2:mag/13.9x99b_5_boys", "axis": "x", "time": "2026-12-25T22:41:48+00:00"}
+{"gun": "ww2/mp38", "op": "rescale", "factor": 0.756, "time": "2026-12-25T22:41:51+00:00"}
+{"gun": "ww2/stg44", "op": "mag-turn", "mag": "ma_ww2:mag/792x33_30", "time": "2026-12-25T22:44:43+00:00"}
+{"gun": "ww2/stg44", "op": "mag-base", "time": "2026-12-25T22:44:43+00:00"}
+{"gun": "ww2/fg42", "op": "cut", "box": [[-98.5, 10, 70], [18, 41, 170]], "nodes": "raw:^Object_5$", "islands": true, "time": "2026-12-25T22:46:27+00:00"}
+{"gun": "ww2/lewis", "op": "cut", "box": [[-20, 24, 50], [20, 60, 253]], "nodes": "raw:^Cylinder.002_0$", "islands": true, "time": "2026-12-25T22:47:04+00:00"}
+{"gun": "ww2/lewis", "op": "cut", "box": [[-10.6, 23.5, 205.3], [4.6, 59.8, 253.6]], "nodes": "raw:^Cylinder.002_1$", "time": "2026-12-25T22:47:04+00:00"}
+{"gun": "ww2/lewis", "op": "cut", "box": [[-10.6, 23.5, 50.4], [4.6, 59.8, 56.6]], "nodes": "raw:^Cylinder.002_1$", "time": "2026-12-25T22:47:04+00:00"}
+{"gun": "ww2/bar", "op": "def", "path": "action", "value": "open", "time": "2026-12-25T22:50:08+00:00"}
+{"gun": "ww2/bren", "op": "def", "path": "action", "value": "open", "time": "2026-12-25T22:50:10+00:00"}
+{"gun": "ww2/bar", "op": "frame", "role": "grip_left", "by": [21.0, 6.0, 0.0], "time": "2026-12-25T22:51:55+00:00"}
+{"gun": "ww2/bren", "op": "frame", "role": "grip_left", "by": [18.0, 9.0, 0.0], "time": "2026-12-25T22:51:56+00:00"}
+{"gun": "ww2/fg42", "op": "frame", "role": "grip_left", "by": [21.0, 3.0, 0.0], "time": "2026-12-25T22:51:56+00:00"}
+{"gun": "ww2/g43", "op": "frame", "role": "grip_left", "by": [18.0, 6.0, 0.0], "time": "2026-12-25T22:51:58+00:00"}
+{"gun": "ww2/svt_40", "op": "frame", "role": "grip_left", "by": [15.0, 0.0, 0.0], "time": "2026-12-25T22:51:58+00:00"}
+{"gun": "ww2/lewis", "op": "frame", "role": "grip_left", "by": [30.0, 12.0, 0.0], "time": "2026-12-25T22:51:59+00:00"}
+{"gun": "ww2/dp27", "op": "frame", "role": "grip_left", "by": [27.0, 6.0, 0.0], "time": "2026-12-25T22:52:00+00:00"}
+{"gun": "ww2/m1_carbine", "op": "frame", "role": "grip_left", "by": [15.0, 9.0, 0.0], "time": "2026-12-25T22:52:01+00:00"}
+{"gun": "ww2/thompson", "op": "frame", "role": "grip_left", "by": [12.0, 24.0, 0.0], "time": "2026-12-25T22:52:01+00:00"}
+{"gun": "ww2/stg44", "op": "frame", "role": "grip_left", "by": [21.0, 6.0, 0.0], "time": "2026-12-25T22:52:02+00:00"}
+{"gun": "ww2/m1_garand", "op": "frame", "role": "grip_left", "by": [18.0, 9.0, 0.0], "time": "2026-12-25T22:52:04+00:00"}
+{"gun": "ww2/t_gewehr", "op": "frame", "role": "grip_left", "by": [30.0, 6.0, 0.0], "time": "2026-12-25T22:52:04+00:00"}
+{"gun": "ww2/type100", "op": "frame", "role": "grip_left", "by": [24.0, 21.0, 0.0], "time": "2026-12-25T22:52:05+00:00"}
+{"gun": "ww2/lahti_l39", "op": "frame", "role": "grip_left", "by": [-9.0, 51.0, 0.0], "time": "2026-12-25T22:52:06+00:00"}
+{"gun": "ww2/g43", "op": "def", "path": "animationFamily", "value": "ma_motions_thompson:thompson_tactical", "time": "2026-12-25T23:01:22+00:00"}
+{"gun": "ww2/g43", "op": "frame", "role": "charging_grab", "at": [-23, 84, 99.5], "time": "2026-12-25T23:01:22+00:00"}
+{"gun": "ww2/g43", "op": "stroke", "mm": 90, "why": "carrier 10 mm clear of the rear receiver bridge; left port 161 mm", "time": "2026-12-25T23:01:22+00:00"}
+{"gun": "ww2/boys", "op": "def", "path": "recoil.prone.pitch", "value": 0.5, "time": "2026-12-25T23:01:35+00:00"}
+{"gun": "ww2/boys", "op": "def", "path": "recoil.prone.yaw", "value": 0.5, "time": "2026-12-25T23:01:35+00:00"}
+{"gun": "ww2/g43", "op": "stroke", "mm": 90, "why": "carrier clear of the rear receiver bridge", "floor": false, "time": "2026-12-25T23:01:58+00:00"}
+{"gun": "ww2/bren", "op": "def", "path": "pose.hip.offset", "value": [0, -0.06, 0], "time": "2026-12-25T23:45:44+00:00"}
+{"gun": "ww2/mp40", "op": "def", "path": "pose.hip.offset", "value": [-0.03, -0.03, -0.08], "time": "2026-12-25T23:45:47+00:00"}
+{"gun": "ww2/type100", "op": "stroke", "mm": 66, "why": "open bolt, 8 mm Nambu; as mp40 / ppsh41", "time": "2026-12-26T01:40:21+00:00"}
+{"gun": "ww2/bar", "op": "reparent", "role": "bolt", "to": "raw:^cc\\-by_DU1701_3b73a938c33f4b4980392c2a4f3dbf09$", "time": "2026-12-26T04:51:11+00:00"}
+{"gun": "ww2/bren", "op": "reparent", "role": "bolt", "to": "raw:^cc\\-by_TastyTony_035555d607c142528e2eaf4c02af8c5b$", "time": "2026-12-26T04:51:15+00:00"}
+{"gun": "ww2/mas38", "op": "frame", "role": "muzzle", "at": [-14.09, 56.06, -312.0], "time": "2026-12-26T06:10:15+00:00"}
+{"gun": "ww2/mas38", "op": "frame", "role": "breech", "at": [-14.09, 56.06, 147.05], "time": "2026-12-26T06:10:15+00:00"}
+{"gun": "ww2/mas38", "op": "frame", "role": "mount_socket:barrel", "at": [-14.09, 56.06, -312.0], "time": "2026-12-26T06:10:15+00:00"}
+{"gun": "ww2/m1_carbine", "op": "swell", "nodes": "raw:^Object_22.body_00$", "by": 0.4, "radius": [3.8, 4.1], "z": [-453.0, 448.0], "time": "2026-12-26T06:10:48+00:00"}
+{"gun": "ww2/thompson", "op": "swell", "nodes": "raw:^Object_12.body_00$", "by": 0.7, "radius": [5.2, 5.4], "z": [-429.5, -368.5], "time": "2026-12-26T06:10:53+00:00"}
+{"gun": "ww2/mas38", "op": "frame", "role": "muzzle", "at": [-10.19, 46.45, -312.0], "time": "2026-12-26T06:11:59+00:00"}
+{"gun": "ww2/mas38", "op": "frame", "role": "breech", "at": [-10.19, 46.45, 147.05], "time": "2026-12-26T06:11:59+00:00"}
+{"gun": "ww2/mas38", "op": "frame", "role": "mount_socket:barrel", "at": [-10.19, 46.45, -312.0], "time": "2026-12-26T06:11:59+00:00"}
+{"gun": "ww2/thompson", "op": "move", "nodes": ["raw:^ma_charging_handle$", "raw:^ma_charging_grab$"], "by": [0, 0, -66], "time": "2026-12-26T07:53:43+00:00"}
+{"gun": "ww2/thompson", "op": "stroke", "mm": 82, "why": "top slot -31..84, bolt face behind the port", "floor": false, "time": "2026-12-26T07:53:43+00:00"}
+{"gun": "ww2/lewis", "op": "move", "nodes": ["raw:^ma_charge$", "raw:^ma_charging_grab$"], "by": [0, 0, -103], "time": "2026-12-26T07:53:51+00:00"}
+{"gun": "ww2/lewis", "op": "stroke", "mm": 98, "why": "side slot 256..368", "floor": false, "time": "2026-12-26T07:53:51+00:00"}
+{"gun": "ww2/sten", "op": "move", "nodes": ["raw:^ma_charge$", "raw:^ma_charging_grab$"], "by": [0, 0, -41], "time": "2026-12-26T07:53:55+00:00"}
+{"gun": "ww2/sten", "op": "stroke", "mm": 105, "why": "handle slot -97..62, bolt face behind the port", "floor": false, "time": "2026-12-26T07:53:55+00:00"}
+{"gun": "ww2/type100", "op": "move", "nodes": ["raw:^ma_charging_handle$", "raw:^ma_charging_grab$"], "by": [0, 0, -28], "time": "2026-12-26T07:54:01+00:00"}
+{"gun": "ww2/svt_40", "op": "stroke", "mm": 108, "why": "bolt tail inside the receiver cover, end 303", "floor": false, "time": "2026-12-26T07:54:02+00:00"}
+{"gun": "ww2/m1_garand", "op": "stroke", "mm": 98, "why": "bolt tail level with the receiver heel, 237", "floor": false, "time": "2026-12-26T07:54:27+00:00"}
+{"gun": "ww2/m1_carbine", "op": "stroke", "mm": 60, "why": "bolt tail level with the receiver end, 151", "floor": false, "time": "2026-12-26T07:54:34+00:00"}
+{"gun": "ww2/m3", "op": "reparent", "role": "bolt", "to": "raw:^cc-by_", "time": "2026-12-26T07:57:29+00:00"}
+{"gun": "ww2/m3", "op": "part", "role": "charging_handle", "pivot": [2, -6.9, 31], "time": "2026-12-26T07:57:29+00:00"}
+{"gun": "ww2/m3", "op": "move", "nodes": ["raw:^ma_bolt$"], "by": [0, 0, -60], "time": "2026-12-26T07:57:29+00:00"}
+{"gun": "ww2/m3", "op": "extras", "role": "charging_handle", "key": "mineassaultTravel", "value": null, "time": "2026-12-26T07:57:29+00:00"}
+{"gun": "ww2/m3", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": 1.2195, "time": "2026-12-26T07:57:29+00:00"}
+{"gun": "ww2/m3", "op": "def", "path": "animationFamily", "value": "ma_motions_mp40:crank_tactical", "time": "2026-12-26T07:57:29+00:00"}
+{"gun": "ww2/mas38", "op": "reparent", "role": "bolt", "to": "raw:^cc-by_", "time": "2026-12-26T07:57:34+00:00"}
+{"gun": "ww2/mas38", "op": "extras", "role": "bolt", "key": "mineassaultTravel", "value": null, "time": "2026-12-26T07:57:34+00:00"}
+{"gun": "ww2/mas38", "op": "def", "path": "animationFamily", "value": "ma_motions_mp40:fixed_handle_tactical", "time": "2026-12-26T07:57:34+00:00"}
+{"gun": "ww2/mp40", "op": "squeeze", "nodes": ["raw:^Object_6$"], "short": 22, "time": "2026-12-26T07:57:49+00:00"}
+{"gun": "ww2/lewis", "op": "backing", "box": [[-5, -26, 250], [5, -14, 374]], "time": "2026-12-26T07:57:55+00:00"}

@@ -294,13 +294,13 @@ public final class FireGameTest {
     }
 
     /** {@code blockPen} 10 (ap): through an oak plank (6 mm), husk behind hit for less than muzzle damage; plank kept. */
-    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 60)
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 60, batch = "plank")
     public static void blockPenRoundPiercesAPlank(GameTestHelper h) {
         plankShot(h, true);
     }
 
     /** No {@code blockPen} (ball): ends in the plank, husk behind untouched. */
-    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 60)
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 60, batch = "plank")
     public static void roundWithoutBlockPenStopsAtAPlank(GameTestHelper h) {
         plankShot(h, false);
     }
@@ -396,9 +396,9 @@ public final class FireGameTest {
                     // Between ticks, as a packet: the first step's key is the next tick's.
                     level.getServer().tell(new TickTask(level.getServer().getTickCount(), () -> {
                         List<Verdict> rewound = ServerFire.handle(s.p, new FireShot(0, 100, then[0],
-                                List.of(aim(0))));
+                                List.of(aim(0))), System.nanoTime());
                         List<Verdict> live = ServerFire.handle(s.p, new FireShot(1, 102,
-                                EntityHistory.broadcastTick(level), List.of(aim(0))));
+                                EntityHistory.broadcastTick(level), List.of(aim(0))), System.nanoTime());
                         h.assertTrue(rewound.equals(List.of(Verdict.FIRED)) && live.equals(List.of(Verdict.FIRED)),
                                 rewound + " " + live);
                         List<ShotAck> acks = s.acks();
@@ -787,6 +787,7 @@ public final class FireGameTest {
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 400)
     public static void steadyAdsShotsTakeTheAdsCone(GameTestHelper h) {
         Shooter s = shooter(h, RIFLE);
+        s.p.setOnGround(true);
         ServerLevel level = h.getLevel();
         s.set(s.state().withMag(Optional.of(stanag(new MagContents(List.of(new Run(ball(), 20)), 1))))
                 .withChamber(Optional.of(ball()), Bolt.READY));

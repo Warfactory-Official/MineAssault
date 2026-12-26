@@ -1,0 +1,17 @@
+{
+  "family": "ma_motions_mp40:fixed_handle_tactical",
+  "action": "magCheck",
+  "model": "ma_motions_mp40:models/motions/fixed_handle_tactical/mag_check.glb",
+  "clip": "magCheck",
+  "start": 0.0,
+  "end": 2.5,
+  "speed": 1.0,
+  "framed": true,
+  "commit": 1.04,
+  "cuts": [
+    0.46,
+    0.88,
+    1.5,
+    1.66
+  ]
+}

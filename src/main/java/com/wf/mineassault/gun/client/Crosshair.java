@@ -101,8 +101,7 @@ public final class Crosshair {
                     LocalPlayer p = mc.player;
                     if (mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
                         if (held != null && p != null && ClientConfig.THIRD_PERSON_RETICLE.get()
-                                && p.getMainHandItem().getItem() == held
-                                && !ViewPort.get().offAim(LocalGun.sprint(ev.partialTick), LocalGun.shouldered(ev.partialTick))) {
+                                && p.getMainHandItem().getItem() == held) {
                             thirdPerson(ev.canvas, p, held.def(), LocalGun.state(p.getMainHandItem()), ev.partialTick);
                         }
                         return;

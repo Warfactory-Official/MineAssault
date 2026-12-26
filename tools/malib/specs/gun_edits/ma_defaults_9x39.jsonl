@@ -68,3 +68,5 @@
 {"gun": "9x39/sr2m", "op": "stow", "name": "stock arm", "nodes": "raw:^ssr2 stock", "hinge": [-2, 50, 48], "turn": -180, "span": [0.12, 1], "grab": [-2, 22, 135], "time": "2026-12-23T15:42:50+00:00"}
 {"gun": "9x39/sr2m", "op": "stow", "name": "stock butt plate", "nodes": "raw:^sr2 buttstock", "hinge": [-2, 22, 295], "turn": 90, "on": "stock arm", "span": [0, 0.4], "time": "2026-12-23T15:42:50+00:00"}
 {"gun": "9x39/9a91", "op": "stow", "name": "stock arm", "nodes": "raw:^9a91_stock", "hinge": [-1, 50, 74], "turn": -190, "grab": [-1, 30, 160], "time": "2026-12-23T15:42:54+00:00"}
+{"gun": "9x39/vsk_94", "op": "frame", "role": "rail_start:ak_side", "at": [-32.9, 30.2, 148.2], "time": "2026-12-25T22:53:02+00:00"}
+{"gun": "9x39/vsk_94", "op": "frame", "role": "rail_end:ak_side", "at": [-32.9, 30.2, 7.4], "time": "2026-12-25T22:53:02+00:00"}

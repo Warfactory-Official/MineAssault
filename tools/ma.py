@@ -225,6 +225,10 @@ def main():
     gun_check.add_argument('guns', nargs='*', help='gun ids (default: all)')
     gun_check.add_argument('--quiet', action='store_true', help='guns with errors only')
 
+    gun_bore = commands.add_parser('gun-bore', help='default guns: drawn bore at the muzzle vs the fed bullet, mm')
+    gun_bore.add_argument('guns', nargs='*', help='gun ids (default: all, only suspects)')
+    gun_bore.add_argument('--all', action='store_true', help='every gun')
+
     gun_sounds = commands.add_parser('gun-sounds', help='STALKER gun sound folders -> ma_sounds_stalker pack + default gun sounds')
     gun_sounds.add_argument('src', type=Path, nargs='?', default=ROOT / 'sound-temp' / 'guns')
     commands.add_parser('player-arms', help='first-person player arm GLB (skinned, player skin slots) + arm test skin')
@@ -400,6 +404,9 @@ def main():
     elif args.command == 'gun-check':
         from malib import gunedit
         sys.exit(0 if gunedit.check_command(args.guns, args.quiet) else 1)
+    elif args.command == 'gun-bore':
+        from malib import bore
+        bore.command(args.guns, args.all)
     elif args.command == 'sketchfab-rails':
         from malib import sketchfab
         print(json.dumps(sketchfab.rails_command(args.guns, args.write), indent=1))

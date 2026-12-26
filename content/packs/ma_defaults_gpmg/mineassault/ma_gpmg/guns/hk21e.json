@@ -7,7 +7,7 @@
       ]
     }
   },
-  "action": "open",
+  "action": "closed",
   "fireModes": [
     "auto",
     "semi"
@@ -44,7 +44,32 @@
   },
   "ads": {
     "time": 0.3,
-    "zoom": 1.33
+    "zoom": 1.33,
+    "zeros": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900,
+      1000
+    ],
+    "ladder": "wflib:7.62x51/ball",
+    "drum": [
+      0,
+      30,
+      60,
+      90,
+      120,
+      150,
+      180,
+      210,
+      240,
+      270
+    ]
   },
   "massKg": 8.9,
   "model": "ma_gpmg:models/hk21e.glb",

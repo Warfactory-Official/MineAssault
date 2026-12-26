@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
@@ -20,10 +21,15 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static com.wf.mineassault.gun.gametest.GunGameTest.item;
 
@@ -145,6 +151,86 @@ public final class GrenadeGameTest {
             p.discard();
             h.succeed();
         });
+    }
+
+    private static final String TIMED = "matest:grenade_timed";
+    private static final int ARM_TICKS = 6;
+    /** Per holder: ticks reported by {@link LiveGrenade#arming}, then -1 per launch. */
+    private static final Map<UUID, List<Integer>> ARMING = new ConcurrentHashMap<>();
+
+    private static FakePlayer timed(GameTestHelper h, int count) {
+        LiveGrenade.register(((GrenadeItem) item(TIMED).value()).def().warhead(), new LiveGrenade() {
+            @Override
+            public int fuseTicks(ItemStack stack) {
+                return 40;
+            }
+
+            @Override
+            public double throwSpeed(ItemStack stack) {
+                return 1;
+            }
+
+            @Override
+            public int armTicks(ItemStack stack) {
+                return ARM_TICKS;
+            }
+
+            @Override
+            public void arming(ServerPlayer holder, ItemStack stack, int tick) {
+                ARMING.get(holder.getUUID()).add(tick);
+            }
+
+            @Override
+            public void launch(ServerPlayer thrower, ItemStack look, Vec3 pos, Vec3 velocity, int cooked) {
+                ARMING.get(thrower.getUUID()).add(-1);
+            }
+        });
+        FakePlayer p = thrower(h, TIMED, count);
+        ARMING.put(p.getUUID(), new ArrayList<>());
+        return p;
+    }
+
+    /** Held to the end => every tick reported once, no throw before, no re-pin after. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 40)
+    public static void aTimedGrenadeArmsBeforeItCanBeThrown(GameTestHelper h) {
+        FakePlayer p = timed(h, 2);
+        List<Integer> seen = ARMING.get(p.getUUID());
+        GrenadeHandling.command(p, Command.PULL_PIN);
+        GrenadeHandling.command(p, Command.THROW);
+        h.assertTrue(GrenadeHandling.state(p) == State.ARMING, "thrown early: " + GrenadeHandling.state(p));
+        h.startSequence()
+                .thenExecuteFor(ARM_TICKS + 1, () -> tick(p))
+                .thenExecute(() -> {
+                    h.assertTrue(seen.equals(List.of(0, 1, 2, 3, 4, 5, 6)), "reported " + seen);
+                    GrenadeHandling.command(p, Command.REPIN);
+                    h.assertTrue(GrenadeHandling.state(p) == State.COOKING, "armed: " + GrenadeHandling.state(p));
+                    GrenadeHandling.command(p, Command.THROW);
+                    h.assertTrue(seen.getLast() == -1 && p.getMainHandItem().getCount() == 1,
+                            "launch " + seen + ", left " + p.getMainHandItem().getCount());
+                    p.discard();
+                })
+                .thenSucceed();
+    }
+
+    /** Let go, switched away or killed while arming => nothing launched, nothing spent. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void stoppedArmingSpendsNothing(GameTestHelper h) {
+        FakePlayer p = timed(h, 2);
+        GrenadeHandling.command(p, Command.PULL_PIN);
+        GrenadeHandling.command(p, Command.REPIN);
+        h.assertTrue(GrenadeHandling.state(p) == State.IDLE, "let go: " + GrenadeHandling.state(p));
+        GrenadeHandling.command(p, Command.PULL_PIN);
+        p.getInventory().selected = 1;
+        tick(p);
+        h.assertTrue(GrenadeHandling.state(p) == State.IDLE, "switched: " + GrenadeHandling.state(p));
+        p.getInventory().selected = 0;
+        GrenadeHandling.command(p, Command.PULL_PIN);
+        GrenadeHandling.onDeath(new LivingDeathEvent(p, p.damageSources().generic()));
+        h.assertTrue(GrenadeHandling.state(p) == State.IDLE, "killed: " + GrenadeHandling.state(p));
+        h.assertTrue(ARMING.get(p.getUUID()).equals(List.of(0, 0, 0)) && p.getMainHandItem().getCount() == 2,
+                "reported " + ARMING.get(p.getUUID()) + ", left " + p.getMainHandItem().getCount());
+        p.discard();
+        h.succeed();
     }
 
     /** Pin out + hotbar switch => re-pinned; spoon off + switch => dropped live. */

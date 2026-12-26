@@ -119,3 +119,13 @@
 {"gun": "pistols/m9", "op": "irons", "rear": [0.055, 66.193, 69.1], "front": [0.056, 65.456, -92.198], "time": "2026-12-23T08:37:16+00:00"}
 {"gun": "pistols/p226", "op": "irons", "rear": [1.07, 68.893, 71.644], "front": [1.046, 68.54, -85.146], "time": "2026-12-23T08:37:18+00:00"}
 {"gun": "pistols/tt33", "op": "irons", "rear": [-0.019, 62.44, 69.372], "front": [0.017, 57.676, -83.013], "time": "2026-12-23T08:37:23+00:00"}
+{"gun": "pistols/deagle", "op": "frame", "role": "muzzle", "at": [0.06, 55.42, -135.0], "time": "2026-12-26T06:10:02+00:00"}
+{"gun": "pistols/deagle", "op": "frame", "role": "breech", "at": [0.06, 55.42, 159.89], "time": "2026-12-26T06:10:02+00:00"}
+{"gun": "pistols/deagle", "op": "frame", "role": "mount_socket:barrel", "at": [0.06, 55.42, -135.0], "time": "2026-12-26T06:10:02+00:00"}
+{"gun": "pistols/deagle", "op": "frame", "role": "chamber_seat", "at": [0.06, 55.42, 26.3], "time": "2026-12-26T06:10:02+00:00"}
+{"gun": "pistols/pm", "op": "frame", "role": "muzzle", "at": [1.62, 47.53, -80.49], "time": "2026-12-26T06:10:18+00:00"}
+{"gun": "pistols/pm", "op": "frame", "role": "breech", "at": [1.62, 47.53, 74.64], "time": "2026-12-26T06:10:18+00:00"}
+{"gun": "pistols/pm", "op": "frame", "role": "chamber_seat", "at": [1.62, 47.53, 9.8], "time": "2026-12-26T06:10:18+00:00"}
+{"gun": "pistols/g17", "op": "swell", "nodes": "raw:^Object_30$", "by": 0.6, "radius": [3.6, 4.6], "z": [-94.0, -16.0], "time": "2026-12-26T06:10:26+00:00"}
+{"gun": "pistols/m1911a1", "op": "swell", "nodes": "raw:^Object_53$", "by": 0.65, "radius": [5.2, 5.7], "z": [-109.0, -31.0], "time": "2026-12-26T06:10:30+00:00"}
+{"gun": "pistols/pm", "op": "swell", "nodes": "raw:^Object_(10|15)$", "by": 0.65, "radius": [3.7, 4.3], "z": [-81.5, -3.5], "time": "2026-12-26T06:10:33+00:00"}

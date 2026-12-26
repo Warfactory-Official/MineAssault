@@ -82,7 +82,7 @@
     }
   },
   "flash": "pistol",
-  "animationFamily": "ma_motions_mp40:ppsh_tactical",
+  "animationFamily": "ma_motions_mp40:fixed_handle_tactical",
   "sounds": {
     "dryFire": {
       "event": "ma_motions_mp40:dry_fire",

@@ -135,3 +135,8 @@
 {"gun": "shotguns/ks23", "op": "irons", "rear": [-0.031, 100.493, 59.738], "front": [-0.0, 97.29, -502.515], "time": "2026-12-23T08:42:20+00:00"}
 {"gun": "shotguns/spas12", "op": "stow", "name": "stock arm", "nodes": "raw:^stock_12$", "hinge": [-4, 57, 225], "turn": -184, "span": [0.12, 1], "grab": [-4, 25, 320], "time": "2026-12-23T15:42:28+00:00"}
 {"gun": "shotguns/spas12", "op": "stow", "name": "stock butt plate", "nodes": "raw:^stock2_11$", "hinge": [-4, 5, 522], "turn": -90, "on": "stock arm", "span": [0, 0.4], "time": "2026-12-23T15:42:28+00:00"}
+{"gun": "shotguns/spas12", "op": "frame", "role": "grip_left", "by": [27.0, 6.0, 0.0], "time": "2026-12-25T22:51:35+00:00"}
+{"gun": "shotguns/m4super90", "op": "frame", "role": "grip_left", "by": [15.0, 9.0, 0.0], "time": "2026-12-25T22:51:39+00:00"}
+{"gun": "shotguns/rem870", "op": "swell", "nodes": "raw:^Object_4$", "by": 1.3, "radius": [8.2, 9.45], "z": [-531.0, -80.0], "time": "2026-12-26T06:21:00+00:00"}
+{"gun": "shotguns/rem870", "op": "swell", "nodes": "raw:^Object_4$", "by": 0.95, "radius": [7.0, 7.95], "z": [-531.0, -470.0], "time": "2026-12-26T06:21:00+00:00"}
+{"gun": "shotguns/rem870", "op": "frame", "role": "sight_rear", "at": [0.0, 81.5, 46.1], "time": "2026-12-26T06:29:03+00:00"}

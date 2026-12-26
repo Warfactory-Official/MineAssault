@@ -6,6 +6,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import json
 import os
+from multiprocessing import Pool
 from pathlib import Path
 import re
 import shutil
@@ -1188,6 +1189,14 @@ def op_rescale(gun: Gun, factor: float):
         display[key]['scale'] = [v * factor for v in display[key]['scale']]
     gun.mm *= factor
     gun.body.metres *= factor
+    if has_role(gun, 'held_round'):
+        node = gun.body.doc['nodes'][gun.slot('held_round')]
+        extras = node.get('extras', {})
+        if 'mineassaultRoundBase' in extras and not np.allclose(node.get('scale', 1), 1, atol=1e-3):  # `round-frames` fit
+            node['scale'] = [v / factor for v in node['scale']]
+            for key in ('mineassaultRoundBase', 'mineassaultRoundNose'):
+                extras[key] = [round(v * factor, 6) for v in extras[key]]
+            gun.body.rescan()
     return f'x {factor}: metres / unit {gun.body.metres:.6g}'
 
 
@@ -1316,6 +1325,20 @@ def op_mag_scale(gun: Gun, factor, mag: str, axis: str = 'x'):
                 done.add(acc)
     gun.extra[file] = glb.encode()
     return f'{mag} {axis} x {factor} about its mount ({len(done)} accessors); {file.name}'
+
+
+def op_mag_turn(gun: Gun, mag: str, deg: float = 180.0):
+    """Magazine `mag` turned `deg` about its `mount` +Y (feed axis): cut from a source gun facing the other way."""
+    from malib.glbedit import Glb
+    _, file = magazine_file(mag)
+    glb = Glb(pending(gun, file))
+    mount = next(n for n in glb.nodes if (n.get('extras') or {}).get('mineassaultRole') == 'mount')
+    turn = [0.0, float(np.sin(np.radians(deg) / 2)), 0.0, float(np.cos(np.radians(deg) / 2))]
+    x, y, z, w = mount.get('rotation', [0.0, 0.0, 0.0, 1.0])
+    _, b, _, c = turn
+    mount['rotation'] = [x * c - z * b, w * b + y * c, x * b + z * c, w * c - y * b]
+    gun.extra[file] = glb.encode()
+    return f'{mag} turned {deg} deg about its mount; {file.name}'
 
 
 def pending(gun: Gun, file: Path) -> Path:
@@ -2453,7 +2476,7 @@ def op_round_frames(gun: Gun, nodes=None, head: dict | None = None, fit: float |
     the case head (authored one kept) / `mineassaultRoundNose` = head + calibre overall length (load gate follows the
     drawn round). Meshes deleted. `head` {node name: [x, y, z] mm} overrides the measured head. Run after
     `held-round` / `gate`: they read the meshes.
-    `fit` = drawn size / true size (model bore off the calibre: M79 0.9, oversized M320 2.07): round node scales x fit;
+    `fit` = drawn size / true size (model bore off the calibre: M79 0.9, M320 1.035): round node scales x fit;
     `held_round` scale / fit (needs: seated on `load_socket`, no `load_gate`): the keyed `round` channel gives the node
     the socket's transform (MotionChannel.ROUND rest) while the rim / tip draw divides by its own rest scale
     (GunRig.alignRound) => drawn fit x true size, motions unchanged (unkeyed: hidden)."""
@@ -2647,6 +2670,26 @@ def op_flip(gun: Gun, node: str, at):
     return f'triangle {k} of {body.names[slot]} ({area[k] / 2:.1f} mm2) reversed'
 
 
+def op_fix_mag(gun: Gun, mag: str, name: str = 'fixed magazine'):
+    """Magazine `mag` model as drawn at mag_socket -> fixed part `name` under the root (clip-loaded box)."""
+    from malib.gltf import Gltf
+    definition, file = magazine_file(mag)
+    model = Gltf(file)
+    world = model.world()
+    mount = next(i for i, n in enumerate(model.nodes) if (n.get('extras') or {}).get('mineassaultRole') == 'mount')
+    scale = metres_per_unit(definition) / gun.body.metres
+    at = gun.to_root(gun.slot('mag_socket')) @ np.diag([scale, scale, scale, 1]) @ np.linalg.inv(world[mount])
+    doc = gun.body.doc
+    grafted = gun.body.graft(file)
+    for k, (mesh, matrix) in enumerate(grafted):
+        t, r, s = decompose(at @ np.asarray(matrix, float).reshape(4, 4).T)
+        doc['nodes'].append({'name': name if len(grafted) == 1 else f'{name} {k}', 'mesh': mesh, 'translation': t.tolist(),
+                             'rotation': r.tolist(), 'scale': s.tolist()})
+        doc['nodes'][gun.body.root].setdefault('children', []).append(len(doc['nodes']) - 1)
+    gun.body.rescan()
+    return f'{mag}: {len(grafted)} meshes fixed to the gun'
+
+
 def op_mag_rounds(gun: Gun, mag: str, calibre: dict, colours: list, rounds: list, texture: str):
     """Live rounds `rounds` ([x, y, z of the rim, nose-up deg], mm / model axes, top first) in magazine `mag`: nodes
     `ma_round_<n>` + def `roundNodes`; `colours` = `cartridge.strip`, written to `texture` (rl)."""
@@ -2688,12 +2731,12 @@ def op_mag_rounds(gun: Gun, mag: str, calibre: dict, colours: list, rounds: list
     return f'{mag}: {len(rounds)} rounds x {len(tris)} tris'
 
 
-OPS = {'frame': op_frame, 'muzzle-device': op_muzzle_device, 'part': op_part, 'selector': op_selector, 'irons': op_irons, 'post': op_post,
+OPS = {'frame': op_frame, 'fix-mag': op_fix_mag, 'muzzle-device': op_muzzle_device, 'part': op_part, 'selector': op_selector, 'irons': op_irons, 'post': op_post,
        'grip-trigger': op_grip_trigger, 'def': op_def, 'leaf': op_leaf, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'belt-mouth': op_belt_mouth, 'box-lid': op_box_lid, 'reparent': op_reparent, 'prune': op_prune, 'unlink': op_unlink, 'dedupe': op_dedupe, 'trs': op_trs,
        'held-round': op_held_round, 'rescale': op_rescale, 'round-ring': op_round_ring, 'copy': op_copy, 'gate': op_gate, 'pump-stop': op_pump_stop, 'chamber': op_chamber,
        'chamber-seat': op_chamber_seat, 'port': op_port, 'bolt-body': op_bolt_body, 'round-frames': op_round_frames,
        'squeeze': op_squeeze, 'swell': op_swell, 'backing': op_backing, 'flip': op_flip,
-       'mag-rounds': op_mag_rounds, 'stow': op_stow, 'stow-open': op_stow_open,
+       'mag-rounds': op_mag_rounds, 'mag-turn': op_mag_turn, 'stow': op_stow, 'stow-open': op_stow_open,
        'butt-plate': op_butt_plate, 'barrel': op_barrel}
 
 
@@ -2754,21 +2797,33 @@ def replay(pack: str, guns: list[str], write: bool) -> list[str]:
     return out
 
 
+def check_gun(path: Path) -> tuple[list[str], list[str]] | None:
+    """Errors, warnings; None: no model."""
+    definition = json.loads(path.read_text())
+    if 'model' not in definition:
+        return None
+    pack = next(p for p in path.parents if p.parent == PACKS)
+    glb = pack / 'assets' / definition['model'].replace(':', '/', 1)
+    errors, warnings = assetcheck.iron_sight(glb, definition)
+    rig_errors, rig_warnings = assetcheck.gun_rig(glb, definition)
+    return errors + rig_errors, warnings + rig_warnings
+
+
 def check_command(guns: list[str], quiet: bool) -> bool:
     clean = True
-    for path in sorted(PACKS.glob('ma_defaults_*/mineassault/*/guns/*.json')):
-        if guns and path.stem not in guns:
-            continue
-        definition = json.loads(path.read_text())
-        if 'model' not in definition:
-            continue
-        pack = next(p for p in path.parents if p.parent == PACKS)
-        glb = pack / 'assets' / definition['model'].replace(':', '/', 1)
-        errors, warnings = assetcheck.iron_sight(glb, definition)
-        rig_errors, rig_warnings = assetcheck.gun_rig(glb, definition)
-        errors, warnings = errors + rig_errors, warnings + rig_warnings
-        clean &= not errors
-        if errors or (warnings and not quiet):
-            print(f'{pack.name[len("ma_defaults_"):]}/{path.stem}: ' + '; '.join(
-                [f'ERROR {e}' for e in errors] + ([] if quiet else [f'warn {w}' for w in warnings])))
+    paths = sorted(PACKS.glob('ma_defaults_*/mineassault/*/guns/*.json'))
+    unknown = set(guns) - {path.stem for path in paths}
+    if unknown:
+        raise SystemExit(f'no such gun: {", ".join(sorted(unknown))}')
+    paths = [path for path in paths if not guns or path.stem in guns]
+    with Pool(min(6, len(paths))) as pool:
+        for path, found in zip(paths, pool.imap(check_gun, paths)):
+            if found is None:
+                continue
+            errors, warnings = found
+            clean &= not errors
+            if errors or (warnings and not quiet):
+                pack = next(p for p in path.parents if p.parent == PACKS).name
+                print(f'{pack[len("ma_defaults_"):]}/{path.stem}: ' + '; '.join(
+                    [f'ERROR {e}' for e in errors] + ([] if quiet else [f'warn {w}' for w in warnings])), flush=True)
     return clean

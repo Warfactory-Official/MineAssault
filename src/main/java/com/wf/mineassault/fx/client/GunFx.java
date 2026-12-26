@@ -28,6 +28,7 @@ import com.wf.wflib.audio.api.client.Voices;
 import com.wf.wflib.fx.api.Replay;
 import com.wf.wflib.fx.api.ReplayClock;
 import com.wf.wflib.fx.api.WFLights;
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -87,14 +88,21 @@ public final class GunFx {
         return ticks;
     }
 
-    /** The local player's held delivery fired this tick (nozzle effects). */
+    /** Shooter id -> {@link #tick} up to which its held delivery counts as firing. */
+    private static final Int2LongOpenHashMap HELD_UNTIL = new Int2LongOpenHashMap();
+
+    private static void heldFor(int shooter, int ticks) {
+        HELD_UNTIL.put(shooter, Math.max(HELD_UNTIL.get(shooter), tick() + ticks));
+    }
+
+    /** The local player's held delivery fired this tick. */
     public static void heldFiring(Player shooter) {
-        NozzleFx.firingFor(shooter.getId(), 1);
+        heldFor(shooter.getId(), 1);
     }
 
     /** {@code shooter}'s held delivery is firing: own trigger this tick, others per the server's heldLoop sound. */
     public static boolean isHeldFiring(Entity shooter) {
-        return NozzleFx.firing(shooter.getId());
+        return HELD_UNTIL.get(shooter.getId()) >= tick();
     }
 
     public static float now(float pt) {
@@ -438,7 +446,7 @@ public final class GunFx {
         if (shooter instanceof Player sp && sp.getMainHandItem().getItem() instanceof GunItem held) {
             SoundSpec loop = held.def().sounds().get("heldLoop");
             if (loop != null && loop.event().equals(g.event())) {
-                NozzleFx.firingFor(g.shooter(), HeldFire.LOOP_SOUND_TICKS + 2);
+                heldFor(g.shooter(), HeldFire.LOOP_SOUND_TICKS + 2);
             }
         }
         hold(new Held(g.stamp(), () -> {

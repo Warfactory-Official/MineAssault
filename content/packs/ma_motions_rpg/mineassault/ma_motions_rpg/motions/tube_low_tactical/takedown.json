@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_rpg:tube_low_tactical",
+  "action": "takedown",
+  "model": "ma_motions_rpg:models/motions/tube_low_tactical/takedown.glb",
+  "clip": "takedown",
+  "start": 0.0,
+  "end": 1.12,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.21,
+    0.42
+  ]
+}

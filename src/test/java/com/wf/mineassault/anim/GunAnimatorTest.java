@@ -37,6 +37,15 @@ class GunAnimatorTest {
                 d.massProperties(), d.operations(), d.animationFamily(), d.commits(), d.tails(), d.barrel(), d.cycle());
     }
 
+    static GunDef open(Map<GunAction, List<Segment>> a) {
+        GunDef d = with(a);
+        return new GunDef(d.id(), d.display(), d.feed(), GunDef.Action.OPEN, d.fireModes(), d.burst(), d.rpm(),
+                d.velocityFactor(), d.damageFactor(), d.barrelMm(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
+                a, d.sounds(), d.massKg(), d.coopReload(), d.bipod(), d.poseSet(), d.flash(), d.parts(), d.effects(),
+                d.crosshair(), d.magazines(), d.mechanics(), d.disposable(), d.sprint(), d.pose(), d.semanticRig(), d.layers(),
+                d.massProperties(), d.operations(), d.animationFamily(), d.commits(), d.tails(), d.barrel(), d.cycle());
+    }
+
     static GunDef withLayers(GunDef d, Map<String, GunDef.AnimationLayer> layers) {
         return new GunDef(d.id(), d.display(), d.feed(), d.action(), d.fireModes(), d.burst(), d.rpm(),
                 d.velocityFactor(), d.damageFactor(), d.barrelMm(), d.spread(), d.recoil(), d.ads(), d.hide(), d.rails(), d.slots(),
@@ -124,6 +133,49 @@ class GunAnimatorTest {
         a.equip(false, 10);
         a.play(GunAction.INSPECT, 12);
         assertNull(at(a, 13).underClip, "chambered: rest");
+    }
+
+    /** Server chambers the round when the magazine seats, CHARGE still to play. */
+    @Test
+    void lockedBoltWaitsForTheCharge() {
+        Map<GunAction, List<Segment>> m = anims();
+        m.put(GunAction.IDLE_EMPTY, List.of(new Segment("locked", 0, 0, 1)));
+        m.put(GunAction.CHARGE, List.of(seg(20, 20.5F)));
+        GunAnimator a = new GunAnimator(with(m));
+        a.equip(true, 0);
+        a.sequence(List.of(GunAction.RELOAD_TACTICAL, GunAction.CHARGE), 5);
+        a.base(Base.IDLE, 6);
+        assertEquals("locked", at(a, 6.5F).underClip);
+        assertEquals("locked", at(a, 7.1F).underClip);
+        assertNull(at(a, 8).underClip, "charged");
+        a.base(Base.IDLE_EMPTY, 9);
+        a.play(GunAction.RELOAD_EMPTY, 9);
+        a.base(Base.IDLE, 9.5F);
+        assertNull(at(a, 9.6F).underClip, "the clip itself closes the bolt");
+    }
+
+    @Test
+    void openBoltRunsHomeAndBackOntoTheSear() {
+        Map<GunAction, List<Segment>> m = anims();
+        m.put(GunAction.CHARGE, List.of(seg(20, 20.5F)));
+        GunAnimator a = new GunAnimator(open(m));
+        a.equip(false, 0);
+        assertEquals(1, at(a, 5).sear, "cocked");
+        a.play(GunAction.FIRE, 6, 0.12F);
+        assertEquals(1, at(a, 6).sear, E);
+        assertEquals(0, at(a, 6 + GunAnimator.OPEN_CYCLE_S * GunAnimator.OPEN_HOME).sear, 1e-3F, "home");
+        assertEquals(1, at(a, 6 + GunAnimator.OPEN_CYCLE_S).sear, 1e-3F, "caught");
+        a.play(GunAction.FIRE, 7, 0.05F);
+        assertEquals(1, at(a, 7.05F).sear, 1e-3F, "caught inside the shot interval");
+        a.play(GunAction.FIRE, 8, 0.12F);
+        a.base(Base.IDLE_EMPTY, 8.001F);
+        assertEquals(0, at(a, 8.5F).sear, 1e-3F, "dry: stays home");
+        a.sequence(List.of(GunAction.RELOAD_TACTICAL, GunAction.CHARGE), 9);
+        assertTrue(at(a, 9.1F).racking);
+        a.base(Base.IDLE, 9.2F);
+        assertTrue(at(a, 9.3F).racking, "fed, not pulled yet");
+        assertEquals(1, at(a, 40).sear, 1e-3F);
+        assertFalse(at(a, 40).racking);
     }
 
     @Test

@@ -90,3 +90,22 @@
 {"gun": "gpmg/mg3", "op": "barrel", "picks": [{"box": [[-13, 17, -565], [30, 53, 52]], "islands": true, "nodes": ["mg3 trim", "mg3 dark"]}], "back": 50, "grab": [8, 35, 25], "whole": [], "time": "2026-12-23T23:08:09+00:00"}
 {"gun": "gpmg/hk21e", "op": "barrel", "picks": [], "back": 18, "grab": [36, 18, -88], "whole": ["barrel_long"], "time": "2026-12-23T23:08:15+00:00"}
 {"gun": "gpmg/m240b", "op": "barrel", "picks": [{"box": [[-60, -90, -640], [60, 100, -385]], "islands": true}, {"box": [[-60, 25, -640], [60, 100, -190]], "islands": true}, {"box": [[0, -20, -392], [32, 40, -362]], "islands": true}], "back": 27, "grab": [88, 112, 0], "whole": ["carryhandle_5"], "time": "2026-12-23T23:13:07+00:00"}
+{"gun": "gpmg/hk21e", "op": "def", "path": "action", "value": "closed", "time": "2026-12-25T22:50:25+00:00"}
+{"gun": "gpmg/rpd", "op": "frame", "role": "grip_left", "by": [18.0, 0.0, 0.0], "time": "2026-12-25T22:51:11+00:00"}
+{"gun": "gpmg/m240b", "op": "frame", "role": "grip_left", "by": [33.0, 21.0, 0.0], "time": "2026-12-25T22:51:12+00:00"}
+{"gun": "gpmg/mg3", "op": "frame", "role": "grip_left", "by": [18.0, 27.0, 0.0], "time": "2026-12-25T22:51:24+00:00"}
+{"gun": "gpmg/mg3", "op": "frame", "role": "grip_left", "by": [-9.0, -13.5, -0.0], "time": "2026-12-25T23:10:18+00:00"}
+{"gun": "gpmg/hk21e", "op": "frame", "role": "sight_leaf", "at": [-9.06, 88.4, 266.91], "time": "2026-12-26T03:52:44+00:00"}
+{"gun": "gpmg/hk21e", "op": "reparent", "node": "raw:^Circle\\.003$", "to": "raw:^ma_sight_leaf$", "time": "2026-12-26T03:52:44+00:00"}
+{"gun": "gpmg/hk21e", "op": "reparent", "node": "raw:^ma_sight_leaf$", "to": "raw:^ma_sight_rear$", "time": "2026-12-26T03:52:44+00:00"}
+{"gun": "gpmg/hk21e", "op": "reparent", "node": "raw:^Circle\\.002$", "to": "raw:^ma_sight_rear$", "time": "2026-12-26T03:52:44+00:00"}
+{"gun": "gpmg/hk21e", "op": "reparent", "node": "raw:^rear_sight$", "to": "raw:^ma_sight_rear$", "time": "2026-12-26T03:52:44+00:00"}
+{"gun": "gpmg/hk21e", "op": "def", "path": "ads.zeros", "value": [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], "time": "2026-12-26T03:52:44+00:00"}
+{"gun": "gpmg/hk21e", "op": "def", "path": "ads.ladder", "value": "wflib:7.62x51/ball", "time": "2026-12-26T03:52:44+00:00"}
+{"gun": "gpmg/hk21e", "op": "def", "path": "ads.drum", "value": [0, 30, 60, 90, 120, 150, 180, 210, 240, 270], "time": "2026-12-26T03:52:44+00:00"}
+{"gun": "gpmg/rpd", "op": "frame", "role": "muzzle", "at": [-3.32, 62.6, -518.5], "time": "2026-12-26T06:10:00+00:00"}
+{"gun": "gpmg/rpd", "op": "frame", "role": "breech", "at": [-3.32, 62.6, 244.37], "time": "2026-12-26T06:10:00+00:00"}
+{"gun": "gpmg/rpd", "op": "frame", "role": "mount_socket:barrel", "at": [-3.32, 62.6, -518.5], "time": "2026-12-26T06:10:00+00:00"}
+{"gun": "gpmg/rpd", "op": "frame", "role": "muzzle", "at": [-3.27, 37.67, -518.5], "time": "2026-12-26T06:12:09+00:00"}
+{"gun": "gpmg/rpd", "op": "frame", "role": "breech", "at": [-3.27, 37.67, 244.37], "time": "2026-12-26T06:12:09+00:00"}
+{"gun": "gpmg/rpd", "op": "frame", "role": "mount_socket:barrel", "at": [-3.27, 37.67, -518.5], "time": "2026-12-26T06:12:09+00:00"}

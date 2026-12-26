@@ -1,0 +1,16 @@
+{
+  "family": "ma_motions_rpg:tube_low_tactical",
+  "action": "unload",
+  "model": "ma_motions_rpg:models/motions/tube_low_tactical/unload.glb",
+  "clip": "unload",
+  "start": 0.0,
+  "end": 2.8,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.34,
+    0.84,
+    1.7,
+    2.2
+  ]
+}

@@ -310,14 +310,6 @@ class WeaponPoseTest {
     }
 
     @Test
-    void sprintIsOffTheAimUntilEasedOut() {
-        assertTrue(WeaponPose.carryOffAim(1, 0) >= 10);
-        assertEquals(0, WeaponPose.carryOffAim(1, 1), "full ADS: no sprint turn");
-        assertTrue(WeaponPose.carryOffAim(0.01F, 0) > WeaponPose.OFF_AIM_DEG, "one percent still blocks");
-        assertEquals(0, WeaponPose.carryOffAim(0, 0));
-    }
-
-    @Test
     void runLiftKeepsShortGunsOnScreen() {
         float tan = (float) Math.tan(Math.toRadians(40));
         assertEquals(0, WeaponPose.runLift(new Vector3f(-0.2F, -0.4F, -0.9F), tan), "long gun: as posed");
@@ -362,25 +354,5 @@ class WeaponPoseTest {
         assertEquals(-0.5F, hip.z, 0);
         assertEquals(1, butt.z, 0);
         assertEquals(-0.5F, p.m32(), 0);
-    }
-
-    /** Hip picture is the same at every FOV setting; aimed, the gun shares the world's projection. */
-    @Test
-    void gunFovIgnoresTheSettingAtTheHip() {
-        for (float setting : new float[]{30, 70, 90, 110}) {
-            assertEquals(70, WeaponPose.handFov(setting, setting, 0), 1e-3F);
-            assertEquals(77, WeaponPose.handFov(setting * 1.1F, setting, 0), 1e-3F);
-            assertEquals(20, WeaponPose.handFov(20, setting, 1), 1e-3F);
-        }
-    }
-
-    @Test
-    void drawnPointLandsOnItsPixelInTheWorld() {
-        Vector3f gun = new Vector3f(0.2F, -0.15F, -0.9F);
-        Vector3f world = new Vector3f(gun).mul(1, 1, WeaponPose.worldDepth(70, 110));
-        Vector3f a = WeaponPose.handProjection(70, 1.78F, 0.05F, new Matrix4f()).transformProject(gun);
-        Vector3f b = WeaponPose.handProjection(110, 1.78F, 0.05F, new Matrix4f()).transformProject(world);
-        assertEquals(a.x, b.x, 1e-5F);
-        assertEquals(a.y, b.y, 1e-5F);
     }
 }

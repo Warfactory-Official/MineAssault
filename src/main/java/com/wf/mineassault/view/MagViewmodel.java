@@ -108,6 +108,11 @@ public final class MagViewmodel {
             }
         }
         if (packing instanceof BeltPacking b) b.side = mirrored ? -1 : 1;
+        BODY.set(0, -HOLD_LOOSE, 0);
+        if (rig != null) BODY.set(rig.loadFrame(M.identity())).mul(def.metresPerUnit());
+        int workArm = mirrored ? 1 : 0;
+        POSE.hold(belt && !mirrored ? BODY.x : 0, -BODY.y, belt, pan, mirrored, arms.lengths, SHOULDER[1 - workArm], WRIST[1 - workArm]);
+        boolean clip = rig != null && rig.clip;
         int stackTop = c.total();
         float pushed = 0;
         if (session != null) {
@@ -119,10 +124,13 @@ public final class MagViewmodel {
             if (carried != null) {
                 packing.stroke(n, unload ? 1 - x : x);
                 pushed = packing.pushed;
+                float below = clip ? rig.below(n) : 0;
+                packing.hand.y += below;
+                packing.base.y += below;
                 float away = 1 - MagPacking.smooth(work);
                 if (unload) {
                     // first round stays in the lips until the hand is there
-                    if (work < 1) packing.seat(n, 0, packing.base);
+                    if (work < 1) packing.seat(n, 0, packing.base).y += below;
                     packing.hand.lerp(park(mirrored), away);
                 } else {
                     shift(packing, away, mirrored);
@@ -144,11 +152,9 @@ public final class MagViewmodel {
             packing.base.set(LAST_BASE).add(X);
         }
 
-        BODY.set(0, -HOLD_LOOSE, 0);
         if (rig != null) {
-            M.set(VIEW).mul(MOUTH).scale(def.metresPerUnit());
-            BODY.set(rig.loadFrame(M)).mul(def.metresPerUnit());
-            rig.pose(def.roundNodes().isEmpty() ? c.total() : 0);
+            rig.loadFrame(M.set(VIEW).mul(MOUTH).scale(def.metresPerUnit()));
+            rig.held(stackTop);
             DirectRenderer.submitPalette(rig.model, rig.palette, rig.morphs, M, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
                     DirectPass.HAND, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         }
@@ -159,7 +165,7 @@ public final class MagViewmodel {
             int empties = Math.min(def.perLink() - stackTop, BeltPacking.BARE + 1);
             for (int k = filled; k < Math.min(out, def.perLink() - empties); k++) link(bare, b, k + drawn, 1, light);
             for (int k = 1; k <= empties; k++) link(bare, b, drawn - k, k > BeltPacking.BARE ? drawn : 1, light);
-        } else {
+        } else if (!clip) {
             for (int k = 0; k < 3 && k < stackTop; k++) {
                 int n = stackTop - 1 - k;
                 round(c.at(n), packing.seat(n, k + pushed, X), 0, light);
@@ -168,10 +174,7 @@ public final class MagViewmodel {
         boolean working = session != null && carried != null || leave < 1;
         if (working && carried != null && packing.held && (real || !packing.gripped)) round(carried, packing.base, packing.tilt, light);
 
-        int workArm = mirrored ? 1 : 0;
-        POSE.shoulder(false, mirrored, SHOULDER[0]);
-        POSE.shoulder(true, mirrored, SHOULDER[1]);
-        POSE.support(belt && !mirrored ? BODY.x : 0, -BODY.y, belt, pan, mirrored, arms.lengths, SHOULDER[1 - workArm], WRIST[1 - workArm]);
+        POSE.shoulder(mirrored, mirrored, SHOULDER[workArm]);
         Quaternionf hand = null;
         if (working) {
             hand = POSE.fit(packing, mirrored, arms.lengths, SHOULDER[workArm], WRIST[workArm]);

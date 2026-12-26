@@ -45,15 +45,34 @@
       200,
       300,
       400
+    ],
+    "ladder": "wflib:7.62x51/ball",
+    "drum": [
+      0,
+      270,
+      180,
+      90
     ]
   },
   "massKg": 4.4,
   "model": "ma_marksman:models/g3.glb",
   "skins": [
-    {"name": "Factory", "texture": "ma_marksman:textures/gun/g3.png"},
-    {"name": "Black", "texture": "ma_marksman:textures/gun/skins/g3_black.png"},
-    {"name": "Tan", "texture": "ma_marksman:textures/gun/skins/g3_tan.png"},
-    {"name": "Walnut", "texture": "ma_marksman:textures/gun/skins/g3_walnut.png"}
+    {
+      "name": "Factory",
+      "texture": "ma_marksman:textures/gun/g3.png"
+    },
+    {
+      "name": "Black",
+      "texture": "ma_marksman:textures/gun/skins/g3_black.png"
+    },
+    {
+      "name": "Tan",
+      "texture": "ma_marksman:textures/gun/skins/g3_tan.png"
+    },
+    {
+      "name": "Walnut",
+      "texture": "ma_marksman:textures/gun/skins/g3_walnut.png"
+    }
   ],
   "display": {
     "thirdPerson": {

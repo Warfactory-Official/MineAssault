@@ -377,110 +377,98 @@
       "placement": {
         "ma_attachments:atacr": {
           "hide": [
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
             "m21 front sight flash suppressor"
+          ],
+          "show": [
+            "Object_4"
           ]
         },
         "ma_attachments:elcan_specterdr": {
           "hide": [
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
             "m21 front sight flash suppressor"
+          ],
+          "show": [
+            "Object_4"
           ]
         },
         "ma_attachments:eotech_xps2": {
           "hide": [
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
             "m21 front sight flash suppressor"
+          ],
+          "show": [
+            "Object_4"
           ]
         },
         "ma_attachments:romeo_8t": {
           "hide": [
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
             "m21 front sight flash suppressor"
+          ],
+          "show": [
+            "Object_4"
           ]
         },
         "ma_attachments:reflex_rds": {
           "hide": [
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
             "m21 front sight flash suppressor"
+          ],
+          "show": [
+            "Object_4"
           ]
         },
         "ma_attachments:ta11_acog": {
           "hide": [
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
             "m21 front sight flash suppressor"
+          ],
+          "show": [
+            "Object_4"
           ]
         },
         "ma_attachments:ta31_acog": {
           "hide": [
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
             "m21 front sight flash suppressor"
+          ],
+          "show": [
+            "Object_4"
           ]
         },
         "ma_attachments:reap_ir": {
           "hide": [
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
             "m21 front sight flash suppressor"
+          ],
+          "show": [
+            "Object_4"
           ]
         },
         "ma_attachments:drs_th": {
           "hide": [
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
             "m21 front sight flash suppressor"
+          ],
+          "show": [
+            "Object_4"
           ]
         },
         "ma_attachments:ta33_acog": {
           "hide": [
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
             "m21 front sight flash suppressor"
+          ],
+          "show": [
+            "Object_4"
           ]
         },
         "ma_attachments:vudu": {
           "hide": [
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
             "m21 front sight flash suppressor"
+          ],
+          "show": [
+            "Object_4"
           ]
         },
         "ma_attachments:xm157": {
           "hide": [
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
-            "mbus3 rear sight 0",
-            "mbus3 front sight 0",
             "m21 front sight flash suppressor"
+          ],
+          "show": [
+            "Object_4"
           ]
         }
       }
@@ -509,5 +497,8 @@
     "wear": {
       "spread": 0.399
     }
-  }
+  },
+  "hide": [
+    "Object_4"
+  ]
 }

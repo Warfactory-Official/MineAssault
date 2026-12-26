@@ -83,7 +83,7 @@
     }
   },
   "flash": "rifle",
-  "animationFamily": "ma_motions_sks:semi_tactical",
+  "animationFamily": "ma_motions_thompson:thompson_tactical",
   "sounds": {
     "dryFire": {
       "event": "ma_motions_g43:dry_fire",

@@ -652,3 +652,51 @@
 {"gun": "assault/ak_109", "op": "trs", "nodes": ["raw:^6P20_muzzle_brake_23$"], "time": "2026-12-23T17:41:50+00:00"}
 {"gun": "assault/hk433", "op": "barrel", "picks": [{"box": [[-60, 0, -445], [60, 90, -200]], "islands": true, "nodes": ["Object_14", "ma_muzzle"]}, {"box": [[-60, 0, -445], [60, 120, -290]], "islands": true}], "back": -75, "grab": [4, 56, -300], "whole": ["ma_muzzle_device", "ma_muzzle_device 2"], "time": "2026-12-23T23:28:02+00:00"}
 {"gun": "assault/arx160", "op": "barrel", "picks": [{"box": [[-60, -60, -470], [60, 120, -215]], "islands": true}, {"box": [[-18, 15, -400], [12, 48, 33]], "islands": true, "nodes": ["Beretta ARX160 1_"], "largest": [35, 45]}], "back": 32, "grab": [-4, 33, -262], "whole": ["ma_muzzle_device", "Beretta ARX160 1 Sling Swivel 1"], "time": "2026-12-23T23:52:49+00:00"}
+{"gun": "assault/xm8", "op": "scale", "factor": 1.23, "axis": "x", "time": "2026-12-25T22:41:45+00:00"}
+{"gun": "assault/aek_972", "op": "scale", "factor": 1.31, "axis": "x", "time": "2026-12-25T22:41:46+00:00"}
+{"gun": "assault/beryl", "op": "frame", "role": "grip_left", "by": [30.0, 9.0, 0.0], "time": "2026-12-25T22:50:39+00:00"}
+{"gun": "assault/vz_58", "op": "frame", "role": "grip_left", "by": [18.0, 6.0, 0.0], "time": "2026-12-25T22:50:40+00:00"}
+{"gun": "assault/aai_acr", "op": "frame", "role": "grip_left", "by": [15.0, 3.0, 0.0], "time": "2026-12-25T22:50:41+00:00"}
+{"gun": "assault/galil", "op": "frame", "role": "grip_left", "by": [18.0, 6.0, 0.0], "time": "2026-12-25T22:50:41+00:00"}
+{"gun": "assault/g36c", "op": "frame", "role": "grip_left", "by": [21.0, 3.0, 0.0], "time": "2026-12-25T22:50:42+00:00"}
+{"gun": "assault/aek_972", "op": "frame", "role": "grip_left", "by": [21.0, 6.0, 0.0], "time": "2026-12-25T22:50:43+00:00"}
+{"gun": "assault/xm8", "op": "frame", "role": "grip_left", "by": [15.0, 6.0, 0.0], "time": "2026-12-25T22:50:44+00:00"}
+{"gun": "assault/ak_12_2012", "op": "frame", "role": "grip_left", "by": [24.0, 6.0, 0.0], "time": "2026-12-25T22:50:45+00:00"}
+{"gun": "assault/type_81", "op": "frame", "role": "grip_left", "by": [18.0, 3.0, 0.0], "time": "2026-12-25T22:50:46+00:00"}
+{"gun": "assault/grot", "op": "frame", "role": "grip_left", "by": [18.0, 3.0, 0.0], "time": "2026-12-25T22:50:47+00:00"}
+{"gun": "assault/acr", "op": "frame", "role": "grip_left", "by": [30.0, 9.0, 0.0], "time": "2026-12-25T22:50:47+00:00"}
+{"gun": "assault/type_89", "op": "frame", "role": "grip_left", "by": [21.0, 3.0, 0.0], "time": "2026-12-25T22:50:49+00:00"}
+{"gun": "assault/hk416", "op": "frame", "role": "grip_left", "by": [33.0, 3.0, 0.0], "time": "2026-12-25T22:50:50+00:00"}
+{"gun": "assault/hk33", "op": "frame", "role": "grip_left", "by": [15.0, 6.0, 0.0], "time": "2026-12-25T22:50:53+00:00"}
+{"gun": "assault/hk433", "op": "frame", "role": "grip_left", "by": [39.0, 3.0, 0.0], "time": "2026-12-25T22:50:57+00:00"}
+{"gun": "assault/aek_972", "op": "frame", "role": "mount_socket:sight", "at": [-43.03, 38.0, 143.0], "time": "2026-12-25T22:53:03+00:00"}
+{"gun": "assault/hk33", "op": "piece", "name": "hk drum", "box": [[-10.6, 83.5, 158], [11.2, 105.3, 181.3]], "nodes": "raw:^Object_27.body_00$", "time": "2026-12-25T23:29:05+00:00"}
+{"gun": "assault/hk33", "op": "frame", "role": "sight_leaf", "at": [0.31, 94.47, 170.24], "time": "2026-12-25T23:29:05+00:00"}
+{"gun": "assault/hk33", "op": "frame", "role": "sight_leaf", "rotation": [0.399084, 0.583723, 0.399084, 0.583723], "time": "2026-12-25T23:29:05+00:00"}
+{"gun": "assault/hk33", "op": "reparent", "node": "raw:^hk drum$", "to": "raw:^ma_sight_leaf$", "time": "2026-12-25T23:29:05+00:00"}
+{"gun": "assault/hk33", "op": "def", "path": "ads.zeros", "value": [100, 200, 300, 400], "time": "2026-12-25T23:29:05+00:00"}
+{"gun": "assault/hk33", "op": "def", "path": "ads.ladder", "value": "wflib:5.56x45/ball", "time": "2026-12-25T23:29:05+00:00"}
+{"gun": "assault/hk33", "op": "def", "path": "ads.drum", "value": [0, 180, 270, 450], "time": "2026-12-25T23:29:05+00:00"}
+{"gun": "assault/hk416", "op": "frame", "role": "sight_leaf", "at": [-5.94, 105.7, 113.48], "time": "2026-12-25T23:36:49+00:00"}
+{"gun": "assault/hk416", "op": "frame", "role": "sight_leaf", "rotation": [0.4031, 0.5809, 0.4031, 0.5809], "time": "2026-12-25T23:36:49+00:00"}
+{"gun": "assault/hk416", "op": "reparent", "node": "raw:^rear sight$", "to": "raw:^ma_sight_leaf$", "time": "2026-12-25T23:36:49+00:00"}
+{"gun": "assault/hk416", "op": "def", "path": "ads.zeros", "value": [100, 200, 300, 400], "time": "2026-12-25T23:36:49+00:00"}
+{"gun": "assault/hk416", "op": "def", "path": "ads.ladder", "value": "wflib:5.56x45/ball", "time": "2026-12-25T23:36:49+00:00"}
+{"gun": "assault/hk416", "op": "def", "path": "ads.drum", "value": [0, 90, 180, 270], "time": "2026-12-25T23:36:49+00:00"}
+{"gun": "assault/hk416", "op": "frame", "role": "sight_rear", "by": [-0.12, 0, 0], "time": "2026-12-25T23:36:49+00:00"}
+{"gun": "assault/grot", "op": "piece", "name": "handle bracket", "nodes": "raw:^Object_33$", "box": [[-27.118148543111865, 84.27943210833038, -34.264757139343764], [27.03427468485771, 96.80286645927328, -16.699301132045953]], "time": "2026-12-26T01:37:48+00:00"}
+{"gun": "assault/grot", "op": "reparent", "node": "raw:^handle bracket$", "to": "raw:^ma_charging_handle$", "time": "2026-12-26T01:37:48+00:00"}
+{"gun": "assault/hk33", "op": "frame", "role": "sight_leaf", "by": [0, -5.4, 0], "time": "2026-12-26T03:30:00+00:00"}
+{"gun": "assault/hk416", "op": "frame", "role": "sight_leaf", "by": [0, -3.0, 0], "time": "2026-12-26T03:30:10+00:00"}
+{"gun": "assault/hk33", "op": "frame", "role": "sight_rear", "at": [0.31, 96.9, 198.0], "time": "2026-12-26T03:32:31+00:00"}
+{"gun": "assault/hk416", "op": "frame", "role": "sight_rear", "at": [-5.94, 111.0, 118.59], "time": "2026-12-26T03:33:36+00:00"}
+{"gun": "assault/an_94", "op": "frame", "role": "muzzle", "at": [-8.36, 41.78, -471.5], "time": "2026-12-26T06:09:50+00:00"}
+{"gun": "assault/an_94", "op": "frame", "role": "breech", "at": [-8.36, 41.78, 222.22], "time": "2026-12-26T06:09:50+00:00"}
+{"gun": "assault/an_94", "op": "frame", "role": "chamber_seat", "at": [-8.36, 41.78, 33.0], "time": "2026-12-26T06:09:50+00:00"}
+{"gun": "assault/rk_62", "op": "frame", "role": "muzzle", "at": [-11.65, 36.11, -457.0], "time": "2026-12-26T06:09:52+00:00"}
+{"gun": "assault/rk_62", "op": "frame", "role": "breech", "at": [-11.65, 36.11, 215.39], "time": "2026-12-26T06:09:52+00:00"}
+{"gun": "assault/rk_62", "op": "frame", "role": "chamber_seat", "at": [-11.65, 36.11, -11.4], "time": "2026-12-26T06:09:52+00:00"}
+{"gun": "assault/vz_58", "op": "swell", "nodes": "raw:^(ma_muzzle_device|Object_14.body_00|Object_15.body_00)$", "by": 1.0, "radius": [2.8, 4.15], "z": [-423.5, -382.5], "time": "2026-12-26T06:10:19+00:00"}
+{"gun": "assault/an_94", "op": "frame", "role": "muzzle", "at": [-8.77, 40.33, -471.5], "time": "2026-12-26T06:12:02+00:00"}
+{"gun": "assault/an_94", "op": "frame", "role": "breech", "at": [-8.77, 40.33, 222.22], "time": "2026-12-26T06:12:02+00:00"}
+{"gun": "assault/an_94", "op": "frame", "role": "chamber_seat", "at": [-8.77, 40.33, 33.0], "time": "2026-12-26T06:12:02+00:00"}

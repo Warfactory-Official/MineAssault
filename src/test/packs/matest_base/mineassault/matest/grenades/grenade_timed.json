@@ -1,0 +1,60 @@
+{
+  "model": "matest:models/test_grenade.glb",
+  "display": {
+    "thirdPerson": {
+      "translate": [
+        -0.0625,
+        0.657,
+        0.0
+      ],
+      "rotate": [
+        -90,
+        0,
+        180
+      ],
+      "scale": [
+        10.666666666666666,
+        10.666666666666666,
+        10.666666666666666
+      ]
+    },
+    "ground": {
+      "translate": [
+        0,
+        0,
+        0
+      ],
+      "rotate": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        10,
+        10,
+        10
+      ]
+    },
+    "frame": {
+      "translate": [
+        0,
+        0,
+        0
+      ],
+      "rotate": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        20,
+        20,
+        20
+      ]
+    }
+  },
+  "weight": 0.4,
+  "bounce": 0.3,
+  "warhead": "wflib:smoke/blue",
+  "fuse": "1s"
+}

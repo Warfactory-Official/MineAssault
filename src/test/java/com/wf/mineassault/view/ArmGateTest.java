@@ -230,7 +230,7 @@ class ArmGateTest {
                                 || action.startsWith("reload") && motions.containsKey("magIn" + action.substring(6)),
                         holster == null ? null : request(gun, glb, metres, hipOffset, pistol, holster, 0), rows);
                 if (entry.getKey().equals("inspect")) {
-                    for (int a = 0; a < 2; a++) hold(request(gun, glb, metres, hipOffset, pistol, motion, a), a, rows);
+                    for (int a = 0; a < (hold == GunDef.Hold.HIP ? 1 : 2); a++) hold(request(gun, glb, metres, hipOffset, pistol, motion, a), a, rows);
                 }
             } catch (RuntimeException e) {
                 rows.forEach(r -> r.merge("unbound", 1F, Float::sum));
@@ -256,6 +256,8 @@ class ArmGateTest {
         JsonObject view = new JsonObject();
         view.addProperty("ads", ads);
         view.addProperty("pistol", pistol);
+        view.addProperty("carried", gun.has("pose") && gun.getAsJsonObject("pose").has("hold")
+                && gun.getAsJsonObject("pose").get("hold").getAsString().equals("hip"));
         view.add("hipOffset", hipOffset);
         view.addProperty("armsGlb", arms.toString());
         JsonArray times = new JsonArray();

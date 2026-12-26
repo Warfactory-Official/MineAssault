@@ -39,16 +39,40 @@ class FireMathTest {
         FireMath.ClientClock c = new FireMath.ClientClock();
         assertTrue(c.accept(1000, 0));
         assertTrue(c.accept(1005, 0), "5 ahead");
-        assertFalse(c.accept(1006, 0), "6 ahead");
-        assertTrue(c.accept(1006, 0), "anchor moved a tick: a late anchor packet heals");
-        assertTrue(c.accept(1007, tick), "wall caught up");
         assertTrue(c.accept(1030, 200 * tick), "client far behind: banked to 10");
         assertTrue(c.accept(1030 + 15, 200 * tick), "10 banked + 5 ahead");
-        assertFalse(c.accept(1030 + 16, 200 * tick), "bank capped: window 15 ticks");
+        assertEquals(1030 + 10, c.tick(200 * tick), 1e-6, "bank capped: no slack used");
+        assertFalse(c.accept(1030 + 10 + 41, 200 * tick), "past the slack");
+        assertEquals(1030 + 11, c.tick(200 * tick), 1e-6, "refusal moves the anchor a tick");
+        assertTrue(c.accept(1030 + 10 + 41, 200 * tick), "within the slack");
+        assertEquals(1030 + 10 + 41, c.tick(200 * tick), 1e-6, "anchor at the client's clock");
+        assertFalse(c.accept(1030 + 10 + 41 + 6, 200 * tick), "slack spent");
         FireMath.ClientClock fresh = new FireMath.ClientClock();
         assertFalse(fresh.accept(-1, 0), "negative");
         assertFalse(fresh.accept(FireMath.ClientClock.MAX_TICK + 1, 0), "anchor past the cap");
         assertTrue(fresh.accept(FireMath.ClientClock.MAX_TICK, 0));
+    }
+
+    /** First packet held up {@code late} ticks by a freeze, the rest on time: none refused. */
+    @Test
+    void lateAnchorRefusesNothing() {
+        for (int late : new int[]{10, 20, 40}) {
+            FireMath.ClientClock c = new FireMath.ClientClock();
+            assertTrue(c.accept(0, late * 50_000_000L));
+            for (int t = 1; t < 200; t++) {
+                assertTrue(c.accept(t, Math.max(t, late) * 50_000_000L), late + " late, tick " + t);
+            }
+        }
+    }
+
+    @Test
+    void fastClientClockIsHeldToTheSlack() {
+        FireMath.ClientClock c = new FireMath.ClientClock();
+        int accepted = 0;
+        for (int t = 0; t < 2000; t++) {
+            accepted += c.accept(2 * t, t * 50_000_000L) ? 1 : 0;
+        }
+        assertTrue(accepted < 200, "2x clock: " + accepted);
     }
 
     /** Starts full; refills per 50 ms of wall at {@code perTick}, capped. */
@@ -183,5 +207,32 @@ class FireMathTest {
         ByteBufCodecs.VAR_INT.encode(many, 0);
         ByteBufCodecs.VAR_INT.encode(many, ShotAck.Batch.MAX_ACKS + 1);
         assertThrows(DecoderException.class, () -> ShotAck.Batch.CODEC.decode(many));
+    }
+
+    @Test
+    void shotTurnIsShortenedToTheBoundOffsetKept() {
+        FireShot.Shot s = new FireShot.Shot(0, 5, -2, 0, 0, 0, 0, 0, 0, 30, 40);
+        assertSame(s, s.bounded(50));
+        FireShot.Shot b = s.bounded(10);
+        assertEquals(6, b.turnYaw(), 1e-4F);
+        assertEquals(8, b.turnPitch(), 1e-4F);
+        assertEquals(5, b.dYaw(), 0);
+        assertFalse(new FireShot.Shot(0, 0, 0, 0, 0, 0, 0, 0, 0, Float.NaN, 0).finite());
+    }
+
+    @Test
+    void barrelTurnRoundTripsAtAnyPitch() {
+        float[] t = new float[2];
+        for (float pitch : new float[]{-89, -40, 0, 33, 88}) {
+            for (float yaw : new float[]{0, 135, -90}) {
+                assertEquals(0, ShotRules.barrel(pitch, yaw, 0, 0).distanceTo(net.minecraft.world.phys.Vec3
+                        .directionFromRotation(pitch, yaw).normalize()), 1e-9);
+                ShotRules.turn(ShotRules.barrel(pitch, yaw, -32, -10), pitch, yaw, t);
+                assertEquals(-32, t[0], 0.02F);
+                assertEquals(-10, t[1], 0.02F);
+            }
+        }
+        assertTrue(ShotRules.barrel(0, 0, 10, 0).x < 0, "facing +z, right = -x");
+        assertTrue(ShotRules.barrel(0, 0, 0, 10).y > 0);
     }
 }

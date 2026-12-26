@@ -1,0 +1,15 @@
+{
+  "family": "ma_motions_rpg:tube_low_tactical",
+  "action": "inspect",
+  "model": "ma_motions_rpg:models/motions/tube_low_tactical/inspect.glb",
+  "clip": "inspect",
+  "start": 0.0,
+  "end": 3.2,
+  "speed": 1.0,
+  "framed": true,
+  "cuts": [
+    0.95,
+    1.6,
+    2.4
+  ]
+}

@@ -62,6 +62,36 @@ class MagPackingTest {
     }
 
     @Test
+    void heldMagazineStaysInTheFist() {
+        for (boolean mirrored : new boolean[]{false, true}) {
+            for (float depth : new float[]{0.05F, 0.12F, 0.22F}) {
+                MagPacking p = new MagPacking(CALIBRES.get(1));
+                PackingPose pose = new PackingPose();
+                PackingSway sway = new PackingSway();
+                Vector3f shoulder = new Vector3f(), wrist = new Vector3f(), elbow = new Vector3f();
+                Matrix4f lower = new Matrix4f(), rest = null;
+                float travel = 0;
+                Vector3f from = null;
+                for (int i = 0; i <= 12 * STEPS; i++) {
+                    p.stroke(i / STEPS, i % STEPS / (float) STEPS);
+                    sway.step(ROUND_S / STEPS, p.push, p.meet, p.out);
+                    pose.mouth(false, false, mirrored, 1, 0, sway);
+                    pose.hold(0, depth, false, false, mirrored, ARMS, shoulder, wrist);
+                    ArmViewPose.solve(wrist, null, shoulder, pose.pole(!mirrored, mirrored), ARMS, new Matrix4f(), lower, elbow);
+                    Matrix4f inFist = lower.invertAffine(new Matrix4f()).mul(pose.mouth);
+                    if (rest == null) {
+                        rest = inFist;
+                        from = pose.mouth.getTranslation(new Vector3f());
+                    }
+                    assertTrue(inFist.equals(rest, 1e-4F), "slips, mirrored " + mirrored + " depth " + depth + " at " + i);
+                    travel = Math.max(travel, from.distance(pose.mouth.getTranslation(new Vector3f())));
+                }
+                assertTrue(travel > 0.005F && travel < 0.05F, "magazine travel " + travel);
+            }
+        }
+    }
+
+    @Test
     void strokeHasNoJump() {
         for (Calibre c : CALIBRES) {
             for (MagPacking p : packings(c, false)) {
