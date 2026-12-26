@@ -295,8 +295,8 @@ public final class MotionBinding {
                 int source = sourceTable.slotOfName(channels.get(channel).gltfNodeName());
                 // unkeyed round: at rest in the port, not carried => no hand on it
                 if (channel == MotionChannel.ROUND && !drives(sourceClip, sourceTable, source)) continue;
-                // unkeyed action part: free for the locked-back layer
-                if (ACTION_PARTS.contains(channel) && !drives(sourceClip, sourceTable, source)) continue;
+                // unkeyed action part / magazine: free for the empty gun's layer
+                if (EMPTY_POSED.contains(channel) && !drives(sourceClip, sourceTable, source)) continue;
                 String what = (onUnder ? MotionRig.UNDER : "") + channel.part().key();
                 int slot = contactSlot(rig, table, channel.part());
                 if (!table.isPosable(slot)) throw new IllegalArgumentException("target part " + what + " is not TRS-posable");
@@ -887,8 +887,8 @@ public final class MotionBinding {
         return false;
     }
 
-    private static final Set<MotionChannel> ACTION_PARTS = EnumSet.of(MotionChannel.BOLT, MotionChannel.SLIDE,
-            MotionChannel.CHARGING_HANDLE);
+    private static final Set<MotionChannel> EMPTY_POSED = EnumSet.of(MotionChannel.BOLT, MotionChannel.SLIDE,
+            MotionChannel.CHARGING_HANDLE, MotionChannel.MAGAZINE);
 
     private static boolean drives(GltfAnimation clip, NodeTable table, int slot) {
         return clip.drivers().stream().anyMatch(d -> table.slotOfOffset(d.offset()) == slot);
