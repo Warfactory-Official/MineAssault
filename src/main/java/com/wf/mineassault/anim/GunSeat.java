@@ -37,6 +37,8 @@ public final class GunSeat {
     private static final float POCKET_X = 0.2F, POCKET_Y = 0.185F, POCKET_Z = -0.165F;
     /** Launcher sets ({@link PoseSets#RPG}): {@code butt} = tube underside on the shoulder top, tube clear of the head (half width 0.25). */
     private static final float SHOULDER_X = 0.33F, SHOULDER_Y = -0.01F, SHOULDER_Z = 0F;
+    /** {@link GunDef.Hold#HIP}: main grip beside the hip, body part frame, blocks (x toward the gun side). */
+    private static final float HIP_X = 0.36F, HIP_Y = 0.58F, HIP_Z = -0.02F;
     /** Stockless grip from the gun-side eye, m: along the look, down, toward the gun side. */
     private static final float PISTOL_FWD = 0.52F, PISTOL_DOWN = 0.20F, PISTOL_SIDE = 0.02F;
     /** Sprint carry: muzzle down / toward the support side, rad. */
@@ -57,6 +59,20 @@ public final class GunSeat {
     private static final float EYE_X = 2F, STOCK_EYE_X = 3F, EYE_Y = -3.5F, EYE_Z = -4.5F;
     /** Model blocks per world metre (player model scale 0.9375). */
     private static final float UNIT = 1 / 0.9375F;
+
+    /** What carries the gun. */
+    public enum Rest {
+        /** {@code butt} in the shoulder pocket; no {@code butt} => grip ahead of the eye. */
+        CHEST,
+        /** {@code butt} on the shoulder top. */
+        SHOULDER,
+        /** Grip at the hip, {@code butt} ignored; ADS raises it to the eye. */
+        HIP;
+
+        public static Rest of(GunDef def) {
+            return def.pose().hold() == GunDef.Hold.HIP ? HIP : PoseSets.of(def).equals(PoseSets.RPG) ? SHOULDER : CHEST;
+        }
+    }
 
     /** In: upper-body (waist) bend the head + arms ride. */
     public final Matrix4f waist = new Matrix4f();
@@ -119,8 +135,8 @@ public final class GunSeat {
 
     /**
      * {@code gun} (gun model -> player model space) re-placed: barrel on the look (sprint: lowered carry), up
-     * vertical; {@code butt} in the grip side's shoulder pocket ({@code onShoulder}: on the shoulder top; null:
-     * {@code grip} ahead of the eye); ADS => across
+     * vertical; {@code butt} in the grip side's shoulder pocket ({@link Rest#SHOULDER}: on the shoulder top; null:
+     * {@code grip} ahead of the eye; {@link Rest#HIP}: {@code grip} at the hip); ADS => across
      * the sight line onto the head's eye; then pulled inside both arms' reach.
      *
      * @param pitch   view pitch, {@code yaw} view yaw, deg: look frame from the angles (from the look vector => up /
@@ -132,8 +148,12 @@ public final class GunSeat {
      */
     public void place(Matrix4f gun, float pitch, float yaw, Matrix3fc toModel, boolean rightSide, @Nullable Vector3fc butt,
                       Vector3fc grip, @Nullable Vector3fc sight, Vector3fc mainGoal, @Nullable Vector3fc supportGoal,
-                      float aim, float carry, float kick, boolean onShoulder) {
+                      float aim, float carry, float kick, Rest rest) {
         float out = rightSide ? 1 : -1;
+        boolean onShoulder = rest == Rest.SHOULDER;
+        if (rest == Rest.HIP) {
+            butt = null;
+        }
         if (sight == null) {
             aim = 0;
         }
@@ -176,7 +196,11 @@ public final class GunSeat {
         } else {
             gun.transformPosition(grip, point);
             shift.set(eye).fma(UNIT * PISTOL_FWD, look).fma(UNIT * out * PISTOL_SIDE, right)
-                    .fma(UNIT * PISTOL_DOWN * (1 - aim), down).sub(point);
+                    .fma(UNIT * PISTOL_DOWN * (1 - aim), down);
+            if (rest == Rest.HIP) {
+                shift.lerp(part(PoseClip.TORSO).transformPosition(-out * HIP_X, HIP_Y, HIP_Z, across), 1 - aim);
+            }
+            shift.sub(point);
         }
         if (aim > 0) {
             gun.transformPosition(sight, line).add(shift);

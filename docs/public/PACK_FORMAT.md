@@ -700,7 +700,7 @@ Gun `maintenance` / family def `maintenance`; precedence gun > family > class. S
 | field | type | unit | default | req |
 |---|---|---|---|---|
 | `hip.offset` | vec3, each axis [-0.1, 0.1] | view m (+x right, +y up, +z back) added to the hip pocket; nothing at full ADS | [0, 0, 0] | n |
-| `hold` | `pistol` / `shoulder` | hip pocket | body < 0.4 m and no `butt` => `pistol` | n |
+| `hold` | `pistol` / `shoulder` / `hip` | hip pocket; `hip`: grip at the hip in both persons, no ADS without an optic | body < 0.4 m and no `butt` => `pistol` | n |
 | `arms` | `{elbowIn, elbowOut, twist: float > 0}` | first-person arm limits, deg: elbow bend direction toward / away from the body about the arm line (`elbowIn + elbowOut < 360`), forearm corkscrew either way (`< 180`; past it the whole arm rolls) | 60 / 150 / 120 | n |
 
 - Client override `config/mineassault/pose_overrides.json`: `{"<gun id>": {"hip": {"offset": [x, y, z]}}}`, each present field over the pack's; out of bounds => clamped + warned; read at startup + resource reload. Written by the tuner: `/ma pose [on|off]`, `hip <x> <y> <z>`, `relief <m>|clear`, `nudge <x|y|z|relief> <d>`, `step <m>`, `reset`, `print` (click copies the gun's `"pose"` snippet); keys `pose_axis` / `pose_plus` / `pose_minus` (unbound). Dev environment or permission 2.
@@ -716,7 +716,7 @@ Gun `maintenance` / family def `maintenance`; precedence gun > family > class. S
 - Hands: grip IK onto `grip_right` / `grip_left` (elbow hinge, no forearm twist); faded out over 8 ticks into a `*reload*` one-shot, back in at its end => reload clips own the hands.
 - Left shoulder: left step only, never lean (AHF `StanceState.shoulder`: 0 right .. 1 left, eased 8 ticks, mirror above 0.5; not strafing, not sprinting) selects `<upper>_mirror` where present (same pose, gun on the left shoulder, hands swapped: fade 8 ticks; fire one-shots `*_fire_upper_mirror`); absent => the unmirrored clip. Clip key `stride_rate` (default 1): loop turns per vanilla limb cycle (strafe / back / crouch loops cover more ground per cycle than the MC stride). Gun motions (draw, reload, cycle, ...) on the left shoulder: weapon-frame motion mirrored, hands swapped as above. Lying: `lie_move_back` / `_left` / `_right` by walk direction, fallback `lie_move`.
 - Third-person seat (client; soft lag 0.35 s hip / 0.15 s ADS; motion other than idle / fire => clip pose; server rig = clip pose):
-  - hip: `butt` -> shoulder pocket of the gun's shoulder (<= 0.12 m); no `butt` => clip pose.
+  - hip: `butt` -> shoulder pocket of the gun's shoulder (<= 0.12 m); no `butt` => clip pose; `hold: hip` => `grip_right` at the hip, `butt` ignored.
   - ADS: gun moved across the active sight's line onto the head's gun-side eye (butt depth kept, <= 0.4 m); head pitched 14 deg down, rolled 12 deg to the gun side (`butt` only).
 - Clip `extras.ahf.fade_in` (ticks): one-shot fade-in, else 8; clip changes crossfade 8 ticks (AHF `RenderPose`).
 - Load error: not a GLB; no `animations`; required clip missing; names colliding ignoring case; node outside AHF's bone / bend nodes; non-LINEAR interpolation; missing `extras.ahf`.

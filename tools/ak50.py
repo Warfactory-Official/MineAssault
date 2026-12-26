@@ -1,140 +1,149 @@
-"""AK-50 (.50 BMG, final version), M82 magazine. Traced from a level side photo: px * MM, bore row 534 after SHEAR.
+"""AK-50 (.50 BMG), M82 magazine. Traced from a level side photo: px * MM, bore row 534 after SHEAR.
+Finished rifle: youtube eC03LMaatGs (18, 98, 287, 606, 620 s). Prototype: gisbc8h1tAc (11, 36, 537, 666 s).
 
 python3 tools/ak50.py"""
 import numpy as np
 from javelin_clu import Glb, M, P, look
+from malib.facepaint import bake, fbm, ramp, scratches
+from malib.rounded import soft
 MM, SHEAR = 1.41, .021
-REC, HG, STOCK, RUB = '#303236', '#2a2c2f', '#33353a', '#1a1b1c'
-BLK, BRL, STEEL, CARR, WOOD = '#111213', '#25272a', '#777a7e', '#4b4e52', '#4d3026'
+REC, HG, STOCK, RUB, COV, TRIG, BLOCK, BLK, BRL, STEEL, CARR, WOOD = range(12)
 Z = lambda x: (x - 548) * MM
 Y = lambda x, y: (534 - y - SHEAR * (x - 550)) * MM
 
 
-def chamfered(w, y0, y1, k):
-    return [(-w + k, y0), (w - k, y0), (w, y0 + k), (w, y1 - k), (w - k, y1), (-w + k, y1), (-w, y1 - k), (-w, y0 + k)]
+def bar(m, a, b, w, y0, y1, r, c, end=0.):
+    soft(m, [(-w, y0), (w, y0), (w, y1), (-w, y1)], Z(a), Z(b), c, 2, r, end)
 
 
-def bar(m, a, b, w, y0, y1, k, c, cut=0.):
-    m.prism(chamfered(w, y0, y1, k), Z(a), Z(b), c, cut=cut)
+def side(m, pts, x0, x1, c, r=2., end=1., **k):
+    """Photo outline, extruded across; +x = left."""
+    soft(m, [(Y(x, y), Z(x)) for x, y in pts], x0, x1, c, 0, r, end, **k)
 
 
-def side(m, pts, x0, x1, c, cut=0.):
-    """Convex photo outline, extruded across; +x = left."""
-    m.prism([(Y(x, y), Z(x)) for x, y in pts], x0, x1, c, ax=0, cut=cut)
+def slot(a, b, y0, y1):
+    return [(y0, Z(a)), (y1, Z(a)), (y1, Z(b)), (y0, Z(b))], (y1 - y0) / 2 - .05
 
 
-def both(m, a, b, y0, y1, x, c, t=.4):
-    for s in (-1, 1):
-        m.box((min(s * x, s * (x + t)), y0, Z(a)), (max(s * x, s * (x + t)), y1, Z(b)), c)
+def ring(m, a, b, r, c, at=(0, 0), k=1.5, n=28):
+    m.lathe([(c, [(a, 0), (a, r - k), (a + k * .3, r - k * .3), (a + k, r), (b - k, r), (b - k * .3, r - k * .3), (b, r - k), (b, 0)])], at=at, n=n)
 
 
 def screw(m, x, y, w, r=4.6, c=STEEL):
     for s in (-1, 1):
-        m.turned([(c, [(0, r), (1.2, r), (2, r - 1.2), (2, 0)])], (s * w, Y(x, y), Z(x)), (s, 0, 0), 10)
+        m.turned([(c, [(0, r), (.8, r), (1.7, r * .8), (2.2, r * .45), (2.3, 0)])], (s * w, Y(x, y), Z(x)), (s, 0, 0), 14)
 
 
 def body():
     m = M()
-    side(m, [(115, 518), (127, 506), (137, 505), (137, 560), (121, 560), (115, 528)], -19, 19, RUB, 4)
-    side(m, [(121, 556), (137, 556), (137, 622), (130, 620), (122, 610)], -19, 19, RUB, 4)
-    side(m, [(136, 505), (154, 505), (154, 622), (136, 622)], -21, 21, STOCK, 3)
-    side(m, [(153, 566), (174, 566), (174, 622), (153, 622)], -17, 17, STOCK, 3)
-    side(m, [(172, 604), (245, 604), (252, 618), (247, 625), (212, 622), (172, 622)], -17, 17, STOCK, 3)
-    side(m, [(222, 566), (251, 566), (245, 606), (212, 606), (220, 596)], -17, 17, STOCK, 3)
-    bar(m, 153, 350, 27, -42, 21, 5, REC)
-    bar(m, 153, 300, 26, 21, 56, 8, STOCK, 1.5)
-    bar(m, 300, 411, 24, 23, 55, 13, REC)
-    bar(m, 350, 411, 27, -42, 6, 4, REC)
-    m.box((-25, 12, Z(350)), (-20, 24, Z(411)), REC)
+    side(m, [(114, 504), (138, 504), (138, 622), (123, 622), (114, 570)], -20, 20, RUB, [14, 5, 5, 12, 60], 5)
+    side(m, [(137, 505), (157, 505), (157, 622), (137, 622)], -22, 22, STOCK, 6, 5)
+    side(m, [(150, 562), (176, 562), (176, 604), (218, 604), (223, 562), (253, 562), (246, 602), (256, 616), (247, 627), (214, 622), (150, 622)],
+         -17, 17, STOCK, [5, 5, 9, 9, 5, 5, 14, 8, 8, 12, 5], 5)
+    soft(m, [(-26, 20), (26, 20), (26, 45), (18, 57), (-18, 57), (-26, 45)], Z(154), Z(301), STOCK, 2, [2, 2, 9, 9, 9, 9], (1, 1.5))
+    bar(m, 153, 350, 27, -42, 21, 5, REC, (1.5, 0))
+    bar(m, 350, 411, 27, -42, 6, 5, REC)
+    bar(m, 548, 622, 27, -42, 6, 5, REC, (0, 1))
     for s in (-1, 1):   # open magazine bay
-        m.prism([(s * 20, -42), (s * 24, -42), (s * 27, -38), (s * 27, 3), (s * 24, 6), (s * 20, 6)], Z(411), Z(548), REC)
+        soft(m, [(s * 20, -42), (s * 27, -42), (s * 27, 6), (s * 20, 6)], Z(411), Z(548), REC, 2, [.4, 5, 5, .4], 0)
     m.box((-20, -42, Z(411)), (20, 6, Z(434)), BLK)
-    m.box((20, 5, Z(345)), (27, 52, Z(548)), REC)
-    bar(m, 325, 600, 21, 50, 57, 3, REC)
+    soft(m, [(-23, 14), (23, 14), (24, 40), (16, 55.5), (-16, 55.5), (-24, 40)], Z(300), Z(411), COV, 2, [2, 2, 14, 12, 12, 14], (0, 1))
+    m.box((20, 4, Z(345)), (26, 16, Z(548)), REC)
+    soft(m, [(20, 13), (26, 13), (26, 44), (17, 57), (-21, 57), (-21, 51), (14, 51), (20, 42)], Z(405), Z(552), COV, 2, [1, 1, 12, 12, 3, 2, 8, 8], 1)
+    bar(m, 325, 600, 15, 50, 57.5, 3, COV, 1)
     m.box((-19, 7, Z(345)), (20, 50, Z(352)), BLK)
-    m.lathe([(STEEL, [(Z(352), 6), (Z(434), 6)])], at=(0, 38), n=10)
+    m.lathe([(STEEL, [(Z(352), 6), (Z(434), 6)])], at=(0, 38), n=12)
     for i in range(14):
         z = Z(411) + 2 + i * 2.2
-        m.lathe([(CARR, [(z, 6), (z, 8), (z + 1.1, 8), (z + 1.1, 6)])], at=(0, 38), n=10)
-    bar(m, 548, 622, 27, -42, 6, 4, REC)
-    bar(m, 548, 595, 24, 14, 55, 12, REC, 1)
-    both(m, 549, 594, 30, 33, 24, BLK, .3)
-    bar(m, 595, 622, 22, 6, 54, 5, HG)
-    side(m, [(622, 490), (755, 488), (785, 519), (785, 548), (622, 551)], -26, 26, HG, 4)
-    side(m, [(622, 549), (669, 549), (650, 563), (622, 563)], -27, 27, HG, 3)
-    side(m, [(652, 520), (785, 516), (785, 548), (652, 551)], -30, 30, HG, 3)
-    for a in (643, 672, 701, 730):
-        both(m, a, a + 22, 28, 34, 26, BLK)
-        if a > 643: both(m, a + 15, a + 37, -6, 0, 30, BLK)
-    for a in (701, 730): m.box((-4, -30, Z(a)), (4, -25, Z(a + 22)), BLK)
-    screw(m, 776, 531, 30, 4.6, BLK)
-    m.box((-10.5, 56, Z(325)), (10.5, 60, Z(752)), REC)
-    for i in range(int((Z(750) - Z(326)) / 10)):
-        z = Z(326) + 10 * i
-        m.prism([(-8, 59), (8, 59), (10.6, 61.5), (8, 64), (-8, 64), (-10.6, 61.5)], z, z + 4.8, REC)
-    m.lathe([(BRL, [(Z(595), 11.5), (Z(826), 11.5)])], at=(0, 41), n=20)
+        m.lathe([(CARR, [(z, 6), (z, 8), (z + 1.1, 8), (z + 1.1, 6)])], at=(0, 38), n=12)
+    soft(m, [(-25, 12), (25, 12), (25, 38), (17, 55.5), (-17, 55.5), (-25, 38)], Z(548), Z(596), COV, 2, [2, 2, 12, 12, 12, 12], 1)
+    side(m, [(553, 505), (592, 504), (592, 512), (560, 513)], -25.6, -20, COV, 3, 1)
+    bar(m, 595, 625, 23, 6, 54, 7, HG, (1, 0))
+    side(m, [(620, 490), (755, 488), (788, 520), (788, 548), (620, 551)], -26, 26, HG, [5, 6, 6, 5, 5], 4,
+         holes=[slot(a, a + 22, 28, 34) for a in (643, 672, 701, 730)], floor=BLK)
+    side(m, [(620, 544), (675, 544), (652, 563.5), (620, 563.5)], -28, 28, HG, [3, 3, 14, 4], 3)
+    side(m, [(648, 520), (788, 516), (788, 548), (648, 551)], -30, 30, HG, [6, 5, 5, 6], 4,
+         holes=[slot(a, a + 22, -6, 0) for a in (660, 687, 716, 745)] + [([(Y(778, 531) + 4 * np.cos(t), Z(778) + 4 * np.sin(t)) for t in np.arange(8) * np.pi / 4], 2)], floor=BLK, depth=3)
+    m.box((-10.5, 56, Z(325)), (10.5, 60, Z(597)), COV)
+    m.box((-10.5, 56, Z(597)), (10.5, 60, Z(752)), HG)
+    m.box((-10.5, -RAIL + 4, Z(684)), (10.5, -25, Z(778)), HG)
+    tooth = np.array([(-8, 59), (8, 59), (10.6, 61.5), (8, 64), (-8, 64), (-10.6, 61.5)])
+    for a, b, flip in ((326, 750, False), (685, 777, True)):
+        for i in range(int((Z(b) - Z(a)) / 10)):
+            z = Z(a) + 10 * i
+            m.prism(tooth * [1, -1] + [0, 64 - RAIL] if flip else tooth, z, z + 4.8, COV if z < Z(595) else HG)
+    ring(m, Z(595), Z(840), 11.5, BRL, (0, 41))
     for x in (792, 806, 818):
-        for y in (35.5, 46.5): m.box((-11.2, y - 2.2, Z(x) - 2.4), (11.2, y + 2.2, Z(x) + 2.4), BLK)
-    bar(m, 825, 859, 15, 26, 57, 6, BRL, 1.5)
-    m.lathe([(BLK, [(Z(859), 6), (Z(859) + .4, 6), (Z(859) + .4, 0)])], at=(0, 41), n=12)
-    bar(m, 845, 870, 17, -17, 28, 6, BRL, 1.5)
-    m.lathe([(BRL, [(Z(546), 0), (Z(546), 17), (Z(830), 16), (Z(845), 14.5), (Z(900), 14.5), (Z(900), 12.4)]),
-             (BLK, [(Z(900), 12.4), (Z(973), 12.4)]), (BRL, [(Z(973), 12.4), (Z(973), 17), (Z(992), 17), (Z(992), 12.5), (Z(1004), 12.5)])], n=28)
-    m.fins(10, [(11, Z(899)), (15.2, Z(899)), (15.2, Z(974)), (11, Z(974))], 5.2, BRL)
-    m.box((-4, 15, Z(973)), (4, 23, Z(984)), BRL)
+        for y in (35.5, 46.5):
+            for s in (-1, 1): m.turned([(BLK, [(0, 2.6), (.3, 2.6), (.3, 0)])], (s * 10.2, y, Z(x)), (s, 0, 0), 10)
+    ring(m, Z(826), Z(862), 15.5, BLOCK, (0, 41), 2)
+    m.lathe([(BLK, [(Z(862), 6), (Z(862) + .4, 6), (Z(862) + .4, 0)])], at=(0, 41), n=16)
+    ring(m, Z(842), Z(872), 19, BLOCK, k=2)
+    side(m, [(843, 500), (861, 500), (868, 524), (843, 524)], -10, 10, BLOCK, 3, 2)
+    m.lathe([(BRL, [(Z(546), 0), (Z(546), 17), (Z(830), 16), (Z(845), 14.5), (Z(892), 14.5), (Z(900), 13), (Z(900), 0)]),
+             (BRL, [(Z(973), 0), (Z(973), 15), (Z(975), 15), (Z(1004), 13.5)])], n=32)
+    a = np.arange(10)[:, None] * np.pi / 5 + np.array([-.17, .17, .24, .388])
+    rad = np.array([15.2, 15.2, 11.8, 11.8])
+    soft(m, np.stack([rad * np.cos(a), rad * np.sin(a)], 2).reshape(-1, 2), Z(897), Z(974), BRL, 2, 1., 0)
+    ring(m, Z(976), Z(992), 18, BLOCK)
+    soft(m, [(-5, 14), (5, 14), (5, 23), (-5, 23)], Z(975), Z(986), BLOCK, 2, 2, 1)
     for s in (-1, 1):
         a, b = sorted((s * 20, s * 25))
-        side(m, [(430, 563), (549, 562), (549, 575), (521, 589), (433, 603)], a, b, REC, 1)
+        side(m, [(430, 560), (549, 560), (549, 575), (521, 589), (433, 603)], a, b, REC, [1, 1, 5, 10, 4], 1)
     side(m, [(541, 562), (549, 562), (549, 575), (541, 579)], -20, 20, REC)
     side(m, [(428, 563), (437, 563), (437, 603), (428, 603)], -20, 20, REC)
-    side(m, [(318, 566), (398, 565), (396, 573), (320, 573)], -20, 20, REC, 1)
-    side(m, [(326, 572), (369, 572), (369, 581), (327, 577)], -14, 14, BLK, 2)
-    side(m, [(327, 576), (369, 580), (364, 592), (333, 592)], -15, 15, WOOD, 4)
-    side(m, [(332, 590), (365, 590), (352, 640), (346, 648), (326, 647), (320, 638)], -15, 15, WOOD, 5)
-    side(m, [(366, 594), (430, 596), (430, 598.5), (366, 596.5)], -8, 8, REC)
-    side(m, [(366, 580), (369, 580), (369, 596), (366, 596)], -8, 8, REC)
-    side(m, [(428, 601), (434, 601), (428, 616), (424, 616)], -9, 9, BLK, 1)
+    side(m, [(318, 562), (398, 562), (396, 573), (320, 573)], -20, 20, REC, 2)
+    side(m, [(326, 570), (369, 570), (369, 581), (327, 577)], -14, 14, BLK)
+    side(m, [(327, 575), (370, 579), (364, 594), (350, 649), (317, 647), (333, 594)], -15, 15, WOOD, [6, 6, 24, 13, 13, 24], 6)
+    side(m, [(366, 594), (430, 596), (430, 598.5), (366, 596.5)], -8, 8, REC, 1)
+    side(m, [(366, 578), (369, 578), (369, 596.5), (366, 596.5)], -8, 8, REC, 1)
+    side(m, [(428, 601), (434, 601), (428, 616), (424, 616)], -9, 9, BLK)
     for x, y in ((221, 562), (234, 555), (254, 554), (430, 557), (553, 557), (583, 540), (606, 539), (614, 555)): screw(m, x, y, 27)
-    screw(m, 407, 562, 27, 3)
-    screw(m, 632, 554, 27)
+    for s in (-1, 1):
+        a, b = sorted((s * 26.5, s * 28.2))
+        soft(m, [(-42, Z(345)), (-32, Z(345)), (-32, Z(400)), (-28, Z(403)), (-28, Z(411)), (-32, Z(414)), (-32, Z(421)), (-42, Z(421))], a, b, TRIG, 0, 1.5, .6)
+    screw(m, 407, 562, 28.2, 4)
+    m.turned([(BLK, [(0, 4), (.4, 4), (.4, 0)])], (27, -26, Z(395)), (1, 0, 0), 14)
+    for x in range(206, 244, 7): side(m, [(x, 621), (x + 4, 621), (x + 4, 628.5), (x, 628.5)], -10, 10, STOCK, 1, .8)
+    screw(m, 632, 554, 28)
     return m
 
 
 def brake():
     m = M()
-    for s in (-1, 1): m.box((-25, min(s * 11.5, s * 17), Z(1003)), (25, max(s * 11.5, s * 17), Z(1056)), BRL)
-    for a, b in ((1003, 1008), (1020, 1023), (1035, 1038), (1051, 1056)): m.box((-25, -12, Z(a)), (25, 12, Z(b)), BRL)
-    m.lathe([(BLK, [(Z(1056), 7.5), (Z(1056) + .4, 7.5), (Z(1056) + .4, 0)])], n=14)
+    ring(m, Z(1000), Z(1007), 17.5, BLOCK)
+    for s in (-1, 1): soft(m, [(-25, s * 10.5), (25, s * 10.5), (25, s * 12.5), (18, s * 18), (-18, s * 18), (-25, s * 12.5)], Z(1004), Z(1056), COV, 2, [.8, .8, 3, 4, 4, 3], .7)
+    for a, b in ((1004, 1009), (1020, 1023.5), (1035, 1038.5), (1051, 1056)): bar(m, a, b, 25, -12.6, 12.6, 2.5, COV, 1)
+    m.lathe([(BLK, [(Z(1056), 7.5), (Z(1056) + .4, 7.5), (Z(1056) + .4, 0)])], n=16)
     return m
 
 
 def carrier():
     m = M()
-    side(m, [(431, 506), (548, 503), (548, 527), (431, 529)], -13, 18, CARR)
-    side(m, [(495, 504), (548, 503), (548, 527), (495, 528)], -19, -13, CARR, 1)
-    side(m, [(432, 522), (495, 521), (495, 528), (432, 530)], -19, -13, CARR)
-    side(m, [(483, 521.5), (495, 510), (495, 521.5)], -19, -13, CARR)
-    side(m, [(431, 521), (440, 506), (445, 506), (438, 523), (431, 529)], -19, -13, STEEL)
-    m.box((-19.4, 26, Z(497)), (-18.8, 29, Z(531)), BLK)
-    m.lathe([(STEEL, [(Z(440), 0), (Z(440), 12), (Z(543), 12), (Z(543), 14), (Z(548) - 1, 14), (Z(548) - 1, 0)])], n=18)
-    m.turned([(CARR, [(0, 6), (28, 5), (28, 8), (31, 9), (43, 9), (46, 7), (46, 0)])], (-18, Y(543, 511), Z(543)), (-1, 0, 0), 14)
+    side(m, [(431, 506), (548, 503), (548, 527), (431, 529)], -13, 18, CARR, 3, 1.5)
+    side(m, [(431, 529), (431, 520), (440, 505), (452, 505), (446, 518), (482, 518), (496, 504), (548, 503), (548, 527)], -19, -12, CARR,
+         [2, 6, 5, 4, 7, 10, 6, 3, 3], 1.5)
+    m.box((-19.4, 26, Z(503)), (-18.8, 29, Z(531)), BLK)
+    ring(m, Z(440), Z(544), 12, STEEL)
+    ring(m, Z(540), Z(548) - 1, 14, STEEL)
+    y, z = Y(543, 511), Z(548)
+    soft(m, [(z - 15, -16), (z - 12, -31), (z, -59), (z + 10, -59), (z + 1, -31), (z - 1, -16)], y - 5, y + 5, CARR, 1, [2, 6, 4, 4, 12, 2], 2)
     return m
 
 
 def trigger():
     m = M()
-    side(m, [(378, 571), (384, 571), (386, 583), (381, 584)], -3.5, 3.5, STEEL)
-    side(m, [(381, 583), (386, 583), (392, 588), (389, 590)], -3.5, 3.5, STEEL)
+    side(m, [(377, 569), (384, 569), (386, 583), (393, 588), (389, 591), (381, 584)], -3.5, 3.5, STEEL, [1, 1, 8, 1.5, 1.5, 10], 1)
     return m
 
 
-REAR, FRONT, LINE = -285., 262., 101.
+REAR, FRONT, LINE, RAIL = -285., 262., 101., 34.
 
 
 def iron(z, front):
     m = M()
-    m.prism([(-13, 58), (13, 58), (13, 65), (9, 69), (-9, 69), (-13, 65)], z - 15, z + 15, RUB)
-    for s in (-1, 1): m.box((min(s * 7, s * 11), 68, z - 4), (max(s * 7, s * 11), 108, z + 4), RUB)
+    soft(m, [(-13, 58), (13, 58), (13, 65), (9, 69), (-9, 69), (-13, 65)], z - 15, z + 15, RUB, 2, 2, 1)
+    for s in (-1, 1): soft(m, [(66, z - 6), (108, z - 3), (108, z + 3), (66, z + 6)], min(s * 7, s * 11), max(s * 7, s * 11), RUB, 0, 2, 1)
     if front: m.box((-1, 68, z - 2), (1, LINE, z + 2), BLK)
     else:
         m.box((-7, 68, z - 3), (7, 92, z + 3), RUB)
@@ -145,18 +154,79 @@ def iron(z, front):
 
 
 G = lambda p: np.array(p, float) * [-1, 1, -1] / 1000
+rgb = lambda c: np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)]) / 255
+SHEET, ALLOY, BARE, WOODEN, DARK, SOFT = range(6)
+BLACK = {REC: (DARK, '#3a3c3f'), HG: (DARK, '#383a3e'), STOCK: (SOFT, '#36383b'), RUB: (SOFT, '#262729'), COV: (DARK, '#36383b'), TRIG: (DARK, '#404245'),
+         BLOCK: (DARK, '#3c3e41'), BLK: (SOFT, '#0d0e0f'), BRL: (DARK, '#37393d'), STEEL: (BARE, '#5d5e60'), CARR: (DARK, '#303235'), WOOD: (WOODEN, '#4a2c24')}
+PROTOTYPE = BLACK | {REC: (SHEET, '#77736c'), HG: (ALLOY, '#d6d5d1'), TRIG: (SHEET, '#837f77'), BLOCK: (BARE, '#4a4843'), BRL: (BARE, '#75736e'),
+                     STEEL: (BARE, '#8b8a86')}
+TEXTURES = {'textures/gun/ak50.png': BLACK, 'textures/gun/skins/ak50_prototype.png': PROTOTYPE}
+
+
+def painter(finish):
+    def paint(key, p, n, wear, dirt):
+        kind, base = finish[key]
+        mix = lambda a, b, t: a + (rgb(b) - a) * np.clip(t, 0, 1)[:, None]
+        c = np.tile(rgb(base), (len(p), 1))
+        wide, mid, grain = fbm(p, 60, 1), fbm(p, 14, 4), fbm(p, 1.5, 7, 2)
+        draw = fbm(p, (1.3, 1.3, 90), 9, 2)
+        edge = wear * ramp(fbm(p, 9, 12), .3, .6)
+        if kind == SHEET:
+            c = mix(c, '#4c4338', ramp(wide, .45, .72) * .75)
+            c = mix(c, '#8d7a63', ramp(fbm(p, 32, 21), .56, .72) * .4)
+            c = mix(c, '#a19c93', ramp(mid, .57, .72) * .6)
+            c = mix(c, '#3a342d', ramp(fbm(p, 6, 23), .66, .76) * .5)
+            c *= (.86 + .28 * draw)[:, None] * (.94 + .12 * grain)[:, None]
+            c = mix(c, '#c9c5bb', scratches(p, 30) * .55)
+            c = mix(c, '#c4c0b6', edge * .8)
+            c = mix(c, '#29241f', dirt * .55)
+        elif kind == ALLOY:
+            c *= (.93 + .13 * draw)[:, None]
+            c = mix(c, '#aeaca6', ramp(mid, .58, .75) * .35)
+            c = mix(c, '#8b8780', scratches(p, 40, .008) * .5)
+            c = mix(c, '#f3f2ee', edge * .7)
+            c = mix(c, '#7d776d', dirt * .5)
+        elif kind == WOODEN:
+            swirl = fbm(p + 9 * fbm(p, 20, 51)[:, None], (16, 6, 16), 50)
+            c = mix(mix(c, '#2c1a16', ramp(swirl, .5, .3) * .7), '#63382b', ramp(swirl, .52, .75) * .5)
+            c *= (.9 + .2 * grain)[:, None]
+            c = mix(c, '#8a5a45', edge * .5)
+        elif kind == BARE:
+            c = mix(c, '#454039', ramp(wide, .48, .7) * .6)
+            c *= (.85 + .3 * draw)[:, None] * (.94 + .12 * grain)[:, None]
+            c = mix(c, '#b9b6ae', edge * .7 + scratches(p, 60) * .3)
+            c = mix(c, '#24211e', dirt * .5)
+        elif kind == DARK:
+            c = mix(c, '#5a5b5d', ramp(wide, .5, .75) * .35)
+            c = mix(c, '#55504a', ramp(mid, .56, .76) * .22)
+            c = mix(c, '#27282b', ramp(fbm(p, 24, 33), .55, .75) * .3)
+            c *= (.9 + .2 * draw)[:, None] * (.92 + .16 * grain)[:, None]
+            c = mix(c, '#7f8184', scratches(p, 70) * .4)
+            c = mix(c, '#8b8c8d', wear * .16 + edge * .3)
+            c = mix(c, '#131313', dirt * .45)
+        else:
+            c = mix(c, '#4d4e50', ramp(mid, .5, .75) * .3)
+            c *= (.78 + .44 * grain)[:, None]
+            c = mix(c, '#66676a', edge * .45 + scratches(p, 70) * .15)
+            c = mix(c, '#0b0b0c', dirt * .4)
+        return c
+    return paint
 
 
 def main():
     parts = [('ak50 body', body()), ('ma_muzzle_device', brake()), ('ak50 sight rear', iron(REAR, False)),
              ('ak50 sight front', iron(FRONT, True)), ('ak50 carrier', carrier()), ('ak50 trigger', trigger())]
-    cs = list(dict.fromkeys(c for _, m in parts for c in m.C))
+    flat = [m.arrays() for _, m in parts]
+    uvs, images = bake(flat, 1024, [painter(f) for f in TEXTURES.values()])
+    model = look('ma_snipers', [('gun', .6, (next(iter(TEXTURES)), ['#000000']))])
+    model['samplers'] = [dict(magFilter=9729, minFilter=9987)]
+    for path, image in zip(TEXTURES, images): image.save(P / 'ma_defaults_snipers/assets/ma_snipers' / path)
     pivot = {'ak50 carrier': (0, 28, Z(495)), 'ak50 trigger': (0, Y(381, 571), Z(381))}
     g, meshes, nodes, tris = Glb(), [], [dict(name='ak50', children=[], extras=dict(mineassaultRole='root', mineassaultMotionTarget='weapon'))], 0
     for i, (name, m) in enumerate(parts):
-        p, q, c, idx, own = m.arrays()
+        p, q, _, idx, _ = flat[i]
         meshes.append(dict(name=name, primitives=[g.prim(G(p) - G(pivot.get(name, (0, 0, 0))), q * [-1, 1, -1],
-                      [((cs.index(own[k]) + .5) / len(cs), .5) for k in c], idx, 0)]))
+                      uvs[i], idx, 0)]))
         nodes.append(dict(name=name, mesh=i)); tris += len(idx)
 
     def role(name, at, interface=None, rotation=None, mesh=None, key=None, **extra):
@@ -178,17 +248,19 @@ def main():
     role('grip_right', (-13, Y(384, 580) - 8, Z(384) - 12), rotation=[.02549, .73704, -.67487, .02314])
     role('grip_left', (7, -47, Z(600)), rotation=[-.18, .661, -.567, .456])
     role('charging_handle', pivot['ak50 carrier'], mesh='ak50 carrier')
-    role('charging_grab', (-56, Y(543, 511), Z(543)))
+    role('charging_grab', (-46, Y(543, 511), Z(548)))
     role('trigger', pivot['ak50 trigger'], mesh='ak50 trigger')
     role('sight_rear', (0, LINE, REAR))
     role('sight_front', (0, LINE, FRONT))
     role('rail_top_start', (0, 64, Z(327)), 'top', key='rail_start')
     role('rail_top_end', (0, 64, Z(750)), 'top', key='rail_end')
+    role('rail_bottom_start', (0, -RAIL, Z(684)), 'bottom', [0, 0, 1, 0], key='rail_start')
+    role('rail_bottom_end', (0, -RAIL, Z(778)), 'bottom', [0, 0, 1, 0], key='rail_end')
     for s in ('right', 'left'): nodes.append(dict(name=f'mineassault_hand_{s}_target', extras=dict(mineassaultMotionTarget='hand_' + s)))
     owned = {c for n in nodes for c in n.get('children', [])}
     nodes[0]['children'] = [i for i in range(1, len(nodes)) if i not in owned]
     g.write(P / 'ma_defaults_snipers/assets/ma_snipers/models/ak50.glb',
-            dict(nodes=nodes, meshes=meshes, **look('ma_snipers', [('gun', .6, ('textures/gun/ak50.png', cs))])))
+            dict(nodes=nodes, meshes=meshes, **model))
     print(tris, 'tris')
 
 

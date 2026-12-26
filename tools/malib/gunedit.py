@@ -1200,6 +1200,54 @@ def op_rescale(gun: Gun, factor: float):
     return f'x {factor}: metres / unit {gun.body.metres:.6g}'
 
 
+def op_hip_bar(gun: Gun, node: str, y: float, z: float | None = None, out: float = 0.):
+    """Upright side D-handle `node` -> bar straight out of its base plate (hip carry, fist palm down): arms dropped, grip
+    turned across the bore at root mm `y`, plate + bar centred on `z` (None: plate stays, its baked shadow with it), `out` mm further from the bore; `grip_left` on it."""
+    from malib.sketchfab_attachments import components
+    body, sc = gun.body, gun.body.scene
+    slot, = body.find([node])
+    world, prims = gun.to_root(slot), body.doc['meshes'][body.doc['nodes'][slot]['mesh']]['primitives']
+    parts = []
+    for prim in prims:
+        tri, p = sc.triangles(prim).reshape(-1, 3), sc.positions(slot, prim) * gun.mm
+        group = np.full(len(p), -1)
+        for k, faces in enumerate(components(tri, p)): group[np.unique(tri[faces])] = k
+        parts.append((prim, tri, p, group))
+    at = gun.at(gun.slot('grip_left'))
+    plate = min((p[g == k] for _, _, p, g in parts for k in np.unique(g)
+                 if np.ptp(p[g == k][:, 1]) > 100 and np.ptp(p[g == k][:, 0]) < 12), key=lambda q: q[:, 0].min())
+    face, middle = plate[:, 0].min(), (plate[:, 2].min() + plate[:, 2].max()) / 2
+    z = middle if z is None else z
+    half = max(np.abs(p[g == k][:, 1] - at[1]).max() for _, _, p, g in parts for k in np.unique(g)
+               if np.hypot(*(p[g == k].mean(0) - at)[[0, 2]]) < 3)
+    turn = np.array([[0, 1., 0], [0, 0, -1], [-1, 0, 0]])  # baked arm sockets -> muzzle side
+    inverse, linear = np.linalg.inv(world), np.linalg.inv(world[:3, :3] / np.linalg.norm(world[:3, 0]))
+    centre = np.array([face - half - out, y, z])
+    for prim, tri, p, g in parts:
+        keep, moved, bar = np.ones(len(tri), bool), p + [0, 0, z - middle], np.zeros(len(p), bool)
+        for k in np.unique(g):
+            on = g == k
+            q = p[on]
+            if np.hypot(*(q.mean(0) - at)[[0, 2]]) < 3: bar |= on
+            elif q[:, 0].min() < face - 40:
+                keep &= ~on[tri[:, 0]]
+        moved[bar] = (p[bar] - at) @ turn.T + centre
+        value = (np.c_[moved / gun.mm, np.ones(len(p))] @ inverse.T)[:, :3].astype('<f4')
+        attributes = prim['attributes']
+        normal, start = _accessor(gun, attributes['NORMAL'])
+        normal[bar] = normal[bar] @ (linear @ turn @ np.linalg.inv(linear)).T
+        body.binary[start:start + normal.size * 4] = normal.astype('<f4').tobytes()
+        _, start = _accessor(gun, attributes['POSITION'])
+        body.binary[start:start + value.size * 4] = value.tobytes()
+        body.doc['accessors'][attributes['POSITION']].update(min=value.min(0).tolist(), max=value.max(0).tolist())
+        prim['indices'] = body.indices(tri[keep])
+    body.rescan()
+    hand = gun.to_root(gun.slot('grip_left'))[:3, :3]
+    hand = hand / np.linalg.norm(hand, axis=0)
+    return op_frame(gun, 'grip_left', at=centre.tolist(),
+                    rotation=quaternion_from_rotation(np.stack([-hand[:, 2], hand[:, 1], hand[:, 0]], 1)).tolist())
+
+
 def op_scale(gun: Gun, factor, axis: str = 'x'):
     """Model stretched along `axis` by `factor` about the bore (muzzle line), root frame: vertex data (positions,
     normals, tangents), node origins, translation keys; RIGID grafts only re-placed; display.thirdPerson re-seated on the
@@ -2731,7 +2779,7 @@ def op_mag_rounds(gun: Gun, mag: str, calibre: dict, colours: list, rounds: list
     return f'{mag}: {len(rounds)} rounds x {len(tris)} tris'
 
 
-OPS = {'frame': op_frame, 'fix-mag': op_fix_mag, 'muzzle-device': op_muzzle_device, 'part': op_part, 'selector': op_selector, 'irons': op_irons, 'post': op_post,
+OPS = {'frame': op_frame, 'hip-bar': op_hip_bar, 'fix-mag': op_fix_mag, 'muzzle-device': op_muzzle_device, 'part': op_part, 'selector': op_selector, 'irons': op_irons, 'post': op_post,
        'grip-trigger': op_grip_trigger, 'def': op_def, 'leaf': op_leaf, 'drop': op_drop, 'extras': op_extras, 'move': op_move, 'scale': op_scale, 'cut': op_cut, 'selector-data': op_selector_data, 'mag-scale': op_mag_scale, 'turn': op_turn, 'well': op_well, 'mag-base': op_mag_base, 'release': op_release, 'stroke': op_stroke, 'piece': op_piece, 'belt-mouth': op_belt_mouth, 'box-lid': op_box_lid, 'reparent': op_reparent, 'prune': op_prune, 'unlink': op_unlink, 'dedupe': op_dedupe, 'trs': op_trs,
        'held-round': op_held_round, 'rescale': op_rescale, 'round-ring': op_round_ring, 'copy': op_copy, 'gate': op_gate, 'pump-stop': op_pump_stop, 'chamber': op_chamber,
        'chamber-seat': op_chamber_seat, 'port': op_port, 'bolt-body': op_bolt_body, 'round-frames': op_round_frames,

@@ -107,6 +107,8 @@ public class GunPoser {
             longest = Math.max(longest, c.duration());
         }
         clips.put("*", new GltfAnimation("*", all, longest));
+        actionClips = def.animations().values().stream().flatMap(List::stream).map(GunDef.Segment::clip).distinct()
+                .toArray(String[]::new);
         bipodRef = layerRef(def, GunAction.BIPOD);
         selectorRef = layerRef(def, GunAction.SELECTOR);
         Map<String, AdditiveReference> layerReferences = new HashMap<>();
@@ -155,7 +157,15 @@ public class GunPoser {
 
     /** Binds every clip {@code def}'s actions name now: motion binding is too slow for the first tick it plays. */
     public void warm() {
-        def.animations().values().forEach(segments -> segments.forEach(seg -> clip(seg.clip())));
+        for (String clip : actionClips) clip(clip);
+    }
+
+    private final String[] actionClips;
+    private int warmed;
+
+    /** {@link #warm} one clip per call, round robin: loads its model / binds it; unloaded when played => rest pose shown. */
+    public void warmNext() {
+        if (actionClips.length > 0) clip(actionClips[warmed = (warmed + 1) % actionClips.length]);
     }
 
     /** Left hand reach toward {@code at} (gun model space) by {@code weight} for the next {@link #resolveHands}. */

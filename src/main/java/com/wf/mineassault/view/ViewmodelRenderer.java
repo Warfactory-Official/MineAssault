@@ -453,6 +453,7 @@ public final class ViewmodelRenderer {
             return true;
         }
         long t0 = System.nanoTime();
+        rig.warmNext();
         float now = f.now();
         float ads = Ease.smooth(f.ads());
         float sprint = Ease.smooth(f.sprint());

@@ -1033,7 +1033,6 @@
   },
   "views": {
     "client": [
-      "ma_grenades",
       "ma_underbarrel",
       "mwarchive.armed_forces_of_the_russian_federation.gear",
       "mwarchive.bespokesuits.gear",
@@ -1061,7 +1060,6 @@
       "mwshining.official.gear"
     ],
     "testing": [
-      "ma_grenades",
       "ma_launchers",
       "ma_underbarrel"
     ]
