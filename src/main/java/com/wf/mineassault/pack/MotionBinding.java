@@ -373,15 +373,16 @@ public final class MotionBinding {
             }
         }
         // visibility track (any hidden key): source grow-in / shrink-out ramps (TACZ rocket, mags, shells; 35 tracks)
-        // shown at full scale; Track steps hidden <-> shown
+        // shown at full scale; Track steps hidden <-> shown. Uneven axes = an authored squash, kept
         for (Vector3f[] scales : partS) {
             Vector3f full = new Vector3f();
-            boolean hides = false;
+            boolean hides = false, squashed = false;
             for (Vector3f v : scales) {
                 hides |= v.x <= WEIGHT_EPSILON;
+                squashed |= Math.abs(v.x - v.y) > 0.05F * v.x || Math.abs(v.x - v.z) > 0.05F * v.x;
                 full.max(v);
             }
-            if (hides) for (Vector3f v : scales) if (v.x > WEIGHT_EPSILON) v.set(full);
+            if (hides && !squashed) for (Vector3f v : scales) if (v.x > WEIGHT_EPSILON) v.set(full);
         }
 
         // target part translation: source x travel, length <= stop; source side (hold detection, pins) keeps the source's

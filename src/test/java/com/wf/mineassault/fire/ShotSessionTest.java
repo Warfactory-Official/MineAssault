@@ -39,7 +39,7 @@ class ShotSessionTest {
     static final GunDef RIFLE = C.guns().get(Ids.parse("matestg:rifle"));
     static final ResourceLocation BALL = Ids.parse("wflib:5.56x45/ball");
     static final Holder<Item> MAG = magItem();
-    static final ShotSession.Body STILL = new ShotSession.Body(Posture.STAND, Rest.NONE, 0, 0, 1, 1, false, false, 0, SwayTuning.DEFAULT);
+    static final ShotSession.Body STILL = new ShotSession.Body(Posture.STAND, Rest.NONE, 0, 0, 1, 1, false, false, 0, SwayTuning.DEFAULT, false, true);
     /** {@code ServerConfig} defaults: deadzone cap 5 + turn lag 1.5. */
     static final float AIM_CAP = 6.5F;
     static final long NOW = 100 * 50_000_000L;
@@ -127,6 +127,39 @@ class ShotSessionTest {
         r.trigger(false, 111, NOW + 11 * TICK);
         r.trigger(true, 112, NOW + 12 * TICK);
         assertEquals(List.of(Verdict.FIRED), r.fire(4, 117, NOW + 17 * TICK, aim(0)), "next pull");
+    }
+
+    /** The cone the owner fired with holds while its walking, jumping could still be news to the server; no longer. */
+    @Test
+    void coneHoldsAcrossAChangeOfMotion() {
+        float still = cone(false, 0), walk = cone(true, 0), air = cone(false, 1);
+        assertTrue(still < walk && still < air);
+        assertEquals(walk, judged(walk, 0, true, true), 1e-4F, "set off: the server's tick has not seen it");
+        assertEquals(still, judged(still, 5, false, true), 1e-4F, "stopped just now");
+        assertEquals(air, judged(air, 0, false, false), 1e-4F, "jumped just now");
+        assertEquals(still, judged(walk, 0, false, true), 1e-4F, "long still: no walking cone");
+        assertEquals(still, judged(air, 0, false, true), 1e-4F, "long grounded");
+    }
+
+    private static float cone(boolean moving, float air) {
+        Rig r = new Rig();
+        GunLogic.Shot shot = GunLogic.fire(RIFLE, r.gs, 0, 0, true);
+        return ShotRules.cone(RIFLE, r.gs, com.wf.mineassault.pack.Round.of(shot.round()), Posture.STAND, 0, moving, air, 0, true);
+    }
+
+    /** Fires {@code claimed} after 20 still ticks, then {@code walked} walking ones, in motion as given. */
+    private static float judged(float claimed, int walked, boolean moving, boolean onGround) {
+        Rig r = new Rig();
+        for (int i = 0; i < 20 + walked; i++) {
+            r.s.tick(new ShotSession.Tick("rifle", false, 0.1F, 0.1F, i < 20 ? 0 : 0.2, 0, true, false));
+        }
+        r.s.packet(0, 1, 100, NOW);
+        float[] sight = new float[2];
+        r.s.sight(r.def, SightGeometry.active(r.def, r.gs).selection(), 1, 100, sight);
+        ShotSession.Body b = new ShotSession.Body(Posture.STAND, Rest.NONE, 0, 0, 1, 1, false, false, 0, SwayTuning.DEFAULT,
+                moving, onGround);
+        return r.s.judge(new ShotSession.Shot("rifle", r.def, r.gs, new FireShot.Shot(0, 0, 0, 0, 0, 0, sight[0], sight[1],
+                claimed), 100, b, AIM_CAP, 0, 1, true, false, false), WORLD, NOW).fired().cone();
     }
 
     /** Press edge backdated within the clock bank: client times fit, the press arrived too recently => TRIGGER. */

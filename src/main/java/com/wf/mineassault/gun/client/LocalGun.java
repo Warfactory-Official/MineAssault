@@ -532,7 +532,10 @@ public final class LocalGun {
         Sway.sway(aim, time, seed, out);
         WALK_SWAY.add(time, out);
         recoil.lead(tmp);
-        recoil.flipAt(fireDef.recoil().profile(), now(0) + (float) (time - clock) / 20F, tmp);
+        // asked for outside a tick too (a held beam's render), before any gun is equipped
+        if (fireDef != null) {
+            recoil.flipAt(fireDef.recoil().profile(), now(0) + (float) (time - clock) / 20F, tmp);
+        }
         out[0] += deadzone[0] + tmp[0];
         out[1] += deadzone[1] + tmp[1];
     }
@@ -1075,8 +1078,11 @@ public final class LocalGun {
             rmb.tick(mc.options.keyUse.isDown() && !altOnAim(Underbarrel.armed(def, s).def().mechanics()), ticks,
                     OffHand.shield(p) ? SHIELD_HOLD_TICKS : AimInput.HOLD_TICKS);
         }
+        if (Gates.adsRefused(p, def, s)) {
+            rmb.ads = false; // toggled on unseen, it kept a hip-carried gun from sprinting
+        }
         boolean shieldUp = raiseShield(mc, p, rmb.hold && act == null);
-        boolean target = rmb.ads && !shieldUp && !blocked && !Gates.adsRefused(p, def, s) && ActionGate.adsFree(act);
+        boolean target = rmb.ads && !shieldUp && !blocked && ActionGate.adsFree(act);
         if (rmb.ads && p.isSprinting()) {
             p.setSprinting(false);
         }

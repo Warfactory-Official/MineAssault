@@ -5,6 +5,9 @@ import com.wf.wflib.backpack.api.WornGear;
 
 import com.google.gson.JsonParser;
 import com.wf.mineassault.gun.ActionTimes;
+import com.wf.mineassault.gun.Bolt;
+import com.wf.mineassault.gun.GunLogic;
+import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.pack.JsonIn.Sink;
 import com.wf.mineassault.pack.def.*;
 import com.wf.mineassault.wear.GunClass;
@@ -14,6 +17,7 @@ import com.wf.wflib.armor.api.ArmorSpec;
 import com.wf.wflib.armor.api.ArmorUnits;
 import com.wf.wflib.armor.api.ProtectionType;
 import com.wf.wflib.barrel.api.BarrelSpec;
+import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.recoil.api.RecoilProfile;
 import com.wf.wflib.recoil.api.RecoilResponse;
 import net.minecraft.resources.ResourceLocation;
@@ -22,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import com.wf.wflib.platform.ids.Ids;
 
@@ -79,6 +84,30 @@ class DefParserTest {
                 {"slot":"sight","massKg":0.65,"centerOfMass":[0,0,0],"inertia":[0.001,0.001,0.01]}
                 """), sink);
         assertTrue(errors.stream().anyMatch(error -> error.contains("triangle inequalities")), errors.toString());
+    }
+
+    @Test
+    void endlessEnergyFeedNeverRunsDryAndNeedsARound() {
+        var errors = new ArrayList<String>();
+        Sink sink = (path, message) -> errors.add(path + ": " + message);
+        String gun = """
+                {"feed":{"energy":{"endless":true%s}},"fireModes":["semi"],"rpm":600,"action":"open",
+                 "spread":{"stand":1,"kneel":1,"prone":1,"move":1,"ads":1},
+                 "recoil":{"mechanism":"direct_gas"},
+                 "ads":{"time":0.2},"massKg":1}
+                """;
+        GunDef def = DefParser.gun(Ids.parse("test:e"), JsonParser.parseString(gun.formatted(",\"round\":\"test:arc\"")), sink).def();
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertTrue(((GunDef.Feed.Cell) def.feed()).endless());
+        GunState s = new GunState(Optional.empty(), MagContents.EMPTY, Optional.empty(), Bolt.READY, def.fireModes().getFirst(), Map.of());
+        assertEquals(1, GunLogic.roundsLeft(def, s));
+        for (int i = 0; i < 50; i++) {
+            GunLogic.Shot shot = GunLogic.fire(def, s, 0, i, false);
+            s = shot.after();
+        }
+        assertEquals(1, GunLogic.roundsLeft(def, s));
+        DefParser.gun(Ids.parse("test:e"), JsonParser.parseString(gun.formatted("")), sink);
+        assertTrue(errors.stream().anyMatch(e -> e.contains("endless needs a round")), errors.toString());
     }
 
     @Test

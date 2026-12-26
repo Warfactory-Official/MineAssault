@@ -39,7 +39,7 @@ class ShotRulesTest {
 
     @Test
     void attachmentPatternChangesPelletSpread() {
-        AttachmentDef base = C.attachments().get(ResourceLocation.parse("matest:suppressor"));
+        AttachmentDef base = C.attachments().get(Ids.parse("matest:suppressor"));
         AttachmentDef choke = new AttachmentDef(base.id(), base.display(), Slot.BARREL,
                 Map.of(AttachmentDef.Stat.PATTERN, new AttachmentDef.Modifier(0, 0, 0.5F)), null, null,
                 false, false, 0, 0, Map.of(), List.of(), null, null, false, null, List.of(), null, null, null);
