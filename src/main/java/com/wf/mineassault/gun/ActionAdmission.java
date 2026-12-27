@@ -106,8 +106,9 @@ public final class ActionAdmission {
                 if (internal ? s.internal().isEmpty() && !(GunLogic.cylinder(d) && s.spent() > 0) : s.mag().isEmpty()) {
                     yield null;
                 }
-                yield clip(kind, d, !internal && !GunActions.seatedBoxed(s) && ActionTimes.has(d, GunAction.BELT_REMOVE)
-                        ? GunAction.BELT_REMOVE : GunAction.UNLOAD);
+                GunAction special = internal ? null : !GunActions.seatedBoxed(s) ? GunAction.BELT_REMOVE
+                        : s.mag().orElseThrow().contents().isEmpty() ? GunAction.UNLOAD_EMPTY : null;
+                yield clip(kind, d, special != null && ActionTimes.has(d, special) ? special : GunAction.UNLOAD);
             }
             case UNJAM -> s.bolt() != Bolt.JAMMED ? null
                     : new Clip(kind, GunAction.UNJAM, ActionTimes.ticks(d, GunActions.UNJAM));

@@ -73,7 +73,7 @@
  },
  "guns": {
   "m2": {
-   "recoil": {"mechanism": "short_recoil", "device": "flash_hider", "brace": "mounted", "character": "ma_recoil:belt"},
+   "recoil": {"mechanism": "short_recoil", "device": "flash_hider", "brace": "shoulder", "character": "ma_recoil:belt"},
    "family": "belt",
    "model": "m2",
    "name": "M2 Browning",
@@ -195,7 +195,7 @@
    }
   },
   "kord": {
-   "recoil": {"mechanism": "long_stroke", "device": "brake", "brace": "mounted", "character": "ma_recoil:belt"},
+   "recoil": {"mechanism": "long_stroke", "device": "brake", "brace": "shoulder", "character": "ma_recoil:belt"},
    "family": "belt",
    "model": "kord",
    "name": "Kord",
@@ -313,7 +313,7 @@
    }
   },
   "mk19": {
-   "recoil": {"mechanism": "blowback", "device": "bare", "brace": "mounted", "character": "ma_recoil:belt"},
+   "recoil": {"mechanism": "blowback", "device": "bare", "brace": "shoulder", "character": "ma_recoil:belt"},
    "family": "belt_spade",
    "model": "mk19",
    "name": "Mk 19",
@@ -344,7 +344,7 @@
    }
   },
   "m134": {
-   "recoil": {"mechanism": "short_stroke", "device": "bare", "brace": "mounted", "character": "ma_recoil:belt"},
+   "recoil": {"mechanism": "short_stroke", "device": "bare", "brace": "shoulder", "character": "ma_recoil:belt", "feel": 0.5},
    "family": "belt_spade",
    "model": "m134",
    "name": "M134 Minigun",

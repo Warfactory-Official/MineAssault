@@ -954,7 +954,7 @@ public final class MotionBinding {
     static boolean beltWork(@Nullable GunAction a) {
         return a != null && switch (a) {
             case RELOAD_TACTICAL, RELOAD_EMPTY, RELOAD_QUICK, MAG_IN_TACTICAL, MAG_IN_EMPTY, LOAD_START, LOAD_START_EMPTY,
-                 LOAD_LOOP, LOAD_END, UNLOAD, BELT_LINK, BELT_FEED, BELT_FEED_OPEN, BELT_REMOVE -> true;
+                 LOAD_LOOP, LOAD_END, UNLOAD, UNLOAD_EMPTY, BELT_LINK, BELT_FEED, BELT_FEED_OPEN, BELT_REMOVE -> true;
             default -> false;
         };
     }

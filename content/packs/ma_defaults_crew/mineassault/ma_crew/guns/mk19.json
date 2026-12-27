@@ -29,7 +29,7 @@
   "recoil": {
     "mechanism": "blowback",
     "device": "bare",
-    "brace": "mounted",
+    "brace": "shoulder",
     "character": "ma_recoil:belt",
     "prone": {
       "pitch": 0.1,
@@ -200,6 +200,11 @@
       "event": "ma_motions_belt:m249/m249_reload_empty_cover_close",
       "range": 16,
       "delay": 1.198
+    },
+    "unloadEmpty.0": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_magout",
+      "range": 16,
+      "delay": 0.532
     },
     "loadStart.0": {
       "event": "ma_motions_belt:m249/m249_reload_empty_raise",
@@ -377,8 +382,8 @@
     "hip": {
       "offset": [
         -0.07,
-        -0.07,
-        -0.1
+        -0.05,
+        0.19
       ]
     }
   },

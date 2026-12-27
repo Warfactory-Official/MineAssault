@@ -264,7 +264,7 @@ public record GunDef(ResourceLocation id, Display display, Feed feed, Action act
     public record Pose(Vector3fc hipOffset, @Nullable Hold hold, ArmLimits arms) {
         public static final Pose NONE = new Pose(new Vector3f(), null, ArmLimits.DEFAULT);
         /** Bound per axis, m. */
-        public static final float HIP_OFFSET_MAX = 0.1F;
+        public static final float HIP_OFFSET_MAX = 0.3F;
     }
 
     /** Persistent animation motion activated by state independently of shot and reload operations. */

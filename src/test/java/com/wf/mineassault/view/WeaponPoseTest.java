@@ -188,7 +188,7 @@ class WeaponPoseTest {
     @Test
     void hipOffsetIsClamped() {
         Vector3f o = new Vector3f();
-        assertTrue(WeaponPose.clampOffset(new Vector3f(0.3F, -0.2F, 0.05F), o));
+        assertTrue(WeaponPose.clampOffset(new Vector3f(0.5F, -0.5F, 0.05F), o));
         assertEquals(new Vector3f(GunDef.Pose.HIP_OFFSET_MAX, -GunDef.Pose.HIP_OFFSET_MAX, 0.05F), o);
         assertTrue(!WeaponPose.clampOffset(new Vector3f(0.01F, 0, -0.1F), o));
     }

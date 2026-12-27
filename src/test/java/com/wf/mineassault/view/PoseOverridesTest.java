@@ -32,7 +32,7 @@ class PoseOverridesTest {
     @Test
     void clampsAndSkips() {
         Map<ResourceLocation, PoseOverrides.Entry> out = new TreeMap<>();
-        PoseOverrides.parse(JsonParser.parseString("{\"mwarchive:mac10\":{\"hip\":{\"offset\":[0.5,0,-0.2]}},"
+        PoseOverrides.parse(JsonParser.parseString("{\"mwarchive:mac10\":{\"hip\":{\"offset\":[0.5,0,-0.5]}},"
                 + "\"tcp:ak74\":{\"hip\":{\"offset\":\"x\"}}}").getAsJsonObject(), out);
         assertEquals(new Vector3f(GunDef.Pose.HIP_OFFSET_MAX, 0, -GunDef.Pose.HIP_OFFSET_MAX), out.get(A).offset());
         assertEquals(1, out.size());

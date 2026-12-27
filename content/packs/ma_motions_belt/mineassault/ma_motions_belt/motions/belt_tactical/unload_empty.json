@@ -1,0 +1,14 @@
+{
+  "family": "ma_motions_belt:belt_tactical",
+  "action": "unloadEmpty",
+  "model": "ma_motions_belt:models/motions/belt_tactical/unload_empty.glb",
+  "clip": "unloadEmpty",
+  "start": 0.0,
+  "end": 1.81,
+  "speed": 1.0,
+  "tail": 0.14,
+  "framed": true,
+  "cuts": [
+    0.52
+  ]
+}

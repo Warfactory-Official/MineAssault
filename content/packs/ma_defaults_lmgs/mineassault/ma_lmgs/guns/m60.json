@@ -223,6 +223,11 @@
       "range": 16,
       "delay": 1.012
     },
+    "unloadEmpty.0": {
+      "event": "ma_motions_belt:m249/m249_reload_empty_magout",
+      "range": 16,
+      "delay": 0.449
+    },
     "loadStart.0": {
       "event": "ma_motions_belt:m249/m249_reload_empty_raise",
       "range": 16

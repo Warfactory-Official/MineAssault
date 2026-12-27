@@ -356,7 +356,8 @@ public final class ThirdPersonArmAdapter {
         SEATER.place(gun, player.getViewXRot(pt), player.getViewYRot(pt),
                 ENTITY_INVERSE.normalize3x3(TO_MODEL), side == HumanoidArm.RIGHT,
                 stocked ? BUTT_FRAME.getTranslation(BUTT) : null, MAIN_REST, line == null ? null : line.getTranslation(LINE),
-                GOALS.main, support ? GOALS.support : null, aim, carry, kick, GunSeat.Rest.of(def));
+                GOALS.main, support ? GOALS.support : null, aim, carry, kick, GunSeat.Rest.of(def),
+                PoseOverrides.effective(def).hipOffset().z());
         gun.mulLocal(entityPose);
         SEAT.set(gun);
         seated = player;

@@ -9,6 +9,7 @@ import com.wf.wflib.magazine.api.MagContents;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -147,6 +148,24 @@ class ActionAdmissionTest {
         assertNull(plan(Kind.UNLOAD, d, empty(d), null, new Fake(), -1));
         assertEquals(GunAction.UNLOAD, assertInstanceOf(Clip.class,
                 plan(Kind.UNLOAD, d, withMag(d, mag(1, BALL, 3)), null, new Fake(), -1)).clip());
+    }
+
+    @Test
+    void emptyBeltBoxUnloadsWithoutTheBelt() {
+        List<GunDef.Segment> whole = List.of(new GunDef.Segment("unload", 0, 3, 1));
+        GunDef plain = gun("matestg:lmg").withAnimations(Map.of(GunAction.UNLOAD, whole));
+        GunDef d = plain.withAnimations(Map.of(GunAction.UNLOAD, whole,
+                GunAction.UNLOAD_EMPTY, List.of(new GunDef.Segment("box", 0, 1, 1))));
+        MagRef dry = new MagRef(GunLogicTest.item("matest:belt100"), MagContents.EMPTY);
+        MagRef fed = dry.with(mag(1, BALL, 3));
+        assertEquals(new Clip(Kind.UNLOAD, GunAction.UNLOAD_EMPTY, 20), unload(d, dry));
+        assertEquals(new Clip(Kind.UNLOAD, GunAction.UNLOAD, 60), unload(d, fed));
+        assertEquals(GunAction.UNLOAD, unload(plain, dry).clip(), "not authored");
+    }
+
+    private static Clip unload(GunDef d, MagRef seated) {
+        return assertInstanceOf(Clip.class,
+                plan(Kind.UNLOAD, d, empty(d).withMag(Optional.of(seated)), null, new Fake(), -1));
     }
 
     @Test

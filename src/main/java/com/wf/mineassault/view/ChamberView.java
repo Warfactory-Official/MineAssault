@@ -148,7 +148,7 @@ final class ChamberView {
                 round = in.chambered != null ? in.chambered : in.incoming;
                 yield show(ride);
             }
-            case RELOAD_TACTICAL, MAG_IN_TACTICAL, RELOAD_QUICK, UNLOAD, LOAD_START, LOAD_LOOP, LOAD_END,
+            case RELOAD_TACTICAL, MAG_IN_TACTICAL, RELOAD_QUICK, UNLOAD, UNLOAD_EMPTY, LOAD_START, LOAD_LOOP, LOAD_END,
                  BARREL_CHANGE -> {
                 if (content == Content.SPENT && in.chamber == Content.NONE) content = Content.NONE;
                 yield show(0);

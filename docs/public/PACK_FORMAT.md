@@ -424,6 +424,7 @@ segment = `{clip: string, start: float s >= 0, end: float s >= start, speed: flo
 | `beltFeedOpen` | `beltFeed` after `reloadTactical`, which leaves the cover open; fallback `beltFeed` |
 | `charge` | charging handle after a load / swap leaving the chamber empty (`action` != open); reload timer = sum of the steps, state at the end; cycle key (`action` != manual): alone, chambered round thrown out + back to the inventory |
 | `unload` | remove magazine / rounds |
+| `unloadEmpty` | `unload`, boxed belt magazine seated with no rounds left; fallback `unload` |
 | `cycle` | bolt / pump after shot (`action: manual`) |
 | `modeSwitch` | fire mode change |
 | `inspect` | inspect |

@@ -145,10 +145,11 @@ public final class GunSeat {
      * @param butt    stock plate, {@code grip} main grip, {@code sight} active sight's eye point: gun model units
      * @param aim     ADS weld 0..1 ({@code sight} null => 0), {@code carry} sprint carry 0..1, {@code kick}
      *                {@link #kick}
+     * @param hipBack {@link Rest#HIP}: grip further back, m ({@link GunDef.Pose#hipOffset} z; < 0 ignored)
      */
     public void place(Matrix4f gun, float pitch, float yaw, Matrix3fc toModel, boolean rightSide, @Nullable Vector3fc butt,
                       Vector3fc grip, @Nullable Vector3fc sight, Vector3fc mainGoal, @Nullable Vector3fc supportGoal,
-                      float aim, float carry, float kick, Rest rest) {
+                      float aim, float carry, float kick, Rest rest, float hipBack) {
         float out = rightSide ? 1 : -1;
         boolean onShoulder = rest == Rest.SHOULDER;
         if (rest == Rest.HIP) {
@@ -198,7 +199,8 @@ public final class GunSeat {
             shift.set(eye).fma(UNIT * PISTOL_FWD, look).fma(UNIT * out * PISTOL_SIDE, right)
                     .fma(UNIT * PISTOL_DOWN * (1 - aim), down);
             if (rest == Rest.HIP) {
-                shift.lerp(part(PoseClip.TORSO).transformPosition(-out * HIP_X, HIP_Y, HIP_Z, across), 1 - aim);
+                shift.lerp(part(PoseClip.TORSO).transformPosition(-out * HIP_X, HIP_Y, HIP_Z + UNIT * Math.max(hipBack, 0), across),
+                        1 - aim);
             }
             shift.sub(point);
         }

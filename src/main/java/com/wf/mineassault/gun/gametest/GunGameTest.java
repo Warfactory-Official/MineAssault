@@ -472,6 +472,29 @@ public final class GunGameTest {
                 .thenSucceed();
     }
 
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 200)
+    public static void emptyBeltBoxComesBack(GameTestHelper h) {
+        FakePlayer unloads = player(h, LMG), reloads = player(h, LMG);
+        for (FakePlayer p : List.of(unloads, reloads)) {
+            Guns.set(p.getMainHandItem(), state(p).withMag(Optional.of(new MagRef(item(BELT.toString()), MagContents.EMPTY))));
+        }
+        reloads.getInventory().items.set(1, magazine(BELT, runs(1, ap(), 100)));
+        h.assertTrue(GunActions.start(unloads, Kind.UNLOAD, -1) == Result.STARTED, "unload started");
+        h.assertTrue(GunActions.start(reloads, Kind.RELOAD, 1) == Result.STARTED, "reload started");
+        h.startSequence()
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    h.assertTrue(state(unloads).mag().isEmpty(), "box out");
+                    h.assertTrue(state(reloads).mag().orElseThrow().contents().total() == 100, "box swapped");
+                    for (FakePlayer p : List.of(unloads, reloads)) {
+                        List<MagContents> got = p.getInventory().items.stream().filter(Guns::isMagazine)
+                                .map(MagFill::contents).toList();
+                        h.assertTrue(got.equals(List.of(MagContents.EMPTY)), "one empty box, got " + got);
+                    }
+                })
+                .thenSucceed();
+    }
+
     /**
      * {@link MagLoad}: one round per interval by preset, stopped => seated rounds stay, ends when a kind runs out;
      * unload top first at half the interval; leaving the slot stops it.

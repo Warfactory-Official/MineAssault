@@ -19,6 +19,8 @@ public enum GunAction implements Named {
     LOAD_LOOP("loadLoop"),
     LOAD_END("loadEnd"),
     UNLOAD("unload"),
+    /** {@link #UNLOAD} of a boxed belt fed dry: box off, cover shut; absent => UNLOAD. */
+    UNLOAD_EMPTY("unloadEmpty"),
     /** Belt laid on the feed tray after a box goes in; only when the box holds rounds. */
     BELT_FEED("beltFeed"),
     /** {@link #BELT_FEED} after {@link #RELOAD_TACTICAL}: cover already open; absent => BELT_FEED. */

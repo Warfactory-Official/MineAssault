@@ -90,7 +90,6 @@ def key(name, lo, hi):
     if name == 'cover': return 'cover' if d[2] > 100 else 'steel'
     if name == 'rack': return 'grip' if d[0] > 60 else 'steel'
     if name in ('ma bolt body', 'ma port'): return 'bolt' if name == 'ma bolt body' else 'pit'
-    if name == 'ma side handle': return 'grip' if d[1] > 25 and d[2] > 25 and d[1] < 40 else 'fitting'
     if c[2] < -390: return 'brake'
     if hi[2] < -60 and abs(c[0]) < 5 and d[2] > 150: return 'barrel'
     if d[1] > 100 and c[2] > 525: return 'grip'

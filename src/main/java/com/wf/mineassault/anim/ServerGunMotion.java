@@ -154,7 +154,8 @@ public final class ServerGunMotion {
                 mainArm == HumanoidArm.RIGHT, rig.has(RigRole.BUTT) && poser.rolePoint(RigRole.BUTT, BUTT) ? BUTT : null,
                 GRIP, eye == null ? null : eye.getTranslation(LINE), GOALS.main,
                 GOALS.supportActive && !offArm ? GOALS.support : null, aim, p.isSprinting() && !acting ? 1 - aim : 0,
-                GunSeat.kick(SAMPLE.action, SAMPLE.actionElapsed), GunSeat.Rest.of(item.def()));
+                GunSeat.kick(SAMPLE.action, SAMPLE.actionElapsed), GunSeat.Rest.of(item.def()),
+                item.def().pose().hipOffset().z());
         return FRAME;
     }
 
