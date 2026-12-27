@@ -1,5 +1,12 @@
 package com.wf.mineassault.view;
 
+import com.wf.wflib.carry.api.client.CarryGrips;
+import com.wf.wflib.carry.api.client.CarryLook;
+import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.DrawLook;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.texture.Paint;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.wf.gemrender.direct.ItemAppearance;
@@ -75,6 +82,13 @@ public final class PackItemAppearance implements ItemAppearance {
     private PackItemMounts mounts;
     /** {@link #emptyRoundNodes}: slots + counts. */
     private int[] roundSlots = {}, roundCounts = {};
+    /** {@link #carried} grips of model {@code carriedOf}; gun model -> load frame. */
+    @Nullable
+    private CarryLook.Load grips;
+    @Nullable
+    private GemRenderGltfModel carriedOf;
+    @Nullable
+    private Matrix4f carriedFrame;
     /** Pose of the last {@link #transform}: gun model space for {@link #mounts}. */
     private final Matrix4f placed = new Matrix4f();
     private static final float ICON_TILT = 35;
@@ -260,6 +274,29 @@ public final class PackItemAppearance implements ItemAppearance {
         int cases = GunLogic.cylinder(gun) ? s.spent() : 0;
         HeldRounds.idle(roundSlots, roundCounts, idlePalette, s.internal(), cases,
                 cases == 0 ? null : MuzzleFx.defaultRound(gun, s), placed, light, PackItemMounts.pass(ctx));
+    }
+
+    /** Idle gun with its attachments and magazine carried in both hands; null => not a gun / model not loaded. */
+    @Nullable
+    public CarryLook.Load carried(ItemStack stack) {
+        GemRenderGltfModel m = gun == null ? null : base();
+        if (m == null) {
+            return null;
+        }
+        if (carriedOf != m) {
+            carriedOf = m;
+            Matrix4f frame = new Matrix4f().rotateY((float) Math.PI).scale(gun.metresPerUnit());
+            grips = CarryGrips.load(m, idlePalette, frame, (pose, buffers, light, hand) -> { });
+            carriedFrame = frame;
+        }
+        return new CarryLook.Load(grips.front(), grips.rear(), (pose, buffers, light, hand) -> {
+            ItemDisplayContext ctx = hand ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIXED;
+            placed.set(pose.last().pose()).mul(carriedFrame);
+            DirectRenderer.submitPalette(skinned(stack, m), idlePalette, null, placed, light, OverlayTexture.NO_OVERLAY,
+                    tint(stack, ctx), PackItemMounts.pass(ctx), variant(stack, ctx), TextureSlots.NONE, DrawLook.BODY,
+                    Paint.NONE, 0, null);
+            mounts(stack, ctx, light, OverlayTexture.NO_OVERLAY);
+        });
     }
 
     /** Debug node overlay of the idle gun at the last {@link #transform}; nothing until a gun model is loaded. */

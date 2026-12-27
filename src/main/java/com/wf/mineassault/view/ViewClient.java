@@ -1,5 +1,6 @@
 package com.wf.mineassault.view;
 
+import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.aim.Ease;
 import com.wf.mineassault.gun.GunContent;
 import com.wf.mineassault.gun.client.LocalGun;
@@ -7,6 +8,7 @@ import com.wf.mineassault.gun.client.ViewPort;
 import com.wf.mineassault.pack.api.event.ContentReloadedEvent;
 import com.wf.mineassault.view.debug.*;
 import com.wf.wflib.cam.api.client.CameraEffects;
+import com.wf.wflib.carry.api.client.CarryLook;
 import dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.EventPriority;
@@ -32,6 +34,10 @@ final class ViewClient {
         CameraEffects.register(pt -> 1.0f - Ease.smooth(LocalGun.ads(pt)));
         modBus.addListener(RegisterClientExtensionsEvent.class, ItemExtensions::onClientExtensions);
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(BarrelProbe::register));
+        CarryLook.LOOKS.register(MineAssault.id("gun"), 0, stack -> {
+            PackItemAppearance a = ItemExtensions.appearance(stack.getItem());
+            return a == null ? null : a.carried(stack);
+        });
         modBus.addListener(FMLClientSetupEvent.class, e -> GemRenderParity.register());
         modBus.addListener(GunModels::onReload);
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
