@@ -5,6 +5,7 @@ import com.wf.mineassault.pack.def.GunDef;
 import com.wf.mineassault.pack.def.Maintenance;
 import com.wf.mineassault.wear.PartRole;
 import net.minecraft.world.item.ItemStack;
+import com.wf.wflib.barrel.api.BarrelState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -45,6 +46,20 @@ public final class Service {
             }
         }
         return best;
+    }
+
+    /** New gun with the wear of {@code parts}; parts of other guns ignored. */
+    public static GunState built(GunDef def, GunState s, Iterable<ItemStack> parts) {
+        for (ItemStack part : parts) {
+            if (!(part.getItem() instanceof PartItem pi) || !pi.entry().key().equals(Parts.key(def, pi.entry().key().role()))) {
+                continue;
+            }
+            PartRole r = pi.entry().key().role();
+            float dp = def.maintenance().parts().get(r).dp(), lost = dp - Parts.dp(part, dp);
+            s = r == PartRole.BARREL ? s.withBarrel(new BarrelState(BarrelState.AMBIENT, 0, lost / dp))
+                    : s.withWear(s.wear().withUsed(r, lost).withDirt(r, Parts.dirt(part)));
+        }
+        return s;
     }
 
     /** Authored {@code service} clip, else the role's {@code swap}. */

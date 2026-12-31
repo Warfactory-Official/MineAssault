@@ -7,6 +7,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 
 /**
  * Third-person body state of the drawn player. Poses = AHF {@code RenderPose} (clip choice {@link GunPoses#select},
@@ -17,6 +19,7 @@ public final class ThirdPersonAnim {
     @Nullable
     private static Player drawing;
     private static boolean leftShoulder;
+    private static final Matrix4f BASE = new Matrix4f();
 
     private ThirdPersonAnim() {
     }
@@ -31,6 +34,11 @@ public final class ThirdPersonAnim {
         return drawing;
     }
 
+    /** World axes -> pose space of the current draw; screens flip, scale and tilt it. */
+    public static Matrix4fc base() {
+        return BASE;
+    }
+
     public static void onRenderPlayerPost(RenderPlayerEvent.Post e) {
         drawing = null;
     }
@@ -39,6 +47,7 @@ public final class ThirdPersonAnim {
     public static void onRenderPlayer(RenderPlayerEvent.Pre e) {
         Player p = e.getEntity();
         drawing = p;
+        BASE.set(e.getPoseStack().last().pose());
         if (Minecraft.getInstance().isPaused()) {
             return;
         }

@@ -28,8 +28,11 @@ import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import com.wf.wflib.platform.ids.Ids;
 
 /** Cross-reference checks over schema-valid defs. A reference into another pack needs it in {@code requires}. */
@@ -68,6 +71,8 @@ final class Validator {
     private final Map<ResourceLocation, MotionRig> motionRigs = new HashMap<>();
     private final Map<ResourceLocation, MotionTargetRig> motionTargets = new HashMap<>();
     private final Map<ResourceLocation, GltfSkeleton> skeletons = new HashMap<>();
+    private final Map<Path, Object> parsedModels = new ConcurrentHashMap<>();
+    private final Map<ResourceLocation, Object> parsedSkeletons = new ConcurrentHashMap<>();
     private final Map<Pack, Set<String>> closures = new HashMap<>();
     private final List<Content.WflibRef> wflibRefs = new ArrayList<>();
     private final Map<ResourceLocation, Maintenance.Authored> upkeep;
@@ -107,14 +112,61 @@ final class Validator {
     /** Server gun posing ({@code GunPoser}) reads pack bytes here: zip packs close after the load. */
     private void skeleton(RawDef d, Pack owner, ResourceLocation model) {
         if (skeletons.containsKey(model)) return;
+        try {
+            Object read = parsedSkeletons.get(model);
+            if (read instanceof IOException e) throw e;
+            if (read instanceof RuntimeException e) throw e;
+            skeletons.put(model, read != null ? (GltfSkeleton) read : readSkeleton(owner, model));
+        } catch (IOException | RuntimeException e) {
+            err(d, "model: " + model + " skeleton: " + e);
+        }
+    }
+
+    private GltfSkeleton readSkeleton(Pack owner, ResourceLocation model) throws IOException {
         try (InputStream in = Files.newInputStream(owner.asset(model, ""))) {
-            skeletons.put(model, GltfSkeletonReader.read(in, rl -> {
+            return GltfSkeletonReader.read(in, rl -> {
                 Pack o = ownerOfAsset(owner, rl, "");
                 if (o == null) throw new IOException(rl + " missing");
                 return Files.readAllBytes(o.asset(rl, ""));
-            }));
-        } catch (IOException | RuntimeException e) {
-            err(d, "model: " + model + " skeleton: " + e);
+            });
+        }
+    }
+
+    private void readAhead() {
+        packs.forEach(this::closure); // plain HashMap: filled before ownerOfAsset runs on workers
+        Set<Path> paths = new LinkedHashSet<>();
+        Map<ResourceLocation, Pack> posed = new LinkedHashMap<>();
+        defs.forEach((id, d) -> {
+            ResourceLocation model = switch (d) {
+                case MagazineDef x -> x.display().model();
+                case AttachmentDef x -> x.display().model();
+                case GunDef x -> x.display().model();
+                case MotionDef x -> x.model();
+                case GrenadeDef x -> x.display().model();
+                case ArmorDef x -> x.display().model();
+                case BackpackDef x -> x.display().model();
+                default -> null;
+            };
+            Pack owner = model == null ? null : ownerOfAsset(raw.get(id).pack(), model, "");
+            if (owner == null) return;
+            paths.add(owner.asset(model, ""));
+            if (d instanceof GunDef || d instanceof MotionDef
+                    || d instanceof AttachmentDef a && a.weapon() != null && a.weapon().animationFamily() != null) {
+                posed.putIfAbsent(model, owner);
+            }
+        });
+        Stream.concat(
+                paths.stream().<Runnable>map(p -> () -> parsedModels.put(p, attempt(() -> parse(p)))),
+                posed.entrySet().stream().<Runnable>map(e -> () -> parsedSkeletons.put(e.getKey(),
+                        attempt(() -> readSkeleton(e.getValue(), e.getKey())))))
+                .toList().parallelStream().forEach(Runnable::run);
+    }
+
+    private static Object attempt(Callable<?> read) {
+        try {
+            return read.call();
+        } catch (Exception e) {
+            return e;
         }
     }
 
@@ -123,6 +175,7 @@ final class Validator {
     }
 
     void run() {
+        readAhead();
         tags.forEach((id, t) -> tag(t, List.of(id), new HashSet<>()));
         defs.forEach((id, d) -> {
             RawDef r = raw.get(id);
@@ -548,95 +601,104 @@ final class Validator {
         }
         Model m = null;
         try {
-            JsonObject g = GlbJson.read(path);
-            Set<String> nodes = new HashSet<>(), fixed = new HashSet<>();
-            array(g, "nodes").forEach(n -> {
-                String name = str(n, "name");
-                if (name != null) {
-                    nodes.add(name);
-                    if (n instanceof JsonObject o && o.has("matrix")) {
-                        fixed.add(name);
-                    }
-                }
-            });
-            Map<String, String> parents = new HashMap<>();
-            JsonArray nodeArray = array(g, "nodes");
-            for (JsonElement n : nodeArray) {
-                String name = str(n, "name");
-                if (name == null || !(n instanceof JsonObject o) || !o.has("children")) continue;
-                for (JsonElement child : o.getAsJsonArray("children")) {
-                    String childName = str(nodeArray.get(child.getAsInt()), "name");
-                    if (childName != null) parents.put(childName, name);
-                }
-            }
-            List<String> anims = new ArrayList<>();
-            Map<String, Float> animationDurations = new HashMap<>();
-            for (JsonElement animationElement : array(g, "animations")) {
-                JsonObject animation = animationElement.getAsJsonObject();
-                String animationName = str(animation, "name");
-                anims.add(animationName);
-                float duration = 0;
-                for (JsonElement samplerElement : array(animation, "samplers")) {
-                    JsonObject sampler = samplerElement.getAsJsonObject();
-                    int input = sampler.get("input").getAsInt();
-                    JsonArray accessors = array(g, "accessors");
-                    if (input >= 0 && input < accessors.size()) {
-                        JsonObject accessor = accessors.get(input).getAsJsonObject();
-                        JsonArray max = accessor.getAsJsonArray("max");
-                        if (max != null && !max.isEmpty()) duration = Math.max(duration, max.get(0).getAsFloat());
-                    }
-                }
-                if (animationName != null) animationDurations.put(animationName, duration);
-            }
-            String base = null, glow = null;
-            for (JsonElement mat : array(g, "materials")) {
-                JsonObject ex = obj(mat, "extras");
-                if (ex != null && ex.has("textureSlot")) {
-                    throw new IllegalArgumentException("material extras.textureSlot: arms are not weapon assets");
-                }
-            }
-            for (JsonElement mat : array(g, "materials")) {
-                JsonObject pbr = obj(mat, "pbrMetallicRoughness");
-                JsonObject t = pbr == null ? null : obj(pbr, "baseColorTexture");
-                if (t != null) {
-                    base = image(g, t);
-                    JsonObject e = obj(mat, "emissiveTexture");
-                    if (e != null) {
-                        glow = image(g, e);
-                    }
-                    break;
-                }
-            }
-            List<String> files = new ArrayList<>();
-            for (String k : new String[]{"buffers", "images"}) {
-                array(g, k).forEach(b -> {
-                    JsonObject ex = obj(b, "extras");
-                    String r = ex == null ? null : str(ex, "resourceLocation");
-                    if (r != null) {
-                        files.add(r);
-                    }
-                });
-            }
-            ModelFrames anchors = ModelFrames.read(g);
-            if (hasInterfaceMetadataWithoutRole(g)) {
-                throw new IllegalArgumentException("mineassaultInterface must be paired with mineassaultRole");
-            }
-            SemanticRig semantic = SemanticRig.hasMetadata(g) ? SemanticRig.read(g, anchors) : null;
-            boolean hasMotionRig = MotionRig.hasMetadata(g);
-            boolean hasMotionTargets = MotionTargetRig.hasMetadata(g);
-            if (MotionRig.hasContacts(g) && !hasMotionRig) {
-                throw new IllegalArgumentException("mineassaultMotionContact frames belong to motion assets");
-            }
-            MotionRig motionRig = hasMotionRig ? MotionRig.read(g, anchors) : null;
-            MotionTargetRig motionTargetRig = hasMotionTargets ? MotionTargetRig.read(g, anchors) : null;
-            m = new Model(nodes, Set.copyOf(fixed), anims, animationDurations, base, glow != null ? glow : base, files, semantic,
-                    motionRig, motionTargetRig, Map.copyOf(parents));
+            Object read = parsedModels.get(path);
+            m = read instanceof Exception e ? raise(e) : read != null ? (Model) read : parse(path);
         } catch (Exception e) {
             loader.problem(owner, owner.root.relativize(path).toString(), "invalid glTF: " + e);
             err(d, "model: unreadable");
         }
         models.put(path, m);
         return m;
+    }
+
+    private static Model raise(Exception e) throws Exception {
+        throw e;
+    }
+
+    private static Model parse(Path path) throws Exception {
+        JsonObject g = GlbJson.read(path);
+        Set<String> nodes = new HashSet<>(), fixed = new HashSet<>();
+        array(g, "nodes").forEach(n -> {
+            String name = str(n, "name");
+            if (name != null) {
+                nodes.add(name);
+                if (n instanceof JsonObject o && o.has("matrix")) {
+                    fixed.add(name);
+                }
+            }
+        });
+        Map<String, String> parents = new HashMap<>();
+        JsonArray nodeArray = array(g, "nodes");
+        for (JsonElement n : nodeArray) {
+            String name = str(n, "name");
+            if (name == null || !(n instanceof JsonObject o) || !o.has("children")) continue;
+            for (JsonElement child : o.getAsJsonArray("children")) {
+                String childName = str(nodeArray.get(child.getAsInt()), "name");
+                if (childName != null) parents.put(childName, name);
+            }
+        }
+        List<String> anims = new ArrayList<>();
+        Map<String, Float> animationDurations = new HashMap<>();
+        for (JsonElement animationElement : array(g, "animations")) {
+            JsonObject animation = animationElement.getAsJsonObject();
+            String animationName = str(animation, "name");
+            anims.add(animationName);
+            float duration = 0;
+            for (JsonElement samplerElement : array(animation, "samplers")) {
+                JsonObject sampler = samplerElement.getAsJsonObject();
+                int input = sampler.get("input").getAsInt();
+                JsonArray accessors = array(g, "accessors");
+                if (input >= 0 && input < accessors.size()) {
+                    JsonObject accessor = accessors.get(input).getAsJsonObject();
+                    JsonArray max = accessor.getAsJsonArray("max");
+                    if (max != null && !max.isEmpty()) duration = Math.max(duration, max.get(0).getAsFloat());
+                }
+            }
+            if (animationName != null) animationDurations.put(animationName, duration);
+        }
+        String base = null, glow = null;
+        for (JsonElement mat : array(g, "materials")) {
+            JsonObject ex = obj(mat, "extras");
+            if (ex != null && ex.has("textureSlot")) {
+                throw new IllegalArgumentException("material extras.textureSlot: arms are not weapon assets");
+            }
+        }
+        for (JsonElement mat : array(g, "materials")) {
+            JsonObject pbr = obj(mat, "pbrMetallicRoughness");
+            JsonObject t = pbr == null ? null : obj(pbr, "baseColorTexture");
+            if (t != null) {
+                base = image(g, t);
+                JsonObject e = obj(mat, "emissiveTexture");
+                if (e != null) {
+                    glow = image(g, e);
+                }
+                break;
+            }
+        }
+        List<String> files = new ArrayList<>();
+        for (String k : new String[]{"buffers", "images"}) {
+            array(g, k).forEach(b -> {
+                JsonObject ex = obj(b, "extras");
+                String r = ex == null ? null : str(ex, "resourceLocation");
+                if (r != null) {
+                    files.add(r);
+                }
+            });
+        }
+        ModelFrames anchors = ModelFrames.read(g);
+        if (hasInterfaceMetadataWithoutRole(g)) {
+            throw new IllegalArgumentException("mineassaultInterface must be paired with mineassaultRole");
+        }
+        SemanticRig semantic = SemanticRig.hasMetadata(g) ? SemanticRig.read(g, anchors) : null;
+        boolean hasMotionRig = MotionRig.hasMetadata(g);
+        boolean hasMotionTargets = MotionTargetRig.hasMetadata(g);
+        if (MotionRig.hasContacts(g) && !hasMotionRig) {
+            throw new IllegalArgumentException("mineassaultMotionContact frames belong to motion assets");
+        }
+        MotionRig motionRig = hasMotionRig ? MotionRig.read(g, anchors) : null;
+        MotionTargetRig motionTargetRig = hasMotionTargets ? MotionTargetRig.read(g, anchors) : null;
+        return new Model(nodes, Set.copyOf(fixed), anims, animationDurations, base, glow != null ? glow : base, files, semantic,
+                motionRig, motionTargetRig, Map.copyOf(parents));
     }
 
     private static boolean hasInterfaceMetadataWithoutRole(JsonObject gltf) {

@@ -7,7 +7,6 @@ import com.wf.wflib.hazard.api.ContaminationUtil;
 import com.wf.wflib.hazard.api.HazardClass;
 import com.wf.wflib.mist.api.MistEffect;
 import com.wf.wflib.mist.api.MistEffects;
-import com.wf.wflib.mist.api.MistEntity;
 import com.wf.wflib.mist.api.WFFluids;
 import com.wf.wflib.radiation.api.RadiationConfig;
 import com.wf.wflib.respiration.api.AirThreats;
@@ -21,7 +20,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -137,19 +135,17 @@ public final class MaskGameTest {
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
     public static void sarinSparesTheFilteredWearer(GameTestHelper h) {
         PackGameTest.testContent(h);
-        Vec3 at = h.absoluteVec(new Vec3(1, 1, 1));
-        MistEntity mist = MistEntity.spawn(h.getLevel(), WFFluids.SARIN.get(), at.x, at.y, at.z, 0.5f, 0.5f, 1);
         MistEffect sarin = MistEffects.get(WFFluids.SARIN.get());
         ServerPlayer bare = player(h);
-        sarin.affect(mist, bare, 1.0);
+        sarin.affect(h.getLevel(), bare, 1.0);
         h.assertTrue(bare.hasEffect(MobEffects.DARKNESS), "unmasked: no miosis");
         ServerPlayer masked = player(h);
         masked.setData(WornGear.MASK.worn, stack(MASK));
         ServerPlayer filtered = player(h);
         filtered.setData(WornGear.MASK.worn, stack(MASK));
         WornGear.MASK.container(filtered).setItem(0, stack(NBC));
-        sarin.affect(mist, masked, 1.0);
-        sarin.affect(mist, filtered, 0.1);
+        sarin.affect(h.getLevel(), masked, 1.0);
+        sarin.affect(h.getLevel(), filtered, 0.1);
         h.assertTrue(masked.hasEffect(MobEffects.DARKNESS), "filterless mask stopped sarin");
         h.assertFalse(filtered.hasEffect(MobEffects.DARKNESS), "nbc filter let 0.1 sarin through");
         h.succeed();

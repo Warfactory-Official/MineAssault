@@ -18,6 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -91,6 +92,10 @@ public final class GunItem extends Item implements PackItem, Skinnable {
         GunState s = stack.get(GunContent.GUN_STATE.get());
         if (s == null) {
             return;
+        }
+        ItemContainerContents parts = stack.remove(GunContent.BUILT_FROM.get());
+        if (parts != null) {
+            Guns.set(stack, s = Service.built(def, s, parts.nonEmptyItems()));
         }
         if (s.wear().serial() == 0) {
             long serial;

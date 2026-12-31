@@ -195,6 +195,30 @@ public final class WearGameTest {
         }).thenSucceed();
     }
 
+    /** A gun built from worn parts starts with their wear, once; parts of other guns change nothing. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 100, batch = "wear")
+    public static void aBuiltGunKeepsTheWearOfItsParts(GameTestHelper h) {
+        Shooter s = loaded(h);
+        GunDef def = def(s);
+        Maintenance m = def.maintenance();
+        float boltDp = m.parts().get(PartRole.BOLT_GROUP).dp(), barrelDp = m.parts().get(PartRole.BARREL).dp();
+        ItemStack bolt = new ItemStack(Parts.items().get(Parts.key(def, PartRole.BOLT_GROUP).id()));
+        bolt.set(Parts.DP.get(), boltDp * 0.45F);
+        ItemStack barrel = new ItemStack(Parts.items().get(Parts.key(def, PartRole.BARREL).id()));
+        barrel.set(Parts.DP.get(), barrelDp * 0.8F);
+        ItemStack gun = new ItemStack(s.p().getMainHandItem().getItem());
+        gun.set(GunContent.BUILT_FROM.get(), net.minecraft.world.item.component.ItemContainerContents.fromItems(
+                List.of(bolt, barrel, new ItemStack(Items.STICK))));
+        gun.getItem().inventoryTick(gun, h.getLevel(), s.p(), 9, false);
+        GunState st = Guns.state(gun);
+        h.assertTrue(Math.abs(PartWear.condition(m, st, PartRole.BOLT_GROUP) - 0.45F) < 1e-3, "bolt: " + st.wear());
+        h.assertTrue(Math.abs(PartWear.condition(m, st, PartRole.BARREL) - 0.8F) < 1e-3, "barrel: " + st.barrel());
+        h.assertTrue(PartWear.condition(m, st, PartRole.SPRING) == 1, "spring not listed => new");
+        h.assertTrue(!gun.has(GunContent.BUILT_FROM.get()) && st.wear().serial() != 0, "fitted once");
+        cleanUp(h, s);
+        h.succeed();
+    }
+
     /** Cleaning needs a kit, free hands and something dirty; cleans every part down to its wear, spends one use. */
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty", timeoutTicks = 260, batch = "wear")
     public static void cleaningRestoresPartsToTheirWear(GameTestHelper h) {

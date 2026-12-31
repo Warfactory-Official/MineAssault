@@ -183,7 +183,9 @@ src/main/java/com/wf/mineassault/gun/GunCommand.java:net.minecraft.network.codec
 src/main/java/com/wf/mineassault/gun/GunCommand.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
 src/main/java/com/wf/mineassault/gun/GunContent.java:net.minecraft.core.component.DataComponentType
 src/main/java/com/wf/mineassault/gun/GunContent.java:net.minecraft.network.codec.ByteBufCodecs
+src/main/java/com/wf/mineassault/gun/GunContent.java:net.minecraft.world.item.component.ItemContainerContents
 src/main/java/com/wf/mineassault/gun/GunContent.java:net.neoforged.neoforge.registries.DeferredHolder
+src/main/java/com/wf/mineassault/gun/GunItem.java:net.minecraft.world.item.component.ItemContainerContents
 src/main/java/com/wf/mineassault/gun/GunItems.java:net.neoforged.neoforge.event.ModifyDefaultComponentsEvent
 src/main/java/com/wf/mineassault/gun/GunState.java:net.minecraft.network.RegistryFriendlyByteBuf
 src/main/java/com/wf/mineassault/gun/GunState.java:net.minecraft.network.codec.ByteBufCodecs
@@ -235,6 +237,7 @@ src/main/java/com/wf/mineassault/gun/gametest/OffHandGameTest.java:net.neoforged
 src/main/java/com/wf/mineassault/gun/gametest/ReloadGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/mineassault/gun/gametest/ReloadGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/mineassault/gun/gametest/WearGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/mineassault/gun/gametest/WearGameTest.java:net.minecraft.world.item.component.ItemContainerContents
 src/main/java/com/wf/mineassault/gun/gametest/WearGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/mineassault/harness/HarnessClient.java:net.minecraft.client.model.PlayerModel
 src/main/java/com/wf/mineassault/harness/HarnessClient.java:net.neoforged.neoforge.common.NeoForge
@@ -289,6 +292,8 @@ src/main/java/com/wf/mineassault/pack/gametest/PackGameTest.java:net.minecraft.g
 src/main/java/com/wf/mineassault/pack/gametest/PackGameTest.java:net.minecraft.gametest.framework.TestFunction
 src/main/java/com/wf/mineassault/pack/gametest/PackGameTest.java:net.minecraft.world.entity.animal.Pig
 src/main/java/com/wf/mineassault/pack/gametest/PackGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/mineassault/pack/gametest/SspGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/mineassault/pack/gametest/SspGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/mineassault/pack/gametest/SuitGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/mineassault/pack/gametest/SuitGameTest.java:net.neoforged.neoforge.capabilities.Capabilities
 src/main/java/com/wf/mineassault/pack/gametest/SuitGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
@@ -317,6 +322,11 @@ src/main/java/com/wf/mineassault/view/CluScreen.java:net.neoforged.neoforge.clie
 src/main/java/com/wf/mineassault/view/DrawProbe.java:net.minecraft.client.model.PlayerModel
 src/main/java/com/wf/mineassault/view/DroppedGearRenderer.java:net.minecraft.client.resources.model.BakedModel
 src/main/java/com/wf/mineassault/view/FlatIcon.java:net.minecraft.client.renderer.RenderType
+src/main/java/com/wf/mineassault/view/IconLayer.java:com.mojang.blaze3d.platform.GlStateManager
+src/main/java/com/wf/mineassault/view/IconLayer.java:net.minecraft.Util
+src/main/java/com/wf/mineassault/view/IconLayer.java:net.minecraft.client.renderer.RenderType
+src/main/java/com/wf/mineassault/view/IconLayer.java:net.minecraft.client.renderer.ShaderInstance
+src/main/java/com/wf/mineassault/view/IconLayer.java:net.neoforged.neoforge.client.event.RegisterShadersEvent
 src/main/java/com/wf/mineassault/view/ItemExtensions.java:net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer
 src/main/java/com/wf/mineassault/view/ItemExtensions.java:net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent
 src/main/java/com/wf/mineassault/view/NodePoints.java:net.minecraft.client.gui.GuiGraphics

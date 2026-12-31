@@ -14,6 +14,7 @@ import com.wf.mineassault.aim.Recoil;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.anim.ArmGoals;
 import com.wf.mineassault.anim.GunSeat;
+import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.mineassault.anim.GunArmOwnership;
 import com.wf.mineassault.anim.GunPoser;
 import com.wf.mineassault.anim.PoseSets;
@@ -125,7 +126,8 @@ public final class ThirdPersonArmAdapter {
         }
         ThirdPersonGuns.unpose();
         if (!drawn) return null;
-        float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        // Screens set the current angles only, not last tick's.
+        float pt = onScreen() ? 1 : Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         ItemStack stack = Guns.held(player);
         if (stack == null) return helping(player, model, entityPose, pt);
         HumanoidArm heldArm = stack == player.getMainHandItem() ? player.getMainArm() : player.getMainArm().getOpposite();
@@ -208,7 +210,7 @@ public final class ThirdPersonArmAdapter {
         if (!part(STATE.main, model, mainSide, MAIN_GOAL, leftMain)) return null;
         target(player, mainSide, MAIN_GOAL);
         contact(STATE.main, entityPose);
-        if (mainSide == HumanoidArm.RIGHT && RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z) {
+        if (mainSide == HumanoidArm.RIGHT && !onScreen()) {
             STATE.main.lower.transformPosition(0, (STATE.main.skin.wristY() - STATE.main.skin.elbowY()) / 16F,
                     0, WRIST);
             entityPose.transformPosition(WRIST);
@@ -354,13 +356,18 @@ public final class ThirdPersonArmAdapter {
         SEATER.arm[1] = SEGMENTS.computeIfAbsent(model.leftArm, ThirdPersonArmAdapter::landmarks);
         gun.mulLocal(ENTITY_INVERSE);
         SEATER.place(gun, player.getViewXRot(pt), player.getViewYRot(pt),
-                ENTITY_INVERSE.normalize3x3(TO_MODEL), side == HumanoidArm.RIGHT,
+                (onScreen() ? ENTITY_INVERSE.mul(ThirdPersonAnim.base(), TURN) : ENTITY_INVERSE)
+                        .normalize3x3(TO_MODEL), side == HumanoidArm.RIGHT,
                 stocked ? BUTT_FRAME.getTranslation(BUTT) : null, MAIN_REST, line == null ? null : line.getTranslation(LINE),
                 GOALS.main, support ? GOALS.support : null, aim, carry, kick, GunSeat.Rest.of(def),
                 PoseOverrides.effective(def).hipOffset().z());
         gun.mulLocal(entityPose);
         SEAT.set(gun);
         seated = player;
+    }
+
+    private static boolean onScreen() {
+        return RenderSystem.getVertexSorting() == VertexSorting.ORTHOGRAPHIC_Z;
     }
 
     private static void read(ModelPart p, float[] out) {

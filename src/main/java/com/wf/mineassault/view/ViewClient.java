@@ -3,12 +3,14 @@ package com.wf.mineassault.view;
 import com.wf.mineassault.MineAssault;
 import com.wf.mineassault.aim.Ease;
 import com.wf.mineassault.gun.GunContent;
+import com.wf.mineassault.gun.PackMagazineItem;
 import com.wf.mineassault.gun.client.LocalGun;
 import com.wf.mineassault.gun.client.ViewPort;
 import com.wf.mineassault.pack.api.event.ContentReloadedEvent;
 import com.wf.mineassault.view.debug.*;
 import com.wf.wflib.cam.api.client.CameraEffects;
 import com.wf.wflib.carry.api.client.CarryLook;
+import com.wf.wflib.magazine.api.MagFill;
 import dev.engine_room.flywheel.api.event.EndClientResourceReloadEvent;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.EventPriority;
@@ -38,8 +40,13 @@ final class ViewClient {
             PackItemAppearance a = ItemExtensions.appearance(stack.getItem());
             return a == null ? null : a.carried(stack);
         });
+        CarryLook.LOOKS.register(MineAssault.id("magazine"), 0, stack -> {
+            MagRig rig = stack.getItem() instanceof PackMagazineItem mag && mag.def().display().model() != null ? GunModels.magRig(mag.def()) : null;
+            return rig == null ? null : rig.carried(MagFill.contents(stack).total());
+        });
         modBus.addListener(FMLClientSetupEvent.class, e -> GemRenderParity.register());
         modBus.addListener(GunModels::onReload);
+        IconLayer.register(modBus);
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
                 e -> e.registerEntityRenderer(GunContent.DROPPED_GEAR.get(), DroppedGearRenderer::new));
         modBus.addListener(EndClientResourceReloadEvent.class, e -> {

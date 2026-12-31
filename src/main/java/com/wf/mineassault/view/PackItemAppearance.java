@@ -20,6 +20,7 @@ import com.wf.mineassault.anim.client.ThirdPersonAnim;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.fx.client.MuzzleFx;
 import com.wf.mineassault.gun.PackMagazineItem;
+import com.wf.mineassault.gun.GunContent;
 import com.wf.mineassault.gun.GunLogic;
 import com.wf.mineassault.gun.GunState;
 import com.wf.mineassault.gun.Guns;
@@ -52,6 +53,7 @@ import java.util.List;
 public final class PackItemAppearance implements ItemAppearance {
     /** {@link HeldPose} scratch; render thread. */
     private static final Matrix4f HELD = new Matrix4f();
+    private static final float APART_REACH_M = 0.25F;
     private static final Vector3f SOCKET = new Vector3f();
 
     private final Display display;
@@ -292,11 +294,29 @@ public final class PackItemAppearance implements ItemAppearance {
         return new CarryLook.Load(grips.front(), grips.rear(), (pose, buffers, light, hand) -> {
             ItemDisplayContext ctx = hand ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIXED;
             placed.set(pose.last().pose()).mul(carriedFrame);
-            DirectRenderer.submitPalette(skinned(stack, m), idlePalette, null, placed, light, OverlayTexture.NO_OVERLAY,
+            Float apart = stack.get(GunContent.APART.get());
+            DirectRenderer.submitPalette(skinned(stack, m), apart == null ? idlePalette : apart(m, apart), null, placed, light, OverlayTexture.NO_OVERLAY,
                     tint(stack, ctx), PackItemMounts.pass(ctx), variant(stack, ctx), TextureSlots.NONE, DrawLook.BODY,
                     Paint.NONE, 0, null);
-            mounts(stack, ctx, light, OverlayTexture.NO_OVERLAY);
+            if (apart == null) {
+                mounts(stack, ctx, light, OverlayTexture.NO_OVERLAY);
+            }
         });
+    }
+
+    private Matrix4f[] apart(GemRenderGltfModel m, float share) {
+        Vector3f still = idlePalette[role(m.layout().nodeTable(), RigRole.BREECH)].getTranslation(new Vector3f());
+        Matrix4f[] out = Arrays.stream(idlePalette).map(Matrix4f::new).toArray(Matrix4f[]::new);
+        float[] box = new float[6];
+        for (int i = 0; i < m.bounds().size(); i++) {
+            m.bounds().box(i, box);
+            Matrix4f node = out[m.bounds().slot(i)];
+            Vector3f away = node.transformPosition(new Vector3f(box[0] + box[3], box[1] + box[4], box[2] + box[5]).mul(0.5F))
+                    .sub(still);
+            away.mul(share * Math.min(1, APART_REACH_M / (away.length() * gun.metresPerUnit())));
+            node.translateLocal(away.x, away.y, away.z);
+        }
+        return out;
     }
 
     /** Debug node overlay of the idle gun at the last {@link #transform}; nothing until a gun model is loaded. */
@@ -350,7 +370,13 @@ public final class PackItemAppearance implements ItemAppearance {
                 grip(pose.last().pose());
             }
             case GROUND -> mw(pose, display.ground());
-            case FIXED -> mw(pose, display.frame());
+            case FIXED -> {
+                if (display.frame() == null && stack.getItem() instanceof PackMagazineItem) {
+                    fit(pose, display.gui());
+                } else {
+                    mw(pose, display.frame());
+                }
+            }
             default -> fit(pose, display.gui());
         }
     }

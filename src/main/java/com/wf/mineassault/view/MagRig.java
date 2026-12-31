@@ -1,11 +1,19 @@
 package com.wf.mineassault.view;
 
+import com.wf.gemrender.direct.DirectPass;
+import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.DrawLook;
+import com.wf.gemrender.direct.TextureSlots;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.mineassault.pack.RigRole;
 import com.wf.mineassault.pack.SemanticRig;
+import com.wf.gemrender.texture.Paint;
+import com.wf.gemrender.texture.VariantUv;
 import com.wf.mineassault.pack.def.MagazineDef;
+import com.wf.wflib.carry.api.client.CarryLook;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -98,6 +106,19 @@ public final class MagRig {
         x.set(y).cross(z);
         m.translate(at).mul(new Matrix4f(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, 0, 0, 0, 1)).scale(scale)
                 .translate(grip.negate()).mul(loadInverse);
+    }
+
+    /** Origin = mouth. */
+    CarryLook.Load carried(int total) {
+        loadFrame(new Matrix4f());
+        float scale = def.metresPerUnit(), middle = (lo.y + hi.y) / 2 * scale;
+        return new CarryLook.Load(new Vector3f(0, middle, -lo.z * scale), new Vector3f(0, middle, -hi.z * scale), (pose, buffers, light, hand) -> {
+            Matrix4f at = new Matrix4f(pose.last().pose()).rotateY((float) Math.PI).scale(scale);
+            loadFrame(at);
+            pose(total);
+            DirectRenderer.submitPalette(model, palette, morphs, at, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
+                    hand ? DirectPass.HAND : DirectPass.LEVEL, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
+        });
     }
 
     /** {@code m} (mouth frame, model units) -> model space; returns the body's bottom centre from the mouth, model units. */

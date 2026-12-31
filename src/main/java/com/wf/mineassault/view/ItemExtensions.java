@@ -149,7 +149,7 @@ public final class ItemExtensions {
                             return;
                         }
                         if (ctx == ItemDisplayContext.GUI && slotIcon(stack.getItem())
-                                && ItemIcons.draw(stack, pose, buffers, light, (s, p, b) -> live(s, ctx, p, b, light,
+                                && ItemIcons.draw(stack, pose, buffers, (s, p, b) -> live(s, ctx, p, b, light,
                                 overlay), (s, p) -> {
                             if (gun != null) {
                                 appearance.tilt(s, p);

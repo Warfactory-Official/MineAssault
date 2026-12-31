@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * GUI icons of dark models: drawn once per distinct stack, supersampled, tones lifted and rimmed ({@link IconPass}) into
+ * GUI icons of dark models: drawn once per distinct stack, supersampled, tones lifted ({@link IconPass}) into
  * an atlas at the slot's on-screen size, one atlas per slot size. Requests of one frame are baked before the next; until
  * then the item's last icon stands in. Render thread.
  */
@@ -75,7 +75,7 @@ final class ItemIcons {
     }
 
     /** False => not a slot-sized upright GUI cell, or no room: draw the live model. */
-    static boolean draw(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, Body body,
+    static boolean draw(ItemStack stack, PoseStack pose, MultiBufferSource buffers, Body body,
                         Framing framing) {
         Matrix4f m = pose.last().pose();
         float slot = m.m00();
@@ -84,7 +84,7 @@ final class ItemIcons {
         }
         for (Sheet sheet : SHEETS) {
             if (slot <= sheet.maxSlot) {
-                return sheet.draw(stack, pose, buffers, light, body, framing);
+                return sheet.draw(stack, pose, buffers, body, framing);
             }
         }
         return false;
@@ -130,7 +130,7 @@ final class ItemIcons {
             this.side = side;
         }
 
-        boolean draw(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, Body body,
+        boolean draw(ItemStack stack, PoseStack pose, MultiBufferSource buffers, Body body,
                      Framing framing) {
             Key key = new Key(stack.getItem(), stack.getComponentsPatch());
             Icon icon = icons.get(key);
@@ -147,7 +147,7 @@ final class ItemIcons {
                 icon.used = frame;
                 float u = icon.cell % side / (float) side;
                 float v = 1 - icon.cell / side / (float) side;
-                FlatIcon.unshaded(pose, buffers, id, light, (float) cell / slot, u, v, 1F / side);
+                IconLayer.draw(pose, buffers, id, (float) cell / slot, u, v, 1F / side);
             }
             return true;
         }
@@ -210,7 +210,8 @@ final class ItemIcons {
             buffers.endBatch();
             DirectRenderer.flushGui();
             int px = cell * scale;
-            IconPass.run(scratch, atlas, index % side * px, (side - 1 - index / side) * px, px, scale);
+            int y = (side - 1 - index / side) * px;
+            IconPass.run(scratch, atlas, index % side * px, y, y + side * px, px, scale);
             return GunModels.misses() == missing;
         }
 
@@ -231,8 +232,11 @@ final class ItemIcons {
                 scratch.destroyBuffers();
             }
             int px = cell * scale;
-            atlas = new TextureTarget(side * px, side * px, false, Minecraft.ON_OSX);
+            // Items below, their rims above.
+            atlas = new TextureTarget(side * px, 2 * side * px, false, Minecraft.ON_OSX);
             scratch = new TextureTarget(px * IconPass.SAMPLES, px * IconPass.SAMPLES, true, Minecraft.ON_OSX);
+            // Default clear = transparent white => bright fringe once edge pixels are averaged.
+            scratch.setClearColor(0, 0, 0, 0);
             Minecraft.getInstance().getTextureManager().register(id, new AbstractTexture() {
                 @Override
                 public int getId() {
