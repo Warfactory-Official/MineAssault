@@ -1,0 +1,7 @@
+{
+ "slot": "mask",
+ "model": "ma_suits:models/armor/gas_mask.glb",
+ "durability": 60,
+ "weight": 0.9,
+ "filters": 1
+}

@@ -752,6 +752,10 @@ com.wf.mineassault.pack.gametest.SspGameTest -> net.minecraft.world.entity.playe
 com.wf.mineassault.pack.gametest.SspGameTest -> net.minecraft.world.entity.player.Player#setItemSlot
 com.wf.mineassault.pack.gametest.SspGameTest -> net.minecraft.world.item.ItemStack#<init>
 com.wf.mineassault.pack.gametest.SspGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.mineassault.pack.gametest.SuitFamilyGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.mineassault.pack.gametest.SuitFamilyGameTest -> net.minecraft.world.entity.player.Player#setItemSlot
+com.wf.mineassault.pack.gametest.SuitFamilyGameTest -> net.minecraft.world.item.ItemStack#<init>
+com.wf.mineassault.pack.gametest.SuitFamilyGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.mineassault.pack.gametest.SuitGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.mineassault.pack.gametest.SuitGameTest -> net.minecraft.world.entity.LivingEntity#getEffect
 com.wf.mineassault.pack.gametest.SuitGameTest -> net.minecraft.world.entity.LivingEntity#hasEffect

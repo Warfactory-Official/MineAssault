@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA: suits"
+  },
+  "mineassault": {
+    "id": "ma_suits",
+    "tab": "[MA] Suits"
+  }
+}
