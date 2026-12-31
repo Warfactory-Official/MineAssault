@@ -1,0 +1,53 @@
+{
+ "slot": "chest",
+ "model": "ma_stalker_remix:models/armor/ssp_olive.glb",
+ "durability": 60,
+ "occupies": [
+  "head",
+  "legs",
+  "feet"
+ ],
+ "protection": {
+  "sharp": {
+   "dr": 0.05
+  },
+  "impact": {
+   "dr": 0.05
+  },
+  "blast": {
+   "dr": 0.05
+  },
+  "electric": {
+   "dt": 1,
+   "dr": 0.5,
+   "hardness": 6
+  },
+  "thermal": {
+   "dr": 0.5,
+   "tier": 45,
+   "hardness": 2
+  },
+  "chemical": {
+   "dr": 0.5,
+   "tier": 100
+  },
+  "radiation": {
+   "dr": 0.5,
+   "tier": 100
+  }
+ },
+ "weight": 8.0,
+ "gear": {
+  "mask": {
+   "filters": 1
+  }
+ },
+ "modules": {
+  "slots": [
+   {
+    "kind": "wflib:artifact",
+    "count": 4
+   }
+  ]
+ }
+}

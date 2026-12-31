@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "MA: S.T.A.L.K.E.R remix"
+  },
+  "mineassault": {
+    "id": "ma_stalker_remix",
+    "tab": "[MA] S.T.A.L.K.E.R Remix"
+  }
+}

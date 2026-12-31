@@ -1,0 +1,50 @@
+{
+ "slot": "chest",
+ "model": "ma_stalker_remix:models/armor/ssp_orange.glb",
+ "durability": 60,
+ "occupies": [
+  "head",
+  "legs",
+  "feet"
+ ],
+ "protection": {
+  "sharp": {
+   "dr": 0.05
+  },
+  "impact": {
+   "dr": 0.05
+  },
+  "blast": {
+   "dr": 0.05
+  },
+  "electric": {
+   "dr": 0.15
+  },
+  "thermal": {
+   "dr": 0.15,
+   "tier": 10
+  },
+  "chemical": {
+   "dr": 0.15,
+   "tier": 10
+  },
+  "radiation": {
+   "dr": 0.9,
+   "tier": 500
+  }
+ },
+ "weight": 8.0,
+ "gear": {
+  "mask": {
+   "filters": 1
+  }
+ },
+ "modules": {
+  "slots": [
+   {
+    "kind": "wflib:artifact",
+    "count": 5
+   }
+  ]
+ }
+}
