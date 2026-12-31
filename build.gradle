@@ -129,7 +129,7 @@ repositories {
     maven {
         name = 'Warfactory Snapshots'
         url = 'https://repo.warfactory.co/snapshots'
-        content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.wfmedical' }
+        content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.wfmedical'; includeGroup 'com.wf.wfweight'; includeGroup 'com.wf.combinedassault' }
         // Anonymous reads work on this server; only `publish` needs credentials. A present-but-null
         // credentials block makes Gradle refuse anonymous reads too, so omit it entirely when unset.
         def warfactoryUser = project.findProperty('warfactoryUser') ?: System.getenv('WARFACTORY_MAVEN_USER')
@@ -158,9 +158,9 @@ configurations {
 dependencies {
     implementation "com.wf.wflib:wflib-${loader}-${minecraft_version}:${wflib_version}-SNAPSHOT"
     // Optional at runtime (ModList-gated); on dev runs so the weight gametest runs.
-    compileOnly rootProject.files("libs/${wfweight_jar}")
-    localRuntime rootProject.files("libs/${wfweight_jar}")
-    // Dev runs only (heavy MGs / vehicles): CA from mavenLocal (`publishToMavenLocal` in CombinedAssault) + the mods it needs.
+    compileOnly("com.wf.wfweight:wfweight-${minecraft_version}-${loader}:${wfweight_version}-SNAPSHOT") { transitive = false }
+    localRuntime "com.wf.wfweight:wfweight-${minecraft_version}-${loader}:${wfweight_version}-SNAPSHOT@jar" // module runtime variant = unshaded -dev jar
+    // Dev runs only (heavy MGs / vehicles): CA + the mods it needs.
     localRuntime "com.wf.combinedassault:combinedassault:${ca_version}-SNAPSHOT"
     localRuntime "maven.modrinth:sable:${sable_version}"
     localRuntime "maven.modrinth:create-aeronautics:${aeronautics_version}"
