@@ -26,6 +26,8 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class SuitFamilyGameTest {
     private static final String LIGHT = "ma_suits:gunfight_light";
+    private static final String MEDIUM = "ma_suits:gunfight_medium";
+    private static final String FIELD = "ma_suits:field_basic";
     private static final String HEAVY = "ma_suits:primitive_heavy";
     private static final String CHEMICAL = "ma_suits:chemical_basic";
     private static final String FIRE = "ma_suits:fire_basic";
@@ -68,6 +70,37 @@ public final class SuitFamilyGameTest {
         h.assertTrue(bullet > 0 && bullet < HIT * 0.6, "bullet through " + bullet);
         h.assertTrue(through(h, LIGHT, ProtectionType.CHEMICAL) == HIT, "chemical protection");
         h.assertTrue(WornGear.CARRIER.clash(wearing(h, LIGHT), stack(h, VEST)).isEmpty(), "refuses a vest");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void mediumGunfightSuitBeatsTheLightOne(GameTestHelper h) {
+        covers(h, MEDIUM, false);
+        h.assertFalse(ArmorProfiles.specFor(stack(h, MEDIUM)).sealed(), "sealed: bullets would hole it");
+        for (ProtectionType type : List.of(ProtectionType.KINETIC, ProtectionType.SHARP, ProtectionType.IMPACT, ProtectionType.BLAST)) {
+            double medium = through(h, MEDIUM, type);
+            h.assertTrue(medium < through(h, LIGHT, type), type + " through " + medium);
+        }
+        h.assertTrue(through(h, MEDIUM, ProtectionType.CHEMICAL) == HIT, "chemical protection");
+        h.assertTrue(WornGear.CARRIER.clash(wearing(h, MEDIUM), stack(h, VEST)).isEmpty(), "refuses a vest");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void fieldSuitSitsBetweenGunfightAndHazardSuits(GameTestHelper h) {
+        covers(h, FIELD, false);
+        h.assertTrue(ArmorProfiles.specFor(stack(h, FIELD)).sealed(), "not sealed");
+        double bullet = through(h, FIELD, ProtectionType.KINETIC);
+        h.assertTrue(bullet < HIT && bullet > through(h, LIGHT, ProtectionType.KINETIC), "bullet through " + bullet);
+        String green = "ma_stalker_remix:ssp_green";
+        for (ProtectionType type : List.of(ProtectionType.THERMAL, ProtectionType.CHEMICAL, ProtectionType.RADIATION, ProtectionType.ELECTRIC)) {
+            double hazard = through(h, FIELD, type);
+            h.assertTrue(hazard < HIT && hazard > through(h, green, type), type + " through " + hazard);
+        }
+        h.assertTrue(stack(h, FIELD).getMaxDamage() >= 2 * stack(h, green).getMaxDamage(), "wears out as fast as SSP");
+        ServerPlayer p = wearing(h, FIELD);
+        h.assertTrue(WornGear.MASK.clash(p, stack(h, MASK)).isEmpty(), "refuses the mask");
+        h.assertTrue(WornGear.CARRIER.clash(p, stack(h, VEST)).isEmpty(), "refuses a vest");
         h.succeed();
     }
 

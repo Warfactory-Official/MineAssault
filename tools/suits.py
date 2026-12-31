@@ -194,24 +194,93 @@ STITCH = rgb('a8956c')
 BRASS = rgb('b08a3c')
 
 
+def jacket(f):
+    f.fill(CANVAS)
+    if f.name == 'front':
+        f.rect(8, 1, 2, f.h - 1, CANVAS.dark)
+        f.dashes(7, 2, f.h - 3, STITCH, True)
+    elif f.name == 'back':
+        f.fold(1, 16, CANVAS)
+        f.fold(f.w - 1, 18, CANVAS, True)
+    elif f.name in ('outer', 'inner'):
+        f.fold(1, 7, CANVAS)
+        f.fold(f.w - 1, 14, CANVAS, True)
+
+
+def collar(f):
+    f.fill(CANVAS)
+    if f.name in ('front', 'back'):
+        f.rect(0, f.h - 2, f.w, 1, CANVAS.deep)
+
+
+def belt(f):
+    f.fill(BOOT)
+    if f.name == 'front':
+        f.rect(f.w // 2 - 2, 0, 4, f.h, BRASS)
+        f.rect(f.w // 2 - 1, 1, 2, max(f.h - 2, 1), BOOT.deep)
+
+
+def pouch(f):
+    f.fill(LEATHER)
+    if f.name in ('front', 'back'):
+        f.rect(0, 2, f.w, 1, LEATHER.deep)
+        f.rect(f.w // 2, 2, 1, 1, BRASS)
+
+
+def sleeve(f):
+    f.fill(CANVAS)
+    if f.name in ('front', 'back', 'outer', 'inner'):
+        f.rect(0, f.h - 2, f.w, 1, CANVAS.deep)
+        f.fold(1, 9, CANVAS)
+        f.fold(f.w, 13, CANVAS, True)
+
+
+def glove(f):
+    f.fill(GLOVE)
+    if f.name in ('front', 'back', 'outer', 'inner'):
+        f.rect(0, 1, f.w, 1, GLOVE.dark)
+    if f.name == 'outer':
+        f.rect(2, 3, f.w - 4, 2, LEATHER.light)
+        for x in range(3, f.w - 1, 3):
+            f.rect(x, 5, 1, f.h - 5, GLOVE.dark)
+
+
+def trousers(f):
+    f.fill(TROUSER, False)
+    if f.name == 'outer':
+        f.rect(f.w // 2, 0, 1, f.h, TROUSER.dark)
+    elif f.name in ('front', 'back'):
+        f.fold(1, 3, TROUSER)
+        f.fold(f.w, 11, TROUSER, True)
+
+
+def pocket(f):
+    f.fill(TROUSER)
+    if f.name == 'outer':
+        f.rect(0, 2, f.w, 1, TROUSER.deep)
+        f.rect(f.w // 2, 2, 1, 1, STITCH)
+
+
+def strap(f):
+    f.fill(BOOT, False)
+
+
+def boot(f):
+    f.fill(BOOT)
+    if f.name == 'front':
+        for y in range(1, f.h - 3, 2):
+            f.rect(f.w // 2 - 2, y, 4, 1, STITCH * .7)
+    if f.name in ('front', 'back', 'outer', 'inner'):
+        f.rect(0, f.h - 1, f.w, 1, BOOT.deep)
+
+
+def toe(f):
+    f.fill(BOOT)
+    if f.name == 'front':
+        f.rect(0, f.h - 1, f.w, 1, BOOT.deep)
+
+
 def gunfight_light():
-    def jacket(f):
-        f.fill(CANVAS)
-        if f.name == 'front':
-            f.rect(8, 1, 2, f.h - 1, CANVAS.dark)
-            f.dashes(7, 2, f.h - 3, STITCH, True)
-        elif f.name == 'back':
-            f.fold(1, 16, CANVAS)
-            f.fold(f.w - 1, 18, CANVAS, True)
-        elif f.name in ('outer', 'inner'):
-            f.fold(1, 7, CANVAS)
-            f.fold(f.w - 1, 14, CANVAS, True)
-
-    def collar(f):
-        f.fill(CANVAS)
-        if f.name in ('front', 'back'):
-            f.rect(0, f.h - 2, f.w, 1, CANVAS.deep)
-
     def chest(f):
         f.fill(LEATHER)
         if f.name != 'front':
@@ -239,25 +308,6 @@ def gunfight_light():
             f.rect(f.w // 2, 2, 1, f.h - 4, LEATHER.dark)
             f.rect(2, f.h // 2, f.w - 4, 1, LEATHER.dark)
 
-    def belt(f):
-        f.fill(BOOT)
-        if f.name == 'front':
-            f.rect(f.w // 2 - 2, 0, 4, f.h, BRASS)
-            f.rect(f.w // 2 - 1, 1, 2, max(f.h - 2, 1), BOOT.deep)
-
-    def pouch(f):
-        f.fill(LEATHER)
-        if f.name in ('front', 'back'):
-            f.rect(0, 2, f.w, 1, LEATHER.deep)
-            f.rect(f.w // 2, 2, 1, 1, BRASS)
-
-    def sleeve(f):
-        f.fill(CANVAS)
-        if f.name in ('front', 'back', 'outer', 'inner'):
-            f.rect(0, f.h - 2, f.w, 1, CANVAS.deep)
-            f.fold(1, 9, CANVAS)
-            f.fold(f.w, 13, CANVAS, True)
-
     def shoulder(f):
         f.fill(LEATHER)
         if f.name in ('outer', 'front', 'back'):
@@ -273,51 +323,12 @@ def gunfight_light():
             for y in (2, f.h - 3):
                 f.rect(0, y, f.w, 1, LEATHER.deep)
 
-    def glove(f):
-        f.fill(GLOVE)
-        if f.name in ('front', 'back', 'outer', 'inner'):
-            f.rect(0, 1, f.w, 1, GLOVE.dark)
-        if f.name == 'outer':
-            f.rect(2, 3, f.w - 4, 2, LEATHER.light)
-            for x in range(3, f.w - 1, 3):
-                f.rect(x, 5, 1, f.h - 5, GLOVE.dark)
-
-    def trousers(f):
-        f.fill(TROUSER, False)
-        if f.name == 'outer':
-            f.rect(f.w // 2, 0, 1, f.h, TROUSER.dark)
-        elif f.name in ('front', 'back'):
-            f.fold(1, 3, TROUSER)
-            f.fold(f.w, 11, TROUSER, True)
-
-    def pocket(f):
-        f.fill(TROUSER)
-        if f.name == 'outer':
-            f.rect(0, 2, f.w, 1, TROUSER.deep)
-            f.rect(f.w // 2, 2, 1, 1, STITCH)
-
     def knee(f):
         f.fill(LEATHER)
         if f.name == 'front':
             f.frame(0, 0, f.w, f.h, LEATHER.light, LEATHER.deep)
             f.rect(1, 2, f.w - 2, 2, STEEL.base)
             f.rect(1, 2, f.w - 2, 1, STEEL.light)
-
-    def strap(f):
-        f.fill(BOOT, False)
-
-    def boot(f):
-        f.fill(BOOT)
-        if f.name == 'front':
-            for y in range(1, f.h - 3, 2):
-                f.rect(f.w // 2 - 2, y, 4, 1, STITCH * .7)
-        if f.name in ('front', 'back', 'outer', 'inner'):
-            f.rect(0, f.h - 1, f.w, 1, BOOT.deep)
-
-    def toe(f):
-        f.fill(BOOT)
-        if f.name == 'front':
-            f.rect(0, f.h - 1, f.w, 1, BOOT.deep)
 
     return [
         Box('body', (-4.55, 4.55), (-12.4, .35), (-2.55, 2.55), jacket),
@@ -352,6 +363,9 @@ DUCK = Material('8a6f43', 'a08455', '6e5733', '4c3b22')
 HOOD = Material('4a443d', '5b544b', '3a352f', '282420')
 HELMET = Material('6b2a22', '85392e', '521f19', '361410')
 REFLECTIVE = Material('b9b48f', 'd2cda6', '8f8a68', '6a664b')
+OILSKIN = Material('4c5361', '5d6575', '3c424e', '2a2e37')
+WEBBING = Material('8a7a52', 'a08f63', '6b5e3e', '4a402a')
+GAUGE = rgb('9fb36a')
 WELD = rgb('a59c90')
 SIDES = ('front', 'back', 'outer', 'inner')
 
@@ -698,8 +712,183 @@ def fire_basic():
     ]
 
 
-SUITS = {'gunfight_light': gunfight_light, 'primitive_heavy': primitive_heavy, 'chemical_basic': chemical_basic,
-         'fire_basic': fire_basic, 'gas_mask': gas_mask}
+def gunfight_medium():
+    def steel(f, x, y, w, h):
+        f.rect(x, y, w, h, STEEL.base)
+        f.frame(x, y, w, h, STEEL.light, STEEL.deep)
+
+    def edged(f):
+        f.fill(LEATHER)
+        if f.name in SIDES:
+            f.frame(0, 0, f.w, f.h, LEATHER.light, LEATHER.deep)
+
+    def chest(f):
+        edged(f)
+        if f.name != 'front':
+            return
+        half = f.w // 2
+        steel(f, 1, 1, half - 1, 9)
+        steel(f, half, 1, f.w - half - 1, 9)
+        for y in (11, 15):
+            steel(f, 2, y, f.w - 4, 4)
+        for x in (2, f.w - 3):
+            for y in (2, 8):
+                f.rect(x, y, 1, 1, STEEL.deep)
+        f.rect(3, 4, 4, 1, STEEL.dark)
+        f.rect(half + 3, 6, 4, 1, STEEL.dark)
+
+    def back(f):
+        edged(f)
+        if f.name == 'back':
+            for y in range(1, f.h - 3, 4):
+                steel(f, 1, y, f.w - 2, 4)
+            for y in range(2, f.h - 3, 4):
+                for x in (2, f.w - 3):
+                    f.rect(x, y, 1, 1, STEEL.deep)
+
+    def gorget(f):
+        f.fill(STEEL)
+        if f.name in SIDES:
+            f.rect(0, f.h - 1, f.w, 1, STEEL.deep)
+
+    def pauldron(f):
+        f.fill(STEEL)
+        if f.name in ('outer', 'front', 'back'):
+            f.rect(0, f.h // 2, f.w, 1, STEEL.deep)
+            f.rect(0, f.h // 2 + 1, f.w, 1, STEEL.light)
+            f.rect(0, f.h - 2, f.w, 2, LEATHER.base)
+            f.dashes(0, f.h - 1, f.w, STITCH)
+
+    def plate(f):
+        edged(f)
+        if f.name in ('front', 'outer') and f.w > 4 and f.h > 4:
+            steel(f, 1, 1, f.w - 2, f.h - 2)
+            f.rect(1, f.h // 2, f.w - 2, 1, STEEL.dark)
+
+    return [
+        Box('body', (-4.55, 4.55), (-12.4, .35), (-2.55, 2.55), jacket),
+        Box('body', (-3.7, 3.7), (-1.6, .5), (-3.7, -2.5), gorget, ('back',), front=(.7, .2)),
+        Box('body', (-3.8, 3.8), (-2.2, .5), (2.5, 4.5), gorget, ('front',), bottom=(.4, .6)),
+        Box('body', (-4.2, 4.2), (-9.9, -1.6), (-2.85, -2.5), chest, ('back',), front=(.15, .15)),
+        Box('body', (-4.2, 4.2), (-9.9, -2.2), (2.5, 2.85), back, ('front',)),
+        Box('body', (-4.8, 4.8), (-11.5, -10), (-2.8, 2.8), belt, ('top', 'bottom')),
+        Box('right_arm', (3.7, 8.5), (-9.3, .5), (-2.5, 2.5), sleeve),
+        Box('right_arm', (4.7, 9.4), (-3.4, 1.2), (-3.1, 3.1), pauldron, ('inner', 'bottom'), top=(.8, .7)),
+        Box('right_arm', (8.4, 9.1), (-5.6, -3.7), (-2.3, 2.3), edged, ('inner',), outer=(.2, .2)),
+        Box('right_arm', (5, 9), (-9.4, -5.9), (-2.85, 2.85), plate, ('inner',)),
+        Box('right_arm', (3.65, 8.35), (-12.4, -8.9), (-2.4, 2.4), glove, ('top',)),
+        Box('right_leg', (-.4, 4.3), (-20, -11.7), (-2.45, 2.45), trousers),
+        Box('right_leg', (.3, 4), (-15.9, -12.2), (-3.2, -2.4), plate, ('back',), front=(.3, .2)),
+        Box('right_leg', (4.25, 5.1), (-16.6, -12.6), (-1.9, 1.9), pouch, ('inner',)),
+        Box('right_leg', (.2, 3.9), (-18.9, -16.1), (-3.6, -2.4), gorget, ('back',), front=(.6, .5)),
+        Box('right_leg', (-.5, 4.4), (-17.9, -17.1), (-2.55, 2.55), strap, ('top', 'bottom')),
+        Box('right_leg', (-.45, 4.4), (-24.35, -19.4), (-2.65, 2.6), boot),
+        Box('right_leg', (.2, 3.9), (-22.6, -19), (-3.1, -2.6), plate, ('back',), front=(.3, .2)),
+        Box('right_leg', (-.2, 4.15), (-24.35, -22.3), (-3.6, -2.6), toe, ('back',), front=(.3, .2)),
+    ]
+
+
+def field_basic():
+    def parka(f):
+        f.fill(OILSKIN)
+        if f.name == 'front':
+            x = f.w // 2
+            f.rect(x - 1, 0, 1, f.h, OILSKIN.light)
+            f.rect(x, 0, 1, f.h, OILSKIN.deep)
+            for left in (2, f.w - 8):
+                f.frame(left, 14, 6, 6, OILSKIN.light, OILSKIN.deep)
+                f.rect(left, 16, 6, 1, OILSKIN.deep)
+        elif f.name in SIDES:
+            f.fold(1, 9, OILSKIN)
+            f.fold(f.w - 1, 16, OILSKIN, True)
+
+    def rolled(f):
+        f.fill(OILSKIN)
+        if f.name in SIDES:
+            f.rect(0, f.h // 2, f.w, 1, OILSKIN.deep)
+            f.rect(0, f.h - 1, f.w, 1, OILSKIN.deep)
+
+    def webbing(f):
+        f.fill(WEBBING, False)
+        if f.name in ('front', 'back'):
+            f.rect(f.w - 1, 0, 1, f.h, WEBBING.dark)
+
+    def band(f):
+        f.fill(WEBBING)
+        if f.name == 'front':
+            f.rect(f.w // 2 - 2, 0, 4, f.h, STEEL.base)
+            f.rect(f.w // 2 - 1, 1, 2, max(f.h - 2, 1), STEEL.deep)
+
+    def pack(f):
+        f.fill(WEBBING)
+        if f.name in SIDES:
+            f.rect(0, 2, f.w, 1, WEBBING.deep)
+            f.rect(f.w // 2 - 1, 2, 2, 2, STEEL.base)
+
+    def meter(f):
+        f.fill(BLACK_RUBBER)
+        if f.name == 'inner':
+            f.frame(0, 0, f.w, f.h, BLACK_RUBBER.light, BLACK_RUBBER.deep)
+            f.rect(1, 1, f.w - 2, 3, GAUGE)
+            f.rect(f.w // 2, 1, 1, 2, BLACK_RUBBER.deep)
+            f.rect(1, f.h - 2, 1, 1, TAPE.light)
+
+    def arm(f):
+        f.fill(OILSKIN)
+        if f.name in SIDES:
+            f.fold(1, 7, OILSKIN)
+            f.fold(f.w, 12, OILSKIN, True)
+
+    def patch(f):
+        f.fill(BLACK_RUBBER)
+        if f.name in SIDES:
+            f.frame(0, 0, f.w, f.h, BLACK_RUBBER.light, BLACK_RUBBER.deep)
+
+    def cuff(f):
+        f.fill(WEBBING, False)
+        if f.name in SIDES:
+            f.rect(0, f.h - 1, f.w, 1, WEBBING.deep)
+
+    def mitt(f):
+        f.fill(BLACK_RUBBER)
+
+    def leg(f):
+        f.fill(OILSKIN)
+        if f.name in SIDES:
+            f.fold(1, 4, OILSKIN)
+
+    def gaiter(f):
+        f.fill(HOOD)
+        if f.name in SIDES:
+            for y in range(3, f.h, 4):
+                f.rect(0, y, f.w, 1, HOOD.deep)
+
+    return [
+        Box('body', (-4.6, 4.6), (-12.5, .35), (-2.6, 2.6), parka),
+        Box('body', (-4.1, 4.1), (-1.2, .9), (-3.8, -2.5), rolled, ('back',), front=(.5, .3)),
+        Box('body', (-4.4, 4.4), (-3.2, .9), (2.5, 5), rolled, ('front',), top=(.3, .4), bottom=(.6, .7)),
+        Box('body', (2.1, 3.3), (-10.4, 0), (-2.8, -2.5), webbing, ('back', 'top')),
+        Box('body', (-3.3, -2.1), (-10.4, 0), (-2.8, -2.5), webbing, ('back', 'top')),
+        Box('body', (2.1, 3.3), (-10.4, 0), (2.5, 2.8), webbing, ('front', 'top')),
+        Box('body', (-3.3, -2.1), (-10.4, 0), (2.5, 2.8), webbing, ('front', 'top')),
+        Box('body', (-4.8, 4.8), (-11.4, -10), (-2.85, 2.85), band, ('top', 'bottom')),
+        Box('right_arm', (3.7, 8.5), (-9.3, .5), (-2.5, 2.5), arm),
+        Box('right_arm', (8.4, 8.9), (-7.4, -4.6), (-1.6, 1.6), patch, ('inner',), outer=(.2, .2)),
+        Box('right_arm', (3.55, 8.65), (-9.4, -8.5), (-2.65, 2.65), cuff),
+        Box('right_arm', (3.6, 8.45), (-12.4, -8.9), (-2.5, 2.5), mitt, ('top',)),
+        Box('right_leg', (-.4, 4.35), (-20, -11.7), (-2.5, 2.5), leg),
+        Box('right_leg', (4.3, 5.4), (-16.6, -12.6), (-1.8, 1.8), pack, ('inner',)),
+        Box('right_leg', (-.5, 4.5), (-14.6, -13.8), (-2.6, 2.6), webbing, ('top', 'bottom')),
+        Box('right_leg', (.4, 3.7), (-18.4, -15.8), (-3.1, -2.4), patch, ('back',), front=(.3, .3)),
+        Box('right_leg', (-.5, 4.5), (-22.4, -18.7), (-2.75, 2.7), gaiter),
+        Box('right_leg', (-.45, 4.45), (-24.35, -22.3), (-2.65, 2.65), boot),
+        Box('right_leg', (-.2, 4.2), (-24.35, -22.4), (-3.6, -2.6), toe, ('back',), front=(.3, .2)),
+        Box('left_arm', (-8.95, -8.4), (-3.9, -1.3), (-1.4, 1.4), meter, ('outer',)),
+    ]
+
+
+SUITS = {'gunfight_light': gunfight_light, 'gunfight_medium': gunfight_medium, 'primitive_heavy': primitive_heavy,
+         'field_basic': field_basic, 'chemical_basic': chemical_basic, 'fire_basic': fire_basic, 'gas_mask': gas_mask}
 
 
 def main(names):

@@ -1,0 +1,40 @@
+{
+ "slot": "chest",
+ "model": "ma_suits:models/armor/gunfight_medium.glb",
+ "durability": 85,
+ "wornFloor": 0.3,
+ "occupies": [
+  "legs",
+  "feet"
+ ],
+ "protection": {
+  "kinetic": {
+   "dt": 9,
+   "dr": 0.25,
+   "hardness": 5,
+   "blunt": 0.3,
+   "rating": 8.2,
+   "cores": {
+    "tip": 1.0,
+    "hard": 0.7,
+    "tungsten": 0.55
+   }
+  },
+  "sharp": {
+   "dt": 6,
+   "dr": 0.45,
+   "hardness": 4
+  },
+  "impact": {
+   "dt": 2,
+   "dr": 0.2,
+   "hardness": 2
+  },
+  "blast": {
+   "dt": 4,
+   "dr": 0.2,
+   "hardness": 4
+  }
+ },
+ "weight": 12.0
+}
