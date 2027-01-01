@@ -28,16 +28,5 @@
  },
  "weight": 4.1,
  "wornFloor": 0.25,
- "pouches": [
-  {
-   "count": 1,
-   "accepts": [
-    "#ma_levka:plates",
-    "#ma_plates:plates"
-   ],
-   "armor": true,
-   "name": "ma_levka.pouch.plate"
-  }
- ],
- "slots": 1
+ "slots": 2
 }

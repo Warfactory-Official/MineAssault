@@ -37,6 +37,14 @@
    ],
    "armor": true,
    "name": "ma_levka.pouch.plate"
+  },
+  {
+   "count": 1,
+   "accepts": [
+    "#ma_plates:soft"
+   ],
+   "armor": true,
+   "name": "ma_levka.pouch.soft"
   }
  ],
  "slots": 5

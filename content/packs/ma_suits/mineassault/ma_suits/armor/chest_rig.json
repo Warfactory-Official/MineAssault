@@ -1,0 +1,7 @@
+{
+ "slot": "carrier",
+ "model": "ma_suits:models/armor/chest_rig.glb",
+ "durability": 20,
+ "weight": 1.2,
+ "slots": 7
+}

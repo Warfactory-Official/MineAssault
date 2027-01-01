@@ -5,6 +5,10 @@
   },
   "mineassault": {
     "id": "ma_suits",
-    "tab": "[MA] Suits"
+    "tab": "[MA] Suits",
+    "requires": [
+      "ma_defaults_plates",
+      "ma_levka_gear"
+    ]
   }
 }

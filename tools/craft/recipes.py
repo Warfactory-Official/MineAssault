@@ -161,11 +161,25 @@ CELLS = {'exo_cell': (400_000, {IRON: 2, 'copper_ingot': 4, 'redstone_block': 2}
          'exo_cell_large': (2_000_000, {IRON: 4, GOLD: 2, 'copper_ingot': 12, 'redstone_block': 8, 'diamond': 1})}
 
 
+# ma_suits. Combat: cloth + plates by weight. Environmental: sealed layers.
+SUITS = {'gunfight_light': {'#wool': 8, 'leather': 6, IRON: 4},
+         'gunfight_medium': {'#wool': 10, 'leather': 8, IRON: 16, GOLD: 2},
+         'gunfight_heavy': {'#wool': 12, 'leather': 10, IRON: 36, GOLD: 6, 'diamond': 2},
+         'primitive_heavy': {IRON: 40, 'leather': 8, 'string': 8},
+         'field_basic': {'#wool': 8, 'leather': 6, IRON: 4, 'slime_ball': 4, 'glass_pane': 2},
+         'field_advanced': {'#wool': 10, 'leather': 8, IRON: 10, GOLD: 4, 'slime_ball': 8, 'glass_pane': 2},
+         'chemical_basic': {'slime_ball': 8, 'dried_kelp': 16, '#wool': 4, 'glass_pane': 2},
+         'fire_basic': {'#wool': 12, 'leather': 6, GOLD: 4, 'clay_ball': 8, 'glass_pane': 2},
+         'gas_mask': {'dried_kelp': 6, 'slime_ball': 2, IRON: 1, 'glass_pane': 2}}
+
+
 def armor_costs(aid, piece):
     """(group, costs)."""
     name, slot, w = aid.split(':')[1], piece['slot'], piece.get('weight', 0)
     if 'exo' in piece:
         return 'armor/exosuits', EXO[name]
+    if name in SUITS:
+        return 'armor/suits', SUITS[name]
     if slot == 'insert':
         return 'armor/plates', PLATES[max((k for k in PLATES if name.endswith('_' + k)), key=len)](w)
     metal = piece.get('wornFloor', 0) >= .4
@@ -219,7 +233,7 @@ def round_costs(calibre, name, kind):
         costs = {'copper_ingot': math.ceil(6 * total)} if brass else {IRON: math.ceil(4 * total)}
         costs['gunpowder'] = at_least(1, 8 * total * (.5 if family == 'pistol' or kind == 'subsonic' else 1))
         extra = {NUGGET: 4} if brass else {}
-    extra = extra | {'ap': {'obsidian': 1}, 'tracer': {'glowstone_dust': 2}, 'incendiary': {'blaze_powder': 2},
+    extra = extra | {'ap': {'obsidian': 3}, 'hp': {GOLD_NUGGET: 4}, 'tracer': {'glowstone_dust': 2}, 'incendiary': {'blaze_powder': 2},
                      'he': {'tnt': 1} if name not in SPECIAL else {}}.get(kind, {})
     return batch, costs | extra
 

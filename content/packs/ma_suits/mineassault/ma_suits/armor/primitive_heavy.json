@@ -39,7 +39,8 @@
  },
  "gear": {
   "carrier": "blocked",
-  "mask": "blocked"
+  "mask": "blocked",
+  "backpack": "blocked"
  },
  "weight": 28.0
 }

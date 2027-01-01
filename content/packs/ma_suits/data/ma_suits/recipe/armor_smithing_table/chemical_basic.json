@@ -1,0 +1,26 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "armor/suits",
+  "ingredients": [
+    {
+      "item": "minecraft:slime_ball",
+      "count": 8
+    },
+    {
+      "item": "minecraft:dried_kelp",
+      "count": 16
+    },
+    {
+      "tag": "minecraft:wool",
+      "count": 4
+    },
+    {
+      "item": "minecraft:glass_pane",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_suits:chemical_basic",
+    "count": 1
+  }
+}

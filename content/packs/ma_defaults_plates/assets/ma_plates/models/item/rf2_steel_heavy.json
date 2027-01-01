@@ -1,0 +1,6 @@
+{
+  "parent": "ma_plates:item/steel_heavy",
+  "textures": {
+    "plate": "ma_plates:item/rf2_steel_heavy"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "ma_plates:item/composite",
+  "textures": {
+    "plate": "ma_plates:item/rf1_pe"
+  }
+}

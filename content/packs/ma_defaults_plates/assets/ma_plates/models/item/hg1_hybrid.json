@@ -1,0 +1,6 @@
+{
+  "parent": "ma_plates:item/panel_thin",
+  "textures": {
+    "plate": "ma_plates:item/hg1_hybrid"
+  }
+}

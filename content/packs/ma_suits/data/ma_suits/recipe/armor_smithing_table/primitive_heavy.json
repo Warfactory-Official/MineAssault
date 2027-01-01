@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "armor/suits",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 40
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 8
+    },
+    {
+      "item": "minecraft:string",
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "ma_suits:primitive_heavy",
+    "count": 1
+  }
+}

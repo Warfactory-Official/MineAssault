@@ -6,6 +6,7 @@ import com.wf.wflib.armor.api.ArmorProfiles;
 import com.wf.wflib.armor.api.ArmorResolution;
 import com.wf.wflib.armor.api.ArmorStacks;
 import com.wf.wflib.armor.api.ProtectionType;
+import com.wf.wflib.backpack.api.BackpackContainer;
 import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.mist.MustardGasMistEffect;
 import com.wf.wflib.platform.ids.Ids;
@@ -35,6 +36,8 @@ public final class SuitFamilyGameTest {
     private static final String FIRE = "ma_suits:fire_basic";
     private static final String MASK = "ma_suits:gas_mask";
     private static final String VEST = "ma_levka:6b45";
+    private static final String BACKPACK = "ma_levka:vesh";
+    private static final String PLATE = "ma_plates:rf1_steel";
     private static final float HIT = 15.0F;
 
     private SuitFamilyGameTest() {
@@ -118,7 +121,15 @@ public final class SuitFamilyGameTest {
             h.assertTrue(row.dt() >= crude.dt() && row.dr() >= crude.dr(), type + " trails the crude suit");
         }
         h.assertTrue(through(h, GUNFIGHT_HEAVY, ProtectionType.CHEMICAL) == HIT, "chemical protection");
-        h.assertTrue(WornGear.CARRIER.clash(wearing(h, GUNFIGHT_HEAVY), stack(h, VEST)).isEmpty(), "refuses a vest");
+        ServerPlayer p = wearing(h, GUNFIGHT_HEAVY);
+        h.assertFalse(WornGear.CARRIER.clash(p, stack(h, VEST)).isEmpty(), "takes a vest");
+        h.assertTrue(WornGear.BACKPACK.clash(p, stack(h, BACKPACK)).isEmpty(), "refuses a backpack");
+        BackpackContainer rig = WornGear.CARRIER.container(p);
+        ItemStack plate = stack(h, PLATE);
+        h.assertTrue(rig.slots() == 4 && rig.canPlace(0, plate), "no plate slot of its own");
+        rig.setItem(0, plate);
+        var layers = ArmorStacks.carrier(p, 1.0);
+        h.assertTrue(layers != null && layers.layers().size() == 1, "plate adds no layer");
         h.succeed();
     }
 
@@ -151,6 +162,7 @@ public final class SuitFamilyGameTest {
         ServerPlayer p = wearing(h, HEAVY);
         h.assertFalse(WornGear.CARRIER.clash(p, stack(h, VEST)).isEmpty(), "takes a vest");
         h.assertFalse(WornGear.MASK.clash(p, stack(h, MASK)).isEmpty(), "takes a mask under the helmet");
+        h.assertFalse(WornGear.BACKPACK.clash(p, stack(h, BACKPACK)).isEmpty(), "takes a backpack");
         h.succeed();
     }
 
@@ -175,7 +187,10 @@ public final class SuitFamilyGameTest {
         double fire = through(h, FIRE, ProtectionType.THERMAL);
         h.assertTrue(fire < HIT * 0.5 && fire > through(h, red, ProtectionType.THERMAL), "fire through " + fire);
         h.assertTrue(through(h, FIRE, ProtectionType.KINETIC) == HIT, "stops bullets");
-        h.assertTrue(WornGear.MASK.clash(wearing(h, FIRE), stack(h, MASK)).isEmpty(), "refuses the mask");
+        ServerPlayer p = wearing(h, FIRE);
+        h.assertTrue(WornGear.MASK.clash(p, stack(h, MASK)).isEmpty(), "refuses the mask");
+        h.assertFalse(WornGear.CARRIER.clash(p, stack(h, VEST)).isEmpty(), "takes a vest");
+        h.assertFalse(WornGear.BACKPACK.clash(p, stack(h, BACKPACK)).isEmpty(), "takes a backpack");
         h.succeed();
     }
 
@@ -191,5 +206,27 @@ public final class SuitFamilyGameTest {
         double gas = Respiration.pass(p, AirThreats.GAS);
         h.assertTrue(Math.abs(gas - 0.1) < 1e-9, "gas through " + gas);
         h.succeed();
+    }
+
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void carriersTradeStorageForPlates(GameTestHelper h) {
+        ItemStack steel = stack(h, PLATE), soft = stack(h, "ma_plates:hg2_aramid");
+        for (String rig : List.of("ma_suits:chest_rig", "ma_suits:medic_rig", "ma_levka:pasgt_body")) {
+            BackpackContainer c = carrying(h, rig);
+            ItemStack armour = ArmorStacks.carrier(c.owner(), 1.0) == null ? soft : steel;
+            c.setItem(c.slots() - 1, armour);
+            var worn = ArmorStacks.carrier(c.owner(), 1.0);
+            h.assertTrue(worn == null || worn.layers().size() == (armour == steel ? 1 : 0), rig + " armours with a stowed plate");
+        }
+        BackpackContainer assault = carrying(h, "ma_levka:6b45_2");
+        h.assertTrue(assault.canPlace(0, steel), "assault carrier refuses a rifle plate");
+        h.assertTrue(assault.canPlace(1, soft) && !assault.canPlace(1, steel), "second rifle plate");
+        h.succeed();
+    }
+
+    private static BackpackContainer carrying(GameTestHelper h, String carrier) {
+        ServerPlayer p = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "family"));
+        p.setData(WornGear.CARRIER.worn, stack(h, carrier));
+        return WornGear.CARRIER.container(p);
     }
 }

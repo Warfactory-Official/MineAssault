@@ -7,5 +7,9 @@
  "item.ma_suits.gunfight_medium": "Medium Combat Suit",
  "item.ma_suits.field_basic": "Field Suit",
  "item.ma_suits.gunfight_heavy": "Heavy Combat Suit",
- "item.ma_suits.field_advanced": "Advanced Field Suit"
+ "item.ma_suits.field_advanced": "Advanced Field Suit",
+ "ma_suits.pouch.plate": "Armour plate",
+ "item.ma_suits.chest_rig": "Chest Rig",
+ "item.ma_suits.medic_rig": "Medic Rig",
+ "ma_suits.pouch.medical": "Medical supplies"
 }

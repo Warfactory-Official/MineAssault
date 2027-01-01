@@ -1,0 +1,6 @@
+{
+  "parent": "ma_plates:item/steel",
+  "textures": {
+    "plate": "ma_plates:item/hg2_steel"
+  }
+}

@@ -1,0 +1,16 @@
+{
+ "slot": "carrier",
+ "model": "ma_suits:models/armor/medic_rig.glb",
+ "durability": 20,
+ "weight": 1.5,
+ "pouches": [
+  {
+   "count": 6,
+   "accepts": [
+    "#wfmedical:medical"
+   ],
+   "name": "ma_suits.pouch.medical"
+  }
+ ],
+ "slots": 8
+}

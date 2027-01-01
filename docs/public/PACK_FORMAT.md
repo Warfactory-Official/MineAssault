@@ -125,7 +125,7 @@ Exactly one form:
 | `motor` | `{accel: float m/s^2, burn: float s}` | rocket => `RocketEntity` | none | n |
 | `blockPen` | float >= 0 | mm steel-equivalent defeated at muzzle speed (WFLib `KineticPreset.blockPen`, guide §29b); not with `motor` | 0 | n |
 | `armorPenMm` | float >= 0 | vehicle armour (WFLib `armorPenetration`) | 0 | n |
-| `core` | `soft` `tip` `hard` `tungsten` | penetrating core class; scales armour `rating` through the row's `cores` | `soft` | n |
+| `core` | `soft` `expanding` `tip` `hard` `tungsten` | penetrating core class; scales armour `rating` through the row's `cores` | `soft` | n |
 | `effects` | `effect[]` | WFLib impact effects (guide §29c), in order | none | n |
 | `look` | look | projectile in flight (WFLib guide §31b) | calibre defaults | n |
 | `heldModel` | RL .gltf/.glb | drawn at a gun `roundNodes` node in place of its children while this round fills it (internal feed, incoming round during a load); node-local frame, gun model units; pack variant only (`variant` reference => unknown key) | none | n |

@@ -1,7 +1,7 @@
 {
  "slot": "chest",
  "model": "ma_suits:models/armor/gunfight_heavy.glb",
- "durability": 120,
+ "durability": 50,
  "wornFloor": 0.3,
  "occupies": [
   "legs",
@@ -36,5 +36,21 @@
    "hardness": 5
   }
  },
- "weight": 20.0
+ "weight": 26.0,
+ "gear": {
+  "carrier": {
+   "slots": 4,
+   "pouches": [
+    {
+     "count": 1,
+     "accepts": [
+      "#ma_levka:plates",
+      "#ma_plates:plates"
+     ],
+     "armor": true,
+     "name": "ma_suits.pouch.plate"
+    }
+   ]
+  }
+ }
 }
