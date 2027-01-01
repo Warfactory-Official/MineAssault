@@ -11,7 +11,7 @@ import com.wf.wflib.magazine.api.LoadPreset;
 import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.MagFill;
 import com.wf.wflib.magazine.api.Magazine;
-import com.wf.wflib.magazine.api.PlayerRounds;
+import com.wf.wflib.magazine.api.RoundStore;
 import com.wf.wflib.magazine.api.Run;
 import com.wf.wflib.ui.api.Binder;
 import com.wf.wflib.ui.api.Signals;
@@ -83,6 +83,9 @@ public final class LoadBench extends UiScreen {
         int count = DEFAULT_MIX_COUNT;
         List<Tile> tiles = List.of();
         MagContents contents = MagContents.EMPTY;
+        /** Drawn solid under the plan. */
+        MagContents under = MagContents.EMPTY;
+        boolean instant;
         int capacity;
         MagLoad.Plan plan = new MagLoad.Plan(List.of(), null);
         String mixDesc = "";
@@ -130,7 +133,8 @@ public final class LoadBench extends UiScreen {
             contents = MagFill.contents(mag);
             capacity = contents.capacity(m.perLink());
             carried(p, m).stream().filter(k -> !kinds.contains(k)).forEach(kinds::add);
-            PlayerRounds store = new PlayerRounds(p);
+            instant = MagLoad.instant(p);
+            RoundStore store = MagLoad.rounds(p);
             List<Tile> t = new ArrayList<>(kinds.size());
             for (ResourceLocation k : kinds) {
                 AmmoVariant v = Ammo.variant(k);
@@ -139,8 +143,11 @@ public final class LoadBench extends UiScreen {
             tiles = t;
             Active a = active();
             LoadPreset shown = a != null ? a.preset() : preset();
-            plan = shown == null || a != null && a.preset() == null ? new MagLoad.Plan(List.of(), null)
-                    : MagLoad.plan(contents, shown, m.perLink(), store);
+            MagContents base = MagLoad.base(p, contents);
+            boolean idle = shown == null || a != null && a.preset() == null
+                    || instant && contents.equals(base.load(shown, capacity, m.perLink()));
+            under = idle ? contents : base;
+            plan = idle ? new MagLoad.Plan(List.of(), null) : MagLoad.plan(base, shown, m.perLink(), store);
             mixDesc = mix == null ? "" : describe();
             return true;
         }
@@ -264,13 +271,14 @@ public final class LoadBench extends UiScreen {
         Signals.num(BENCH, "count", m -> m.count);
         Signals.text(BENCH, "mix_desc", 64, m -> m.mixDesc);
         Signals.num(BENCH, "add", m -> m.plan.kinds().size());
-        Signals.num(BENCH, "after", m -> m.contents.total() + m.plan.kinds().size());
+        Signals.num(BENCH, "after", m -> m.under.total() + m.plan.kinds().size());
         Signals.num(BENCH, "seconds", m -> {
             LocalPlayer p = Minecraft.getInstance().player;
             return p == null ? 0 : m.plan.kinds().size() * roundTicks(p.getMainHandItem(), false) / 20.0;
         });
         Signals.bool(BENCH, "short", m -> m.plan.shortOf() != null);
         Signals.text(BENCH, "short_name", 32, m -> m.plan.shortOf() == null ? "" : name(m.plan.shortOf()));
+        Signals.bool(BENCH, "instant", m -> m.instant);
         Signals.bool(BENCH, "running", m -> running());
         Signals.num(BENCH, "progress", m -> runFraction(partial()));
         Signals.num(BENCH, "left_s", m -> leftSeconds(partial()));
@@ -323,7 +331,7 @@ public final class LoadBench extends UiScreen {
                         anchor(Point.LEFT, 0, row(4, Align.CENTER,
                                 repeat("load_tile.chip", false, 0, new AmmoGlyph(12, "load_tile.none ? 0.45 : 1")),
                                 column(1, Align.START, text("{load_tile.name}", INK, false, "0.75"),
-                                        text("×{load_tile.count}", DIM, false, "0.6")))),
+                                        when("!load_bench.instant", text("×{load_tile.count}", DIM, false, "0.6"))))),
                         anchor(Point.RIGHT, 2, when("load_tile.primary",
                                 text("{tr:gui.mineassault.load.primary}", ACCENT, false, "0.6"),
                                 when("load_tile.mix", text("{tr:gui.mineassault.load.mix}", ALERT, false, "0.6")))))),
@@ -347,8 +355,9 @@ public final class LoadBench extends UiScreen {
         WidgetDef summary = sized(148, 9, stack(
                 anchor(Point.LEFT, 0, when("load_bench.running",
                         text("{load_bench.left_s|.1} s {tr:gui.mineassault.load.left}", INK, false, "0.8"),
-                        text("+{load_bench.add} → {load_bench.after}/{load_bench.capacity}", INK, false, "0.8"))),
-                anchor(Point.RIGHT, 0, when("!load_bench.running",
+                        when("load_bench.instant", text("→ {load_bench.after}/{load_bench.capacity}", INK, false, "0.8"),
+                                text("+{load_bench.add} → {load_bench.after}/{load_bench.capacity}", INK, false, "0.8")))),
+                anchor(Point.RIGHT, 0, when("!load_bench.running && !load_bench.instant",
                         text("{load_bench.seconds|.1} s", ACCENT, false, "0.8")))));
         WidgetDef go = new Button(item -> loadOrStop(), "load_bench.primed || load_bench.running",
                 "load_bench.running ? " + PRESS + " : " + ACCENT, HOVER, PRESS, "0", 0, 0, 0, 0, 96, 17, Point.CENTER,
@@ -359,7 +368,8 @@ public final class LoadBench extends UiScreen {
         WidgetDef unload = new Button(item -> unloadOrStop(), "true", TILE, HOVER, PRESS, EDGE, 0.5F, 0, 0, 0, 48, 17,
                 Point.CENTER, text("{tr:gui.mineassault.load.unload}", INK, false, "0.65"));
         return column(3, Align.START,
-                text("{tr:gui.mineassault.load.carried}", DIM, false, "0.55"),
+                when("load_bench.instant", text("{tr:gui.mineassault.load.all}", DIM, false, "0.55"),
+                        text("{tr:gui.mineassault.load.carried}", DIM, false, "0.55")),
                 list("load_bench.tiles", 19, 3, "148", "63", EDGE, tile),
                 spacer(0, 2),
                 text("{tr:gui.mineassault.load.pattern}", DIM, false, "0.55"),
@@ -369,7 +379,7 @@ public final class LoadBench extends UiScreen {
                 when("load_bench.short && !load_bench.running",
                         text("{tr:gui.mineassault.load.short} {load_bench.short_name}", ALERT, false, "0.6")),
                 row(4, Align.CENTER, go, unload),
-                text("{tr:gui.mineassault.load.handoff}", DIM, false, "0.55"));
+                when("!load_bench.instant", text("{tr:gui.mineassault.load.handoff}", DIM, false, "0.55")));
     }
 
     private static WidgetDef segment(UiAction action, String on, float w, String label) {
@@ -422,9 +432,9 @@ public final class LoadBench extends UiScreen {
                     c.pushClip(fx, y, fx + frameW, y + h);
                     Active a = active();
                     float prog = a == null ? 0 : progress(ev.partialTick);
-                    int total = m.contents.total();
+                    int total = m.under.total();
                     int i = 0;
-                    for (Run r : m.contents.runs()) {
+                    for (Run r : m.under.runs()) {
                         int tip = tip(r.round());
                         for (int n = 0; n < r.count(); n++, i++) {
                             float slide = a != null && a.preset() == null && i == total - 1 ? prog : 0;

@@ -130,7 +130,7 @@ public final class MagLoadClient {
         return MagLoad.roundTicks(mag, serverSeconds, unload);
     }
 
-    /** Distinct kinds {@code m} accepts in the inventory, off hand first. */
+    /** Distinct kinds {@code m} accepts in the inventory, off hand first; creative: then every other one. */
     static List<ResourceLocation> carried(Player p, Magazine m) {
         Inventory inv = p.getInventory();
         List<ResourceLocation> out = new ArrayList<>();
@@ -138,6 +138,13 @@ public final class MagLoadClient {
             AmmoVariant v = AmmoItems.variantOf(i < 0 ? inv.offhand.getFirst() : inv.items.get(i));
             if (v != null && m.accepts(v) && !out.contains(v.id())) {
                 out.add(v.id());
+            }
+        }
+        if (MagLoad.instant(p)) {
+            for (AmmoVariant v : Ammo.variantsOf(m.calibre())) {
+                if (m.accepts(v) && !out.contains(v.id())) {
+                    out.add(v.id());
+                }
             }
         }
         return out;
@@ -209,6 +216,11 @@ public final class MagLoadClient {
 
     private static void begin(LocalPlayer p, @Nullable LoadPreset preset) {
         ItemStack mag = p.getMainHandItem();
+        if (MagLoad.instant(p)) {
+            seq++;
+            seatedSound(p, mag, preset == null, 0);
+            return;
+        }
         seen = MagFill.contents(mag).total();
         active = new Active(++seq, preset, roundTicks(mag, preset == null), p.getInventory().selected, mag.getItem(),
                 seen);
@@ -305,9 +317,13 @@ public final class MagLoadClient {
         boolean unload = active.preset == null;
         float at = (unload ? PackingSound.OUT : PackingSound.SEATED) * active.ticks - (clock - roundFrom);
         if (at >= 0 && at < 1 && left > 0) {
-            GunAudio.at(GunAudio.Kind.ACTION, GunAudio.point(PackingSound.of(mag, unload), p.getX(), p.getEyeY() - 0.2,
-                    p.getZ()), at / 20, "packing");
+            seatedSound(p, mag, unload, at / 20);
         }
+    }
+
+    private static void seatedSound(LocalPlayer p, ItemStack mag, boolean unload, float delay) {
+        GunAudio.at(GunAudio.Kind.ACTION, GunAudio.point(PackingSound.of(mag, unload), p.getX(), p.getEyeY() - 0.2,
+                p.getZ()), delay, "packing");
     }
 
     private static void track(LocalPlayer p, ItemStack mag) {

@@ -23,6 +23,7 @@ import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.attach.WeaponLight;
 import com.wf.mineassault.fire.Zeroing;
+import com.wf.mineassault.fx.client.GunFx;
 import com.wf.mineassault.fx.client.LaserRender;
 import com.wf.mineassault.fx.client.MuzzleFx;
 import com.wf.mineassault.fx.client.WeaponLights;
@@ -563,7 +564,7 @@ public final class ViewmodelRenderer {
         view.handTargets(rig.palette, m, rig.playerArmMotionTargetSlot(0), rig.playerArmMotionTargetSlot(1));
         long pose = System.nanoTime() - w0;
 
-        Jiggle.apply(rig, JIGGLE, m, cam, BELT);
+        Jiggle.apply(rig, JIGGLE, m, cam, BELT, GunFx.exactNow(pt));
         DirectRenderer.submitPalette(ItemExtensions.appearance(stack.getItem()).skinned(stack, rig.model), rig.palette,
                 rig.morphs, m, light, OverlayTexture.NO_OVERLAY, view.tint(ViewObserver.Part.GUN), DirectPass.HAND, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         SightFocusFx.gun(def, s, rig, m, rig.palette, ads);

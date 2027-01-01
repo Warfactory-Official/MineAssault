@@ -27,6 +27,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -548,6 +549,24 @@ public final class GunGameTest {
                     h.assertTrue(!MagLoad.running(p) && MagFill.contents(mag).total() == 6, "slot left: stopped");
                 })
                 .thenSucceed();
+    }
+
+    /** Creative: uncarried kind at once over a full magazine, links kept; unload leaves nothing in the inventory. */
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void creativeLoadsAnyRoundAtOnce(GameTestHelper h) {
+        FakePlayer p = player(h, RIFLE);
+        p.setGameMode(GameType.CREATIVE);
+        ItemStack mag = magazine(BELT, runs(2, ball(), 200));
+        p.getInventory().items.set(0, mag);
+        MagLoad.start(p, 1, LoadPreset.of(ap()));
+        h.assertTrue(!MagLoad.running(p) && MagFill.contents(mag).equals(runs(2, ap(), 200)),
+                "all ap: " + MagFill.contents(mag));
+        h.assertTrue("calibre".equals(MagLoad.refusal(p, LoadPreset.of(rl("matest:r12g")))), "12 gauge refused");
+        MagLoad.start(p, 2, null);
+        h.assertTrue(MagFill.contents(mag).isEmpty() && new PlayerRounds(p).count(ap()) == 0, "emptied, none kept");
+        p.setGameMode(GameType.SURVIVAL);
+        h.assertTrue("no_rounds".equals(MagLoad.refusal(p, LoadPreset.of(ap()))), "survival: carried rounds only");
+        h.succeed();
     }
 
     /** Emptied stack stays in the slot as the same instance. */

@@ -30,7 +30,9 @@ final class Jiggle {
     static final float GAP_S = 0.25F, JUMP_M = 1;
     /**
      * Followed pose low-pass, s; swing measured against it (steady motion: no lag). Viewmodel offsets lerp per tick =>
-     * pose velocity steps at 20 Hz; unfiltered => tip kicked each tick (jitter).
+     * pose velocity steps at 20 Hz; unfiltered => tip kicked each tick (jitter). Exact for a pose moving evenly through
+     * the frame: a held-pose step ({@code lerp(1 - e^-dt/tau)}) lags by an amount that varies with dt => kicks at walking
+     * speed on uneven frames.
      */
     static final float POSE_TAU = 0.04F;
     /**
@@ -167,19 +169,19 @@ final class Jiggle {
 
     /**
      * Steps {@code st} on {@code rig}'s posed palette drawn at {@code m} (pose space) and rotates each jiggle subtree
-     * there; once per {@link GunRig#pose}. {@code belt}: its last draw.
+     * there; once per {@link GunRig#pose}. {@code belt}: its last draw. {@code now}, s: the clock the pose was drawn at;
+     * wall time at the call is 1-2 ms off it per frame => pose velocity noise.
      */
-    static void apply(GunRig rig, State st, Matrix4fc m, Camera cam, BeltView belt) {
+    static void apply(GunRig rig, State st, Matrix4fc m, Camera cam, BeltView belt, double now) {
         Jiggle j = rig.jiggle;
         if (j == null || rig.jiggled) return;
         rig.jiggled = true;
-        long now = System.nanoTime();
         Vec3 c = cam.getPosition();
         boolean snap = st.bones != j || st.origin == null || c.distanceToSqr(st.origin) > REBASE_M * REBASE_M;
         if (snap) st.reset(j, c);
-        float dt = (now - st.nanos) * 1e-9F;
-        st.nanos = now;
-        snap |= !(dt > 0 && dt <= GAP_S);
+        float dt = (float) (now - st.now);
+        st.now = now;
+        snap |= !(dt >= 0 && dt <= GAP_S);
         WORLD.translation((float) (c.x - st.origin.x), (float) (c.y - st.origin.y), (float) (c.z - st.origin.z))
                 .rotate(cam.rotation()).mul(RenderSystem.getModelViewMatrix()).mul(m);
         WORLD.invertAffine(WORLD_INV);
@@ -200,7 +202,7 @@ final class Jiggle {
             st.w[k] = snap ? share : ramp(st.w[k], share, dt);
             if (snap || st.w[k] == 0 || st.p0[k].distanceSquared(P) > JUMP_M * JUMP_M) {
                 st.place(k, P, T);
-            } else {
+            } else if (dt > 0) {
                 st.step(k, P, T, axis == null ? null : AXIS, dt);
             }
             st.t0[k].sub(st.p0[k], FROM);
@@ -253,9 +255,9 @@ final class Jiggle {
         private Jiggle bones;
         @Nullable
         private Vec3 origin;
-        private long nanos;
-        /** Tip, velocity; pivot + rest tip, {@link #POSE_TAU} low-passed. */
-        Vector3f[] x = {}, v = {}, p0 = {}, t0 = {};
+        private double now;
+        /** Tip, velocity; pivot + rest tip, {@link #POSE_TAU} low-passed; the same as posed last frame. */
+        Vector3f[] x = {}, v = {}, p0 = {}, t0 = {}, pp = {}, tp = {};
         /** Swing share shown. */
         float[] w = {};
         /** {@code belt} flap: share pushed open. */
@@ -272,6 +274,8 @@ final class Jiggle {
             v = fresh(n);
             p0 = fresh(n);
             t0 = fresh(n);
+            pp = fresh(n);
+            tp = fresh(n);
             w = new float[n];
             push = new float[n];
         }
@@ -287,6 +291,19 @@ final class Jiggle {
             v[k].zero();
             p0[k].set(p);
             t0[k].set(t);
+            pp[k].set(p);
+            tp[k].set(t);
+        }
+
+        /** {@code f} following {@code from -> to} over {@code dt} with lag {@link #POSE_TAU}; {@code from} = {@code to} after. */
+        private static Vector3f follow(Vector3fc f, Vector3f from, Vector3fc to, float dt, Vector3f out) {
+            float keep = (float) Math.exp(-dt / POSE_TAU), lag = POSE_TAU / dt * (1 - keep);
+            // lag behind the pose: d -> d keep + (to - from) lag
+            float x = (from.x - f.x()) * keep + (to.x() - from.x) * lag;
+            float y = (from.y - f.y()) * keep + (to.y() - from.y) * lag;
+            float z = (from.z - f.z()) * keep + (to.z() - from.z) * lag;
+            from.set(to);
+            return out.set(to).sub(x, y, z);
         }
 
         /**
@@ -301,9 +318,8 @@ final class Jiggle {
             float w = (float) (2 * Math.PI) * j.hz(), stiff = w * w, damp = 2 * j.damping() * w;
             float limit = (float) Math.toRadians(j.limit()), soft = SOFT * limit;
             float cosLimit = (float) Math.cos(limit), sinLimit = (float) Math.sin(limit);
-            float follow = 1 - (float) Math.exp(-dt / POSE_TAU);
-            p = p0[k].lerp(p, follow, pf);
-            t = t0[k].lerp(t, follow, tf);
+            p = follow(p0[k], pp[k], p, dt, pf);
+            t = follow(t0[k], tp[k], t, dt, tf);
             p.sub(p0[k], vp).div(dt);
             t.sub(t0[k], vt).div(dt);
             int n = Math.max(1, (int) Math.ceil(dt / SUBSTEP));

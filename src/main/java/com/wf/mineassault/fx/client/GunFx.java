@@ -109,6 +109,11 @@ public final class GunFx {
         return (ticks + pt) / 20F;
     }
 
+    /** {@link #now} without its rounding (4 ms after 9 h): for frame-to-frame differences. */
+    public static double exactNow(float pt) {
+        return (ticks + (double) pt) / 20;
+    }
+
     /** Harness: wall clock of local shot fx, ring by {@link FxProbe#shotsLocal}. */
     public static final long[] SHOT_NANOS = new long[64];
 

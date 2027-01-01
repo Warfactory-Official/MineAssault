@@ -62,7 +62,7 @@ public final class ThirdPersonGuns {
 
     /** This draw's posed gun; null => idle appearance. */
     private record Posed(Player player, GunRig rig, GunDrawState state, float now, double feet, BeltView belt,
-                         Jiggle.State jiggle) {
+                         Jiggle.State jiggle, double exact) {
     }
 
     @Nullable
@@ -153,7 +153,7 @@ public final class ThirdPersonGuns {
         rig.touch(1, ZERO, 0);
         rig.resolveArmTargets(IDENTITY, SAMPLE);
         ds.poseUnder(def, s, rig, SAMPLE, null, UNDER_SAMPLE, now, 0, SAMPLE.action, false, rounds);
-        posed = new Posed(p, rig, ds, now, Mth.lerp(pt, p.yOld, p.getY()), en.belt, en.jiggle);
+        posed = new Posed(p, rig, ds, now, Mth.lerp(pt, p.yOld, p.getY()), en.belt, en.jiggle, GunFx.exactNow(pt));
         return true;
     }
 
@@ -222,7 +222,7 @@ public final class ThirdPersonGuns {
         pose.translate(0.5F, 0.5F, 0.5F);
         appearance.transform(stack, ctx, pose);
         Matrix4f m = pose.last().pose();
-        Jiggle.apply(rig, ps.jiggle(), m, Minecraft.getInstance().gameRenderer.getMainCamera(), ps.belt());
+        Jiggle.apply(rig, ps.jiggle(), m, Minecraft.getInstance().gameRenderer.getMainCamera(), ps.belt(), ps.exact());
         DirectRenderer.submitPalette(appearance.skinned(stack, rig.model), rig.palette, rig.morphs, m, light, overlay, appearance.tint(stack, ctx),
                 DirectPass.LEVEL, appearance.variant(stack, ctx), TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, null);
         ds.drawDrop(m, light, overlay, 0xFFFFFFFF, DirectPass.LEVEL);

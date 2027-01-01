@@ -2,6 +2,7 @@ package com.wf.mineassault.gun;
 
 import com.wf.mineassault.pack.ServerConfig;
 import com.wf.wflib.ammo.api.AmmoItems;
+import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.magazine.api.LoadPreset;
 import com.wf.wflib.magazine.api.MagContents;
@@ -32,10 +33,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Timed load / unload of the main-hand magazine, one round per {@link #roundTicks} seated as it elapses: stopped =>
- * seated rounds stay. Preset null = unload.
+ * seated rounds stay. Preset null = unload. Creative: at once, any kind, old contents replaced.
  */
 public final class MagLoad {
     public enum End {
@@ -73,9 +75,45 @@ public final class MagLoad {
         }
     }
 
+    private static final RoundStore ENDLESS = new RoundStore() {
+        @Override
+        @Nullable
+        public ResourceLocation first(Predicate<AmmoVariant> ok) {
+            return null;
+        }
+
+        @Override
+        public int count(ResourceLocation round) {
+            return Integer.MAX_VALUE;
+        }
+
+        @Override
+        public int take(ResourceLocation round, int n) {
+            return n;
+        }
+
+        @Override
+        public void give(ResourceLocation round, int n) {
+        }
+    };
+
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
 
     private MagLoad() {
+    }
+
+    public static boolean instant(Player p) {
+        return p.getAbilities().instabuild;
+    }
+
+    /** What {@code p} loads from and unloads to. */
+    public static RoundStore rounds(Player p) {
+        return instant(p) ? ENDLESS : new PlayerRounds(p);
+    }
+
+    /** Contents a load by {@code p} starts on. */
+    public static MagContents base(Player p, MagContents c) {
+        return instant(p) ? new MagContents(List.of(), c.links()) : c;
     }
 
     public static int ticks(double seconds) {
@@ -147,7 +185,7 @@ public final class MagLoad {
         if (!(mag.getItem() instanceof Magazine m)) {
             return "no_magazine";
         }
-        if (p.isSprinting()) {
+        if (p.isSprinting() && !instant(p)) {
             return "sprinting";
         }
         MagContents c = MagFill.contents(mag);
@@ -157,10 +195,11 @@ public final class MagLoad {
         if (!MagFill.fits(m, preset.primary()) || preset.mix() != null && !MagFill.fits(m, preset.mix().round())) {
             return "calibre";
         }
+        c = base(p, c);
         if (c.free(m.perLink()) == 0) {
             return "full";
         }
-        return more(c, preset, m.perLink(), new PlayerRounds(p)) ? null : "no_rounds";
+        return more(c, preset, m.perLink(), rounds(p)) ? null : "no_rounds";
     }
 
     /** Use with a magazine never reaches the item: hold / tap are {@code MagLoadClient}'s. */
@@ -179,7 +218,37 @@ public final class MagLoad {
             p.displayClientMessage(Component.translatable("mineassault.load.refused." + no), true);
             return;
         }
+        if (instant(p)) {
+            loadNow(p, preset);
+            return;
+        }
         SESSIONS.put(p.getUUID(), new Session(p, seq, p.getMainHandItem(), preset));
+    }
+
+    private static void loadNow(ServerPlayer p, @Nullable LoadPreset preset) {
+        ItemStack mag = p.getMainHandItem();
+        int perLink = ((Magazine) mag.getItem()).perLink();
+        MagContents old = MagFill.contents(mag);
+        MagContents c = base(p, old);
+        if (preset != null) {
+            c = c.load(preset, c.free(perLink), perLink);
+        }
+        mag.set(MagazineItems.CONTENTS.get(), c);
+        playSeated(p, mag, preset == null);
+        p.displayClientMessage(preset == null
+                ? Component.translatable("mineassault.load.end.unloaded", 0, 0, "−" + old.total())
+                : Component.translatable("mineassault.load.end.done", c.total(), c.capacity(perLink), kinds(preset)), true);
+    }
+
+    private static Component kinds(LoadPreset preset) {
+        Component primary = AmmoItems.stack(preset.primary(), 1).getHoverName();
+        return preset.mix() == null ? primary : Component.empty().append(primary).append(" + ")
+                .append(AmmoItems.stack(preset.mix().round(), 1).getHoverName());
+    }
+
+    private static void playSeated(ServerPlayer p, ItemStack mag, boolean unload) {
+        SoundSpec sound = PackingSound.of(mag, unload);
+        p.playSound(SoundEvent.createFixedRangeEvent(sound.event(), sound.range()), sound.volume(), 1);
     }
 
     public static void stop(ServerPlayer p, End why) {
@@ -236,8 +305,7 @@ public final class MagLoad {
         MagContents c = step(MagFill.contents(s.mag), s.preset, perLink, store);
         if (c != null) {
             s.mag.set(MagazineItems.CONTENTS.get(), c);
-            SoundSpec sound = PackingSound.of(s.mag, s.preset == null);
-            p.playSound(SoundEvent.createFixedRangeEvent(sound.event(), sound.range()), sound.volume(), 1);
+            playSeated(p, s.mag, s.preset == null);
         } else {
             c = MagFill.contents(s.mag);
         }

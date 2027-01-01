@@ -77,6 +77,22 @@ class JiggleTest {
         assertTrue(rest > 6 && rest < 11, "rests at " + rest);
     }
 
+    /** Frames 8-26 ms, the pose drawn on their clock: an even walk never moves the part. */
+    @Test
+    void unevenFramesDoNotKickAWalkingGun() {
+        Jiggle.State st = state(new GunDef.Jiggle(7, 0.12F, 5, null, 0, false, 0, false));
+        java.util.Random random = new java.util.Random(1);
+        float t = 0, worst = 0;
+        while (t < 6) {
+            float dt = 0.008F + 0.018F * random.nextFloat();
+            t += dt;
+            Vector3f p = new Vector3f(4.3F * t, 0, 0);
+            st.step(0, p, new Vector3f(p).add(0, ARM, 0), null, dt);
+            if (t > 3) worst = Math.max(worst, angle(st));
+        }
+        assertTrue(worst < 0.1F, "shakes " + worst + " deg");
+    }
+
     /** Walk bob 2 Hz +-2 cm: tick-sampled + lerped (velocity steps each 50 ms) vs smooth => same swing, within 10%. */
     @Test
     void tickLerpedMotionDoesNotChatter() {

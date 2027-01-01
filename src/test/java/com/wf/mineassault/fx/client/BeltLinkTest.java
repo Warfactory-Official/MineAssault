@@ -1,5 +1,6 @@
 package com.wf.mineassault.fx.client;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.wf.mineassault.pack.def.MagazineDef;
@@ -7,6 +8,9 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -46,5 +50,26 @@ class BeltLinkTest {
         }
         assertTrue(belts >= 15, "belt magazines: " + belts);
         assertEquals(List.of(), missing);
+    }
+
+    @Test
+    void emptyLinksCarryNothingOfTheRound() throws IOException {
+        List<String> loose = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(PACKS)) {
+            for (Path p : files.filter(p -> p.toString().endsWith("_empty.glb")).toList()) {
+                ByteBuffer glb = ByteBuffer.wrap(Files.readAllBytes(p)).order(ByteOrder.LITTLE_ENDIAN);
+                JsonObject doc = JsonParser.parseString(new String(glb.array(), 20, glb.getInt(12), StandardCharsets.UTF_8)).getAsJsonObject();
+                float shell = Float.NaN;
+                for (JsonElement mesh : doc.getAsJsonArray("meshes")) {
+                    for (JsonElement prim : mesh.getAsJsonObject().getAsJsonArray("primitives")) {
+                        JsonObject box = doc.getAsJsonArray("accessors").get(prim.getAsJsonObject().getAsJsonObject("attributes")
+                                .get("POSITION").getAsInt()).getAsJsonObject();
+                        if (Float.isNaN(shell)) shell = box.getAsJsonArray("max").get(2).getAsFloat();
+                        else if (box.getAsJsonArray("min").get(2).getAsFloat() > shell) loose.add(p.getFileName().toString());
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), loose);
     }
 }

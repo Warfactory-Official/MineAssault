@@ -21,6 +21,7 @@
   "gui.mineassault.load.bench": "Magazine loading",
   "gui.mineassault.load.fires_first": "TOP FIRES FIRST",
   "gui.mineassault.load.carried": "ROUNDS CARRIED",
+  "gui.mineassault.load.all": "ALL ROUNDS",
   "gui.mineassault.load.primary": "PRIMARY",
   "gui.mineassault.load.mix": "MIX",
   "gui.mineassault.load.pattern": "MIX PATTERN",
