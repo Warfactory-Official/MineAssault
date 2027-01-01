@@ -126,8 +126,7 @@ def build() -> bytes:
            'nodes': [{'name': 'player_arms', 'children': []}], 'meshes': [], 'skins': [],
            'materials': [{'name': m, 'extras': {'textureSlot': m},
                           'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': 1.0},
-                          **({'alphaMode': 'MASK', 'alphaCutoff': 0.1, 'doubleSided': True}
-                             if 'sleeve' in m else {})} for m in MATERIALS]}
+                          'alphaMode': 'MASK', 'alphaCutoff': 0.1, 'doubleSided': 'sleeve' in m} for m in MATERIALS]}
     writer = Writer(doc)
     nodes = doc['nodes']
     for side in SIDES:
