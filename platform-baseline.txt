@@ -294,6 +294,8 @@ src/main/java/com/wf/mineassault/pack/gametest/PackGameTest.java:net.minecraft.w
 src/main/java/com/wf/mineassault/pack/gametest/PackGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/mineassault/pack/gametest/SspGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/mineassault/pack/gametest/SspGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/mineassault/pack/gametest/SuitFamilyGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/mineassault/pack/gametest/SuitFamilyGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/mineassault/pack/gametest/SuitGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/mineassault/pack/gametest/SuitGameTest.java:net.neoforged.neoforge.capabilities.Capabilities
 src/main/java/com/wf/mineassault/pack/gametest/SuitGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate

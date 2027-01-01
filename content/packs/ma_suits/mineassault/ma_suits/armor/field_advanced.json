@@ -1,0 +1,50 @@
+{
+ "slot": "chest",
+ "model": "ma_suits:models/armor/field_advanced.glb",
+ "durability": 180,
+ "wornFloor": 0.2,
+ "occupies": [
+  "legs",
+  "feet"
+ ],
+ "protection": {
+  "kinetic": {
+   "dt": 6,
+   "dr": 0.15,
+   "hardness": 3,
+   "blunt": 0.3,
+   "rating": 3.0
+  },
+  "sharp": {
+   "dt": 3,
+   "dr": 0.3,
+   "hardness": 2
+  },
+  "impact": {
+   "dt": 1,
+   "dr": 0.12
+  },
+  "blast": {
+   "dt": 2,
+   "dr": 0.12,
+   "hardness": 3
+  },
+  "electric": {
+   "dr": 0.35
+  },
+  "thermal": {
+   "dr": 0.42,
+   "tier": 38,
+   "hardness": 2
+  },
+  "chemical": {
+   "dr": 0.45,
+   "tier": 90
+  },
+  "radiation": {
+   "dr": 0.45,
+   "tier": 90
+  }
+ },
+ "weight": 10.0
+}
