@@ -1,0 +1,26 @@
+{
+ "slot": "chest",
+ "model": "ma_suits:models/armor/chemical_basic.glb",
+ "durability": 40,
+ "occupies": [
+  "head",
+  "legs",
+  "feet"
+ ],
+ "protection": {
+  "sharp": {
+   "dr": 0.05
+  },
+  "impact": {
+   "dr": 0.05
+  },
+  "electric": {
+   "dr": 0.15
+  },
+  "chemical": {
+   "dr": 0.7,
+   "tier": 180
+  }
+ },
+ "weight": 5.0
+}

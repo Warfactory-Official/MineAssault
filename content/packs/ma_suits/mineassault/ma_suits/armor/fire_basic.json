@@ -1,0 +1,32 @@
+{
+ "slot": "chest",
+ "model": "ma_suits:models/armor/fire_basic.glb",
+ "durability": 40,
+ "occupies": [
+  "head",
+  "legs",
+  "feet"
+ ],
+ "protection": {
+  "sharp": {
+   "dr": 0.05
+  },
+  "impact": {
+   "dr": 0.1
+  },
+  "electric": {
+   "dr": 0.05
+  },
+  "thermal": {
+   "dt": 0.5,
+   "dr": 0.7,
+   "tier": 70,
+   "hardness": 12
+  }
+ },
+ "weight": 7.0,
+ "gear": {
+  "carrier": "blocked",
+  "backpack": "blocked"
+ }
+}

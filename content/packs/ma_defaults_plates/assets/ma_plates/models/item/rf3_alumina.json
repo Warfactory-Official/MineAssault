@@ -1,0 +1,6 @@
+{
+  "parent": "ma_plates:item/ceramic",
+  "textures": {
+    "plate": "ma_plates:item/rf3_alumina"
+  }
+}

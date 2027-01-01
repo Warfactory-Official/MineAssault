@@ -1,0 +1,34 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "armor/suits",
+  "ingredients": [
+    {
+      "tag": "minecraft:wool",
+      "count": 10
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 8
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 10
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 4
+    },
+    {
+      "item": "minecraft:slime_ball",
+      "count": 8
+    },
+    {
+      "item": "minecraft:glass_pane",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ma_suits:field_advanced",
+    "count": 1
+  }
+}

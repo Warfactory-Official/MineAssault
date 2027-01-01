@@ -1,0 +1,22 @@
+{
+  "type": "mineassault:armor_smithing_table",
+  "group": "armor/suits",
+  "ingredients": [
+    {
+      "tag": "minecraft:wool",
+      "count": 8
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 6
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "ma_suits:gunfight_light",
+    "count": 1
+  }
+}

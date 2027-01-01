@@ -1,13 +1,13 @@
 {
  "slot": "insert",
- "durability": 34,
+ "durability": 22,
  "weight": 2.8,
  "wornFloor": 0.0,
  "protection": {
   "kinetic": {
    "dt": 35.0,
    "dr": 0.2,
-   "hardness": 2,
+   "hardness": 6,
    "blunt": 0.08,
    "rating": 14.5,
    "cores": {
