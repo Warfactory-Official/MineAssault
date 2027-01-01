@@ -28,6 +28,8 @@ public final class SuitFamilyGameTest {
     private static final String LIGHT = "ma_suits:gunfight_light";
     private static final String MEDIUM = "ma_suits:gunfight_medium";
     private static final String FIELD = "ma_suits:field_basic";
+    private static final String FIELD_ADVANCED = "ma_suits:field_advanced";
+    private static final String GUNFIGHT_HEAVY = "ma_suits:gunfight_heavy";
     private static final String HEAVY = "ma_suits:primitive_heavy";
     private static final String CHEMICAL = "ma_suits:chemical_basic";
     private static final String FIRE = "ma_suits:fire_basic";
@@ -99,6 +101,40 @@ public final class SuitFamilyGameTest {
         }
         h.assertTrue(stack(h, FIELD).getMaxDamage() >= 2 * stack(h, green).getMaxDamage(), "wears out as fast as SSP");
         ServerPlayer p = wearing(h, FIELD);
+        h.assertTrue(WornGear.MASK.clash(p, stack(h, MASK)).isEmpty(), "refuses the mask");
+        h.assertTrue(WornGear.CARRIER.clash(p, stack(h, VEST)).isEmpty(), "refuses a vest");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void heavyGunfightSuitBeatsMediumAndScrapIron(GameTestHelper h) {
+        covers(h, GUNFIGHT_HEAVY, false);
+        h.assertFalse(ArmorProfiles.specFor(stack(h, GUNFIGHT_HEAVY)).sealed(), "sealed: bullets would hole it");
+        for (ProtectionType type : List.of(ProtectionType.KINETIC, ProtectionType.SHARP, ProtectionType.IMPACT, ProtectionType.BLAST)) {
+            double heavy = through(h, GUNFIGHT_HEAVY, type);
+            h.assertTrue(heavy < through(h, MEDIUM, type), type + " through " + heavy);
+            var row = ArmorProfiles.specFor(stack(h, GUNFIGHT_HEAVY)).row(type);
+            var crude = ArmorProfiles.specFor(stack(h, HEAVY)).row(type);
+            h.assertTrue(row.dt() >= crude.dt() && row.dr() >= crude.dr(), type + " trails the crude suit");
+        }
+        h.assertTrue(through(h, GUNFIGHT_HEAVY, ProtectionType.CHEMICAL) == HIT, "chemical protection");
+        h.assertTrue(WornGear.CARRIER.clash(wearing(h, GUNFIGHT_HEAVY), stack(h, VEST)).isEmpty(), "refuses a vest");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void advancedFieldSuitBeatsTheFirstButTrailsTheSpecialists(GameTestHelper h) {
+        covers(h, FIELD_ADVANCED, false);
+        h.assertTrue(ArmorProfiles.specFor(stack(h, FIELD_ADVANCED)).sealed(), "not sealed");
+        for (ProtectionType type : List.of(ProtectionType.KINETIC, ProtectionType.SHARP, ProtectionType.IMPACT, ProtectionType.BLAST)) {
+            double hit = through(h, FIELD_ADVANCED, type);
+            h.assertTrue(hit < through(h, FIELD, type) && hit > through(h, LIGHT, type), type + " through " + hit);
+        }
+        for (ProtectionType type : List.of(ProtectionType.THERMAL, ProtectionType.CHEMICAL, ProtectionType.RADIATION, ProtectionType.ELECTRIC)) {
+            double hazard = through(h, FIELD_ADVANCED, type);
+            h.assertTrue(hazard < through(h, FIELD, type) && hazard > through(h, "ma_stalker_remix:ssp_green", type), type + " through " + hazard);
+        }
+        ServerPlayer p = wearing(h, FIELD_ADVANCED);
         h.assertTrue(WornGear.MASK.clash(p, stack(h, MASK)).isEmpty(), "refuses the mask");
         h.assertTrue(WornGear.CARRIER.clash(p, stack(h, VEST)).isEmpty(), "refuses a vest");
         h.succeed();
