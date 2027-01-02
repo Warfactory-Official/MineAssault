@@ -45,7 +45,8 @@ public final class ClientConfig {
         GUN_SUPERSAMPLE = b.comment("First-person gun drawn at this multiple of the screen resolution and averaged down (anti-aliasing"
                 + " for thin sights); 1 = off. Cost grows with the square. Not applied with a shader pack.")
                 .defineInRange("gunSupersample", 2, 1, 4);
-        REAR_BLUR = b.comment("Iron sights aimed: rear sight defocus blur radius, screen px; 0 = off. Needs gunSupersample >= 2.")
+        REAR_BLUR = b.comment("Aiming: blur of the out-of-focus rear iron sight (radius, screen px; needs gunSupersample >= 2) and of the gun"
+                + " and sight housing around a fitted sight; 0 = off. Fitted sights: not applied with a shader pack.")
                 .defineInRange("rearBlur", 1.5, 0.0, 4.0);
         PORT_PRESENTATION = b.comment("First person: while the action is worked by hand, the gun is brought up and canted so"
                 + " its ejection port faces you; 0 = off (default), 1 = full. Not while aiming or firing.")

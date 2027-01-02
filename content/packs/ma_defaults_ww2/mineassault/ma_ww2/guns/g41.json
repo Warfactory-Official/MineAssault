@@ -35,7 +35,7 @@
     }
   },
   "ads": {
-    "time": 0.15,
+    "time": 0.2,
     "zoom": 1.33,
     "ladder": "wflib:7.92x57/ball"
   },

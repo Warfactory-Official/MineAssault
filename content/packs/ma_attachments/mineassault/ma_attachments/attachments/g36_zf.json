@@ -47,6 +47,7 @@
       3.0
     ],
     "pip": true,
+    "eyeRelief": 0.045,
     "reticle": "mineassault:textures/reticle/g36_zf.png",
     "reticleSize": 240,
     "channels": [

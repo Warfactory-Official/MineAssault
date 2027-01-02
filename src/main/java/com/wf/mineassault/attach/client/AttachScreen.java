@@ -25,6 +25,7 @@ import com.wf.mineassault.pack.def.Slot;
 import com.wf.mineassault.view.ItemExtensions;
 import com.wf.mineassault.view.NodePoints;
 import com.wf.mineassault.view.PackItemAppearance;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -75,6 +76,7 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
     /** Slot markers parallel to {@link #paths}: x, y GUI px; {@link #NO_MARKER} = none. */
     private float[] markers = new float[0];
     private static final float NO_MARKER = -1e6F;
+    private static final int EYE_PX = 4;
     /** Rail per entry of {@link #paths}, GUI px: start xy, end xy; {@link #NO_MARKER} = not on a rail. */
     private float[] rails = new float[0];
     @Nullable
@@ -84,6 +86,11 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
     private final float[] cheekLine = new float[4], cheekMarker = {NO_MARKER, NO_MARKER};
     private boolean draggingCheek;
     private int cheekNotch;
+    /** ADS eye of each fitted sight mount, rebuilt per frame. */
+    private final List<EyeLine> eyes = new ArrayList<>();
+    @Nullable
+    private List<Slot> draggingEye;
+    private int eyeNotch;
     private boolean rotating;
     /** Tile per entry of {@link #paths}: x, y GUI px (top-left). */
     private int[] tileXY = new int[0];
@@ -97,6 +104,10 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
 
     /** Accepted attachment of the selected slot: {@code inv} slot (-1 offhand, -2 none), fitted there. */
     private record Entry(ItemStack stack, AttachmentDef def, int inv, boolean fitted) {
+    }
+
+    /** GUI px: {@code range} = front limit xy, rear limit xy; {@code lens} xy; {@code eye} xy. */
+    private record EyeLine(List<Slot> path, EyeRelief relief, float[] range, float[] lens, float[] eye) {
     }
 
     public AttachScreen() {
@@ -300,6 +311,12 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
             openPicker();
             return true;
         }
+        EyeLine eye = eyeAt(mx, my);
+        if (eye != null) {
+            draggingEye = eye.path;
+            eyeNotch = Tree.mount(shown.attachments(), eye.path).relief();
+            return true;
+        }
         if (onCheek(mx, my)) {
             draggingCheek = true;
             cheekNotch = shown.cheek();
@@ -328,7 +345,8 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         }
         Mount current = Tree.mount(shown.attachments(), path);
         Map<Slot, Mount> tree = current == null ? shown.attachments() : Tree.with(shown.attachments(), path, null);
-        int notch = Fit.seatNotch(def, tree, path, e.def);
+        Map<Slot, Mount> room = Fit.roomBehind(def, tree, path, e.def);
+        int notch = Fit.seatNotch(def, room, path, e.def);
         if (notch < 0) {
             status = Component.translatable("mineassault.refusal."
                     + (Tree.slot(def, tree, path).rail() == null ? "occupied" : "rail_range"));
@@ -341,6 +359,11 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         if (current != null) {
             send(GunTune.Op.REMOVE, path, 0, 0);
         }
+        room.forEach((slot, m) -> {
+            if (m.notch() != tree.get(slot).notch()) {
+                send(GunTune.Op.SLIDE, List.of(slot), m.notch(), 0);
+            }
+        });
         if (e.inv == -2) {
             send(GunTune.Op.SPAWN, path, BuiltInRegistries.ITEM.getId(e.stack.getItem()), notch);
         } else {
@@ -352,6 +375,15 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
         if (dragging != null) {
             dragNotch = nearestNotch(dragging, mx, my);
+            return true;
+        }
+        if (draggingEye != null) {
+            for (EyeLine x : eyes) {
+                float t = x.path.equals(draggingEye) ? along(x.range, mx, my) : Float.NaN;
+                if (!Float.isNaN(t)) {
+                    eyeNotch = x.relief.notch(x.relief.hi() + (x.relief.lo() - x.relief.hi()) * Math.clamp(t, 0, 1));
+                }
+            }
             return true;
         }
         if (draggingCheek) {
@@ -375,6 +407,13 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
                 send(GunTune.Op.SLIDE, dragging, dragNotch, 0);
             }
             dragging = null;
+        }
+        if (draggingEye != null) {
+            Mount m = Tree.mount(shown.attachments(), draggingEye);
+            if (m != null && eyeNotch != m.relief()) {
+                send(GunTune.Op.RELIEF, draggingEye, eyeNotch, 0);
+            }
+            draggingEye = null;
         }
         if (draggingCheek && cheekNotch != shown.cheek()) {
             send(GunTune.Op.CHEEK, List.of(), cheekNotch, 0);
@@ -418,6 +457,16 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         float bx = line[2] - line[0], by = line[3] - line[1];
         float len = bx * bx + by * by;
         return len < 1 ? Float.NaN : (float) (((mx - line[0]) * bx + (my - line[1]) * by) / len);
+    }
+
+    @Nullable
+    private EyeLine eyeAt(double mx, double my) {
+        for (EyeLine x : eyes) {
+            if (Math.abs(mx - x.eye[0]) <= EYE_PX + 2 && Math.abs(my - x.eye[1]) <= EYE_PX + 2) {
+                return x;
+            }
+        }
+        return null;
     }
 
     private boolean onCheek(double mx, double my) {
@@ -500,6 +549,9 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         if (dragging != null) {
             Mount m = Tree.mount(shown.attachments(), dragging);
             Guns.set(gun, shown.withTree(Tree.with(shown.attachments(), dragging, m.withNotch(dragNotch))));
+        } else if (draggingEye != null && Tree.mount(shown.attachments(), draggingEye) != null) {
+            Guns.set(gun, shown.withTree(Tree.with(shown.attachments(), draggingEye,
+                    Tree.mount(shown.attachments(), draggingEye).withRelief(eyeNotch))));
         }
         drawGun(g, gun);
         PackItemAppearance app = ItemExtensions.appearance(gun.getItem());
@@ -514,6 +566,7 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         drawPanel(g, pl.getMainHandItem());
         drawPicker(g, mx, my);
         markerTooltip(g, gun, mx, my);
+        eyeTooltip(g, mx, my);
     }
 
     private void drawGun(GuiGraphics g, ItemStack gun) {
@@ -557,6 +610,7 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         rails = new float[paths.size() * 4];
         Arrays.fill(markers, NO_MARKER);
         Arrays.fill(rails, NO_MARKER);
+        eyes.clear();
         PackItemAppearance app = ItemExtensions.appearance(gun.getItem());
         Matrix4f[] palette = app == null ? null : app.idlePalette();
         GemRenderGltfModel model = app == null ? null : app.model(gun, ItemDisplayContext.GUI);
@@ -566,6 +620,7 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
         GunState s = Guns.state(gun);
         Matrix4fc placed = app.placed();
         drawCheek(g, palette, placed, s, mx, my);
+        drawEyes(g, placed, s);
         for (int i = 0; i < paths.size(); i++) {
             List<Slot> path = paths.get(i);
             GunDef.SlotDef sd = Tree.slot(def, s.attachments(), path);
@@ -627,6 +682,76 @@ public final class AttachScreen extends Screen implements SharpTextScreen {
             lines.add(Component.translatable("mineassault.attach.drag"));
         }
         g.renderComponentTooltip(font, lines, mx, my);
+    }
+
+    /** Lens -> eye line + eye dot of every fitted sight, coloured by {@link EyeRelief.Grade}; dragged: + reach limits. */
+    private void drawEyes(GuiGraphics g, Matrix4fc placed, GunState s) {
+        for (Sights.Sight x : Sights.list(def, s)) {
+            EyeRelief e = eyes.stream().anyMatch(o -> o.path.equals(x.path())) ? null : EyeRelief.of(def, s, x);
+            if (e == null) {
+                continue;
+            }
+            Matrix4f frame = x.eyeFrame();
+            Vector3f forward = frame.transformDirection(new Vector3f(0, 0, -1)).normalize()
+                    .div(1000 * def.metresPerUnit());
+            Vector3f origin = frame.getTranslation(new Vector3f()).fma(-e.authored(), forward);
+            float[] hi = onLine(placed, origin, forward, e.hi()), lo = onLine(placed, origin, forward, e.lo());
+            EyeLine line = new EyeLine(x.path(), e, new float[]{hi[0], hi[1], lo[0], lo[1]},
+                    onLine(placed, origin, forward, e.lens()), onLine(placed, origin, forward, e.at()));
+            eyes.add(line);
+            int c = colour(e.grade(e.at()));
+            if (x.path().equals(draggingEye)) {
+                line(g, hi[0], hi[1] + EYE_PX + 3, lo[0], lo[1] + EYE_PX + 3, 1.5F, 0xFFFFFFFF);
+            }
+            line(g, line.lens[0], line.lens[1], line.eye[0], line.eye[1], 2, c);
+            disc(g, line.eye[0], line.eye[1], EYE_PX + 1, 0xFF000000);
+            disc(g, line.eye[0], line.eye[1], EYE_PX, c);
+        }
+    }
+
+    private float[] onLine(Matrix4fc placed, Vector3f origin, Vector3f forward, float mm) {
+        placed.transformPosition(p.set(origin).fma(mm, forward));
+        return new float[]{p.x, p.y};
+    }
+
+    private static int colour(EyeRelief.Grade grade) {
+        return switch (grade) {
+            case OPTIMAL -> 0xFF18A8D8;
+            case GOOD -> 0xFF40C040;
+            case BAD -> 0xFFD02020;
+        };
+    }
+
+    private static void disc(GuiGraphics g, float x, float y, int r, int argb) {
+        int cx = Math.round(x), cy = Math.round(y);
+        for (int dy = -r; dy < r; dy++) {
+            int w = (int) Math.round(Math.sqrt(r * r - (dy + 0.5) * (dy + 0.5)));
+            g.fill(cx - w, cy + dy, cx + w, cy + dy + 1, argb);
+        }
+    }
+
+    private void eyeTooltip(GuiGraphics g, int mx, int my) {
+        EyeLine x = null;
+        for (EyeLine o : eyes) {
+            x = o.path.equals(draggingEye) ? o : x;
+        }
+        if (draggingEye == null && pick == null && tileAt(mx, my) < 0 && markerAt(mx, my) == null) {
+            x = eyeAt(mx, my);
+        }
+        if (x == null) {
+            return;
+        }
+        EyeRelief e = x.relief;
+        EyeRelief.Grade grade = e.grade(e.at());
+        g.renderComponentTooltip(font, List.of(
+                Component.translatable("mineassault.attach.eye", Math.round(e.lens() - e.at())),
+                Component.translatable("mineassault.attach.eye." + grade.name().toLowerCase(java.util.Locale.ROOT))
+                        .withStyle(switch (grade) {
+                            case OPTIMAL -> ChatFormatting.AQUA;
+                            case GOOD -> ChatFormatting.GREEN;
+                            case BAD -> ChatFormatting.RED;
+                        }),
+                Component.translatable("mineassault.attach.eye_drag")), mx, my);
     }
 
     /** Cheek marker at the picked ADS eye notch; notch ticks while dragged. None without CHEEK_END. */

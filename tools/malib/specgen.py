@@ -28,7 +28,7 @@ REAR_SIGHT_BONE, FRONT_SIGHT_BONE = re.compile(r'^rear ?sight'), re.compile(r'^f
 SIGHT_PAD = 0.003  # of the length, around a sight bone's z span
 # integral optic attachment (shipped sniper scope entries)
 SCOPE = {'kind': 'sight', 'slot': 'sight', 'lens': {'disc': True}, 'eyeMm': 90, 'span': True}
-SCOPE_DEF = {'modifiers': {'adsTime': {'multiplier': 1.25}}, 'pip': True,
+SCOPE_DEF = {'modifiers': {'adsTime': {'multiplier': 1.35}}, 'pip': True, 'eyeRelief': 0.085,
              'reticle': 'mineassault:textures/reticle/mil_hash.png', 'reticleSize': 412.5}
 OBSTRUCTED = 'line of sight hits'
 
@@ -206,7 +206,7 @@ def integral_optic(facts: dict, gun: dict, template: dict, body: Body) -> tuple 
     entry = {'source': f'prepared_{facts["source"]["creator"]}/{facts["source"]["model"]}', 'part': parts[0],
              'scale': facts['lengthM'] / report_row(prepared_dir(facts))['length'], **SCOPE, 'name': o['name'],
              'def': {'massKg': o['massKg'], 'modifiers': SCOPE_DEF['modifiers'],
-                     'sight': {'zoom': o['zoom'], **{k: SCOPE_DEF[k] for k in ('pip', 'reticle', 'reticleSize')},
+                     'sight': {'zoom': o['zoom'], **{k: SCOPE_DEF[k] for k in ('pip', 'eyeRelief', 'reticle', 'reticleSize')},
                                'channels': [{'id': 'main', 'zoom': o['zoom']}]}}}
     sight_slot(gun, template, sight_socket(body), key)
     gun['defaults'] = {'sight': f'{optics["namespace"]}:{key}'}

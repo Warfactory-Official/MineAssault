@@ -287,7 +287,8 @@ Per variant: every round def naming it (the variant def + references), load orde
 - Frames: every role finite, invertible, uniform scale, orthogonal, non-mirrored (`sight_lens` exempt from uniform / orthogonal). `-Z` follows: `breech -> muzzle`, `sight_rear -> sight_front`, `sight_eye -> sight_lens`, `rail_start -> rail_end`, `mount -> mount_end`, `mount -> muzzle`.
 - Posed roles (`grip_right`, `grip_left`, `mag_socket`, `muzzle`, `eject`, `mount_socket`, `rail_start`, `rail_end`) under a hideable node (`hide`, round / shell nodes, `magazineRender` / placement `hide`) => error: scale 0 collapses them onto that node.
 - Validated in the rest pose, used in the reference pose (`aim` end, else `idle` start): keep frames that relate to each other (bore, irons, cheek, sockets) on one rigid parent.
-- ADS: eye frame (iron: line at the cheek point; optic: `sight_eye`, on a rail at the rail `eye` plane, else the cheek point held within 6 mm of `sight_eye` along the line of sight) at the camera, upright.
+- ADS: eye frame (iron: line at the cheek point; optic: `sight_eye` line, depth per Eye relief) at the camera, upright.
+- Eye relief (`EyeRelief`): PiP => `eyeRelief` behind `sight_lens`; non-PiP => cheek point, >= 100 mm behind the glass (raised rail magnifier: 80 mm behind its body). Reach: 60 mm behind .. 165 mm ahead of the cheek point (off-rail optic: + 30 mm around its own eye), >= 20 mm behind the sight body. `Mount.relief` x 5 mm back, attachment screen eye dot (tune op `RELIEF`). No `cheek` => `sight_eye`.
 - Cheek point: `cheek`; + `cheek_end` => `cheek` + `GunState.cheek` x 10 mm toward `cheek_end`, `floor(length / 10) + 1` notches; per gun item, attachment screen cheek marker (tune op `CHEEK`).
 - `laser` (gun or attachment) => >= 1 `laser` interface frame (beam -Z); frames without `laser` => error.
 - Bipod attachment (`slot: bipod`, fixed gun slot `bipod`, `hostUnits`): legs swing about `bipod` X by 90 deg, splay 12 deg (left -, right +), smoothstep over 0.5 s (`Bipods`); seated => each leg stretched along itself x[0.75, 1.75] so its contact lands on the seat surface, nearer => swung short of 90 deg; gun with one fitted => BIPOD rest allowed, gun `bipod: true` + clip unchanged.
@@ -379,7 +380,7 @@ Section REQUIRED (not validated): MIL-STD-1913, dovetail depth 5.6 mm, crest wid
 Non-1913 mounts (AK side dovetail, HK claw, proprietary) = same rail contract: line at the attachment `mount` seat; off-axis clamp offset (PSO-1 bracket) = in the attachment model, rail line shifted by it.
 
 Gun-level only:
-- `eye`: ADS eye plane along the rail from `start` (behind => < 0); pins the eye of a sight on the rail (optic slides, gun stays at the face). Absent => cheek point (`cheek` required), within 6 mm of the optic's `sight_eye`. Face limit: sight body rear `>= eye + 30` mm (`RAIL_FACE`); `eye` absent => frontmost of `cheek` / `cheek_end` on the rail axis.
+- `eye`: ADS eye plane along the rail from `start` (behind => < 0); replaces the cheek point for sights on the rail. Absent => cheek point (`cheek` required). Face limit: sight body rear `>= eye + 30` mm (`RAIL_FACE`); `eye` absent => frontmost of `cheek` / `cheek_end` on the rail axis.
 - `seat`: default fit position (nearest fitting notch); absent => first fitting notch.
 
 ### slotDef

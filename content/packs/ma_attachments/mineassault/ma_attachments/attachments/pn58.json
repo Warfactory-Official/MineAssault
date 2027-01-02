@@ -44,7 +44,7 @@
   "massKg": 2.0,
   "modifiers": {
     "adsTime": {
-      "multiplier": 1.35
+      "multiplier": 1.45
     }
   },
   "sight": {
@@ -52,6 +52,7 @@
       3.5
     ],
     "pip": true,
+    "eyeRelief": 0.07,
     "reticle": "ma_attachments:textures/reticle/night_pso.png",
     "reticleSize": 180,
     "sensors": [

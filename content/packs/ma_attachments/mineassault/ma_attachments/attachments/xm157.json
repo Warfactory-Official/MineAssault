@@ -44,7 +44,7 @@
   "massKg": 1.0,
   "modifiers": {
     "adsTime": {
-      "multiplier": 1.2
+      "multiplier": 1.3
     }
   },
   "sight": {
@@ -54,6 +54,7 @@
       8
     ],
     "pip": true,
+    "eyeRelief": 0.085,
     "reticle": "mineassault:textures/reticle/mil_tree.png",
     "reticleSize": 412.5,
     "rangefinder": {

@@ -47,6 +47,7 @@
       2.0
     ],
     "pip": true,
+    "eyeRelief": 0.065,
     "reticle": "mineassault:textures/reticle/pso1.png",
     "reticleSize": 180,
     "channels": [

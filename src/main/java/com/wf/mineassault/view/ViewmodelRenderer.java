@@ -19,6 +19,7 @@ import com.wf.mineassault.gun.OffHand;
 import com.wf.mineassault.aim.Ease;
 import com.wf.mineassault.aim.client.SightControl;
 import com.wf.mineassault.anim.GunAnimator;
+import com.wf.mineassault.attach.EyeRelief;
 import com.wf.mineassault.attach.Sights;
 import com.wf.mineassault.attach.Tree;
 import com.wf.mineassault.attach.WeaponLight;
@@ -36,7 +37,6 @@ import com.wf.mineassault.pack.client.ClientConfig;
 import com.wf.mineassault.pack.ModelFrames;
 import com.wf.mineassault.pack.RigNode;
 import com.wf.mineassault.pack.RigRole;
-import com.wf.mineassault.pack.SemanticInterface;
 import com.wf.mineassault.pack.api.event.ServerRulesEvent;
 import com.wf.mineassault.pack.def.*;
 import com.wf.mineassault.view.debug.ViewObserver;
@@ -76,8 +76,10 @@ import org.joml.*;
 import java.lang.Math;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * First-person gun: {@link RenderHandEvent} main hand cancelled, gun submitted to GemRender's HAND pass (flushed at
@@ -1263,7 +1265,7 @@ public final class ViewmodelRenderer {
                 return false;
             }
             frame.set(REF_AIMS.eyeFrames[a]);
-            railEye(def, s, rig, sight, frame);
+            relieve(def, s, rig, sight, frame);
         }
         if (under != null) {
             Mount m = Tree.mount(s.attachments(), under);
@@ -1361,60 +1363,30 @@ public final class ViewmodelRenderer {
     private static final Vector3f LADDER_L = new Vector3f();
     private static final Quaternionf LADDER_Q = new Quaternionf();
 
-    /**
-     * Sight on a rail: eye along the line of sight := the rail's {@code eye} plane, none => {@link #cheekPoint} (gun
-     * stays at the face, the optic slides) within {@link #EYE_SLACK} of the optic's own SIGHT_EYE; raised add-on magnifier on that rail =>
-     * {@link #MAGNIFIER_RELIEF_MM} or more behind its body.
-     */
-    private static void railEye(GunDef def, GunState s, GunRig rig, Sights.Sight sight, Matrix4f frame) {
-        GunDef.SlotDef sd = def.slots().get(sight.path().getFirst());
-        GunDef.Rail r = sd == null || sd.rail() == null ? null : def.rails().get(sd.rail());
-        if (r == null) {
-            return;
+    /** Fitted sight: {@code frame} along its line of sight to {@link EyeRelief#at}. */
+    private static void relieve(GunDef def, GunState s, GunRig rig, Sights.Sight sight, Matrix4f frame) {
+        EyeRelief e = relief(def, s, sight);
+        if (e != null) {
+            Vector3f forward = frame.transformDirection(RELIEF_F.set(0, 0, -1)).normalize();
+            frame.setTranslation(frame.getTranslation(RELIEF_AT)
+                    .fma((e.at() - e.authored()) / (1000 * rig.metres), forward));
         }
-        Vector3f eye = r.eye() == null ? cheekPoint(s, rig, RAIL_B) : onRail(def, rig, sd.rail(), r.eye());
-        Vector3f at = frame.getTranslation(RAIL_C);
-        Vector3f forward = frame.transformDirection(RAIL_D.set(0, 0, -1)).normalize();
-        float along = eye.sub(at).dot(forward);
-        if (r.eye() == null) {
-            along = Math.clamp(along, -EYE_SLACK / rig.metres, EYE_SLACK / rig.metres);
-        }
-        float behind = magnifierRearMm(def, s, sd.rail());
-        if (!Float.isNaN(behind)) {
-            along = Math.min(along, onRail(def, rig, sd.rail(), behind - MAGNIFIER_RELIEF_MM).sub(at).dot(forward));
-        }
-        frame.setTranslation(at.fma(along, forward));
     }
 
-    /** {@code mm} from {@code rail_start} toward {@code rail_end}, reference pose. */
-    private static Vector3f onRail(GunDef def, GunRig rig, String id, float mm) {
-        SemanticInterface rail = rig.semantic.interfaceById(id);
-        Vector3f start = reference[rail.require(RigRole.RAIL_START).nodeSlot()].getTranslation(RAIL_A);
-        return reference[rail.require(RigRole.RAIL_END).nodeSlot()].getTranslation(RAIL_B).sub(start)
-                .mul(mm / def.railLengthMm(id)).add(start);
-    }
-
-    /** Rear face of the raised add-on magnifier on gun rail {@code id}, mm from {@code rail_start}; NaN none. */
-    private static float magnifierRearMm(GunDef def, GunState s, String id) {
-        if (s.magnifier()) {
-            for (Map.Entry<Slot, Mount> e : s.attachments().entrySet()) {
-                AttachmentDef a = e.getValue().def();
-                GunDef.SlotDef sd = def.slots().get(e.getKey());
-                if (a.slot().equals(Slot.MAGNIFIER) && sd != null && id.equals(sd.rail())) {
-                    return e.getValue().notch() * GunDef.Rail.PITCH_MM - a.mountRearMm(def.metresPerUnit());
-                }
-            }
+    /** {@link EyeRelief#of}, kept per {@link SightControl#list} sight. */
+    @Nullable
+    static EyeRelief relief(GunDef def, GunState s, Sights.Sight sight) {
+        if (s != reliefFor) {
+            reliefFor = s;
+            RELIEF.clear();
         }
-        return Float.NaN;
+        return RELIEF.computeIfAbsent(sight, k -> Optional.ofNullable(EyeRelief.of(def, s, k))).orElse(null);
     }
 
-    /** G33 bore rim => ~60 % of the screen height at its 3x. */
-    private static final float MAGNIFIER_RELIEF_MM = 80;
-
-    /** m; cheek point 11 cm behind an ACOG => its lens 15 % of the screen height. */
-    private static final float EYE_SLACK = 0.006F;
-    private static final Vector3f RAIL_A = new Vector3f(), RAIL_B = new Vector3f(), RAIL_C = new Vector3f(),
-            RAIL_D = new Vector3f();
+    @Nullable
+    private static GunState reliefFor;
+    private static final Map<Sights.Sight, Optional<EyeRelief>> RELIEF = new IdentityHashMap<>();
+    private static final Vector3f RELIEF_F = new Vector3f(), RELIEF_AT = new Vector3f();
 
     /**
      * ADS eye point, reference pose: CHEEK, moved {@link GunState#cheek} x {@link GunDef.Rail#PITCH_MM} toward CHEEK_END

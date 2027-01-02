@@ -44,7 +44,7 @@
   "massKg": 0.65,
   "modifiers": {
     "adsTime": {
-      "multiplier": 1.25
+      "multiplier": 1.35
     }
   },
   "sight": {
@@ -53,6 +53,7 @@
       10
     ],
     "pip": true,
+    "eyeRelief": 0.085,
     "reticle": "mineassault:textures/reticle/mil_hash.png",
     "reticleSize": 412.5,
     "channels": [

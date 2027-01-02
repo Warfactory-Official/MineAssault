@@ -60,6 +60,7 @@ public final class AttachServer {
             case UNDER -> Loadout.under(s, t.a() != 0);
             case CHEEK -> Loadout.cheek(def, s, t.a());
             case GRIP -> Loadout.grip(def, s, t.a() != 0);
+            case RELIEF -> Loadout.relief(def, s, t.path(), t.a());
         };
         if (r.refusal() == null) {
             Guns.set(gun, r.state());

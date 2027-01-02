@@ -44,7 +44,7 @@
   "massKg": 0.6,
   "modifiers": {
     "adsTime": {
-      "multiplier": 1.15
+      "multiplier": 1.18
     }
   },
   "sight": {
@@ -52,6 +52,7 @@
       4.0
     ],
     "pip": true,
+    "eyeRelief": 0.07,
     "reticle": "mineassault:textures/reticle/pso1.png",
     "reticleSize": 180,
     "channels": [

@@ -47,6 +47,7 @@
       1.5
     ],
     "pip": true,
+    "eyeRelief": 0.055,
     "reticle": "mineassault:textures/reticle/aug_ring.png",
     "reticleSize": 1031.32,
     "channels": [

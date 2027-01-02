@@ -47,6 +47,7 @@
       1.5
     ],
     "pip": true,
+    "eyeRelief": 0.05,
     "reticle": "mineassault:textures/reticle/german4.png",
     "reticleSize": 412.5,
     "channels": [

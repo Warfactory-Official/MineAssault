@@ -44,7 +44,7 @@
   "massKg": 0.6,
   "modifiers": {
     "adsTime": {
-      "multiplier": 1.2
+      "multiplier": 1.3
     }
   },
   "sight": {
@@ -52,6 +52,7 @@
       4.0
     ],
     "pip": true,
+    "eyeRelief": 0.105,
     "reticle": "mineassault:textures/reticle/german1.png",
     "channels": [
       {

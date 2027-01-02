@@ -44,7 +44,7 @@
   "massKg": 0.65,
   "modifiers": {
     "adsTime": {
-      "multiplier": 1.1
+      "multiplier": 1.15
     }
   },
   "sight": {
@@ -53,6 +53,7 @@
       4.0
     ],
     "pip": true,
+    "eyeRelief": 0.075,
     "reticle": "mineassault:textures/reticle/acog.png",
     "reticleSize": 400,
     "channels": [

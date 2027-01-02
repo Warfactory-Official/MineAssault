@@ -177,6 +177,11 @@ public final class PipScope {
         LENS.draw(model, lens, FL, G, LV, RenderSystem.getProjectionMatrix(), FLEX);
     }
 
+    /** {@link PipLens#lensPx} of the picture in the hand pass; null none. */
+    static float[] lensPx() {
+        return LENS.optic() == null || !LENS.shown() ? null : LENS.lensPx;
+    }
+
     /** {@code cpu ms/frame, gpu ms/frame, samples} since the last call; resets; first call starts GPU timing. */
     public static String stats() {
         return LENS.stats();

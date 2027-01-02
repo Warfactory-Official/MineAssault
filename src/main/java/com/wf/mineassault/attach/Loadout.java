@@ -125,6 +125,18 @@ public final class Loadout {
         return !oneHand || Recoil.oneHandAllowed(def) ? ok(s.withOneHand(oneHand)) : no(Fit.Refusal.TWO_HANDED);
     }
 
+    public static Result relief(GunDef def, GunState s, List<Slot> path, int notch) {
+        for (Sights.Sight x : Sights.list(def, s)) {
+            EyeRelief e = path.equals(x.path()) ? EyeRelief.of(def, s, x) : null;
+            if (e != null) {
+                return notch >= e.min() && notch <= e.max()
+                        ? ok(s.withTree(Tree.with(s.attachments(), path, Tree.mount(s.attachments(), path).withRelief(notch))))
+                        : no(Fit.Refusal.EYE_RANGE);
+            }
+        }
+        return no(Fit.Refusal.NO_SIGHT);
+    }
+
     public static Result cheek(GunDef def, GunState s, int notch) {
         return notch >= 0 && notch < def.cheekNotches() ? ok(s.withCheek(notch)) : no(Fit.Refusal.RAIL_RANGE);
     }

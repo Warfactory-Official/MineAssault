@@ -44,7 +44,7 @@
   "massKg": 0.55,
   "modifiers": {
     "adsTime": {
-      "multiplier": 1.0
+      "multiplier": 1.1
     }
   },
   "sight": {
@@ -52,6 +52,7 @@
       1.0
     ],
     "pip": true,
+    "eyeRelief": 0.07,
     "reticle": "ma_attachments:textures/reticle/drs_ring.png",
     "reticleSize": 1200,
     "sensors": [

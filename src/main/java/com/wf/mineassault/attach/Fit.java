@@ -18,7 +18,7 @@ public final class Fit {
     public enum Refusal {
         NO_GUN, BUSY, BLOCKED, NO_SLOT, OCCUPIED, EMPTY, NOT_ACCEPTED, NO_ITEM, NOT_RAIL, RAIL_RANGE, RAIL_FACE,
         RAIL_OVERLAP, NO_SIGHT, NO_ZERO, NO_MAGNIFIER, NO_INTERFACE, NO_SENSOR, NO_RANGEFINDER, NO_LIGHT, NO_WEAPON,
-        EXCLUDED, TWO_HANDED
+        EXCLUDED, TWO_HANDED, EYE_RANGE
     }
 
     /** Sight body rear ahead of {@link GunDef#railEyeMm}, mm. */
@@ -91,23 +91,95 @@ public final class Fit {
         return null;
     }
 
-    /** Fitting notch nearest the rail {@code seat} (gun-level rail), else {@link #firstNotch}; -1 none. */
+    /**
+     * Fitting notch nearest the rail {@code seat} (gun-level rail, else the rail start; magnifier: nearest its dot); eye ->
+     * magnifier -> dot order preferred, not required; -1 none.
+     */
     public static int seatNotch(GunDef gun, Map<Slot, Mount> tree, List<Slot> path, AttachmentDef a) {
         GunDef.SlotDef sd = Tree.slot(gun, tree, path);
-        Float seat = sd == null || sd.rail() == null || path.size() != 1 || !gun.rails().containsKey(sd.rail()) ? null
-                : gun.rails().get(sd.rail()).seat();
-        if (seat == null) {
+        if (sd == null || sd.rail() == null || path.size() != 1 || !gun.rails().containsKey(sd.rail())) {
             return firstNotch(gun, tree, path, a);
+        }
+        Float seat = gun.rails().get(sd.rail()).seat();
+        if (a.slot().equals(Slot.MAGNIFIER)) {
+            for (Map.Entry<Slot, Mount> e : tree.entrySet()) {
+                GunDef.SlotDef other = gun.slots().get(e.getKey());
+                if (other != null && sd.rail().equals(other.rail()) && dot(e.getValue())) {
+                    seat = (float) e.getValue().notch() * GunDef.Rail.PITCH_MM;
+                }
+            }
         }
         int n = gun.railNotches(sd.rail());
         int best = -1;
+        float least = Float.MAX_VALUE;
         for (int k = 0; k < n; k++) {
-            if (check(gun, tree, path, a, k, false) == null && (best < 0
-                    || Math.abs(k * GunDef.Rail.PITCH_MM - seat) < Math.abs(best * GunDef.Rail.PITCH_MM - seat))) {
+            float cost = Math.abs(k * GunDef.Rail.PITCH_MM - (seat == null ? 0 : seat))
+                    + (ordered(gun, tree, path.getLast(), a, k) ? 0 : 1e6F);
+            if (cost < least && check(gun, tree, path, a, k, false) == null) {
                 best = k;
+                least = cost;
             }
         }
         return best;
+    }
+
+    /** {@code tree} with a dot moved ahead the least that lets magnifier {@code a} sit behind it; same tree => no move. */
+    public static Map<Slot, Mount> roomBehind(GunDef gun, Map<Slot, Mount> tree, List<Slot> path, AttachmentDef a) {
+        GunDef.SlotDef sd = Tree.slot(gun, tree, path);
+        if (path.size() != 1 || sd == null || sd.rail() == null || !a.slot().equals(Slot.MAGNIFIER)
+                || seated(gun, tree, path, a)) {
+            return tree;
+        }
+        for (Map.Entry<Slot, Mount> e : tree.entrySet()) {
+            GunDef.SlotDef other = gun.slots().get(e.getKey());
+            if (other == null || !sd.rail().equals(other.rail()) || !dot(e.getValue())) {
+                continue;
+            }
+            List<Slot> at = List.of(e.getKey());
+            for (int k = e.getValue().notch() + 1; k < railNotches(gun, tree, at); k++) {
+                if (check(gun, tree, at, e.getValue().def(), k, true) == null) {
+                    Map<Slot, Mount> moved = Tree.with(tree, at, e.getValue().withNotch(k));
+                    if (seated(gun, moved, path, a)) {
+                        return moved;
+                    }
+                }
+            }
+        }
+        return tree;
+    }
+
+    private static boolean seated(GunDef gun, Map<Slot, Mount> tree, List<Slot> path, AttachmentDef a) {
+        int k = seatNotch(gun, tree, path, a);
+        return k >= 0 && ordered(gun, tree, path.getLast(), a, k);
+    }
+
+    private static boolean ordered(GunDef gun, Map<Slot, Mount> tree, Slot self, AttachmentDef a, int notch) {
+        boolean magnifier = a.slot().equals(Slot.MAGNIFIER);
+        Float eye = gun.railEyeMm(gun.slots().get(self).rail());
+        if (magnifier && eye != null && notch * GunDef.Rail.PITCH_MM - a.mountRearMm(gun.metresPerUnit())
+                < eye + FACE_CLEARANCE_MM) {
+            return false;
+        }
+        for (Map.Entry<Slot, Mount> e : tree.entrySet()) {
+            GunDef.SlotDef other = gun.slots().get(e.getKey());
+            if (e.getKey().equals(self) || other == null || !gun.slots().get(self).rail().equals(other.rail())) {
+                continue;
+            }
+            int at = e.getValue().notch();
+            if (magnifier ? dot(e.getValue()) && at < notch
+                    : dot(a) && e.getValue().def().slot().equals(Slot.MAGNIFIER) && at > notch) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean dot(Mount m) {
+        return dot(m.def()) || Tree.any(m.children(), x -> dot(x.def()));
+    }
+
+    private static boolean dot(AttachmentDef a) {
+        return a.slot().equals(Slot.SIGHT) && a.sight() != null && !a.sight().pip();
     }
 
     /** Lowest notch where {@code a} fits at {@code path}; -1 none. Off-rail => 0 when it fits. */

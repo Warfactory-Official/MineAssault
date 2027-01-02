@@ -44,7 +44,7 @@
   "massKg": 0.9,
   "modifiers": {
     "adsTime": {
-      "multiplier": 1.2
+      "multiplier": 1.3
     }
   },
   "sight": {
@@ -54,6 +54,7 @@
       8.0
     ],
     "pip": true,
+    "eyeRelief": 0.075,
     "reticle": "ma_attachments:textures/reticle/thermal_mil.png",
     "reticleSize": 412.5,
     "sensors": [

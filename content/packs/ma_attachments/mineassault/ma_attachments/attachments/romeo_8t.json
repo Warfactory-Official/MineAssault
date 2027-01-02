@@ -44,7 +44,7 @@
   "massKg": 0.31,
   "modifiers": {
     "adsTime": {
-      "multiplier": 0.95
+      "multiplier": 1.0
     }
   },
   "sight": {
