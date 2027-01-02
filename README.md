@@ -42,7 +42,7 @@ weapon comes from a content pack, so servers pick what they run and anyone can a
   mask and visor screen overlays that change as they wear.
 - Powered exoskeletons.
 - Pieces can be set to need a teammate (or an armour stand) to put on and take off.
-- Default packs: modern plates and carriers, Russian GOST gear, WW1 gear, exoskeletons.
+- Default packs: modern plates and carriers, Russian GOST gear, WW1 gear, exosuits.
 
 ### Animation and rendering
 - Proper skeleton rig: guns are glTF models with a semantic rig (bolt, trigger, magazine, selector, sights...),

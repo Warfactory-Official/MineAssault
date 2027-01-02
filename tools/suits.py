@@ -1118,9 +1118,410 @@ def field_advanced():
     ]
 
 
+COVERALL = Material('4a4e52', '5a5f63', '3b3e42', '2b2e31')
+SAFETY = Material('b5832a', 'd09d3f', '8c631f', '5f4214')
+GUNMETAL = Material('3b4044', '535a5f', '2c3033', '1c1f21')
+ARMOUR = Material('565b47', '6c725a', '424637', '2c2f25')
+AMBER = Material('e08a2c', 'ffc46a', 'a8561a', '6b3310')
+AZURE = Material('3f8fc4', '9fdcf5', '2a6391', '173a58')
+
+
+def strut(material):
+    def paint(f):
+        f.fill(material, False)
+        if f.name in SIDES and f.h > f.w:
+            f.rect(0, 0, 1, f.h, material.light)
+            f.rect(f.w - 1, 0, 1, f.h, material.dark)
+            for y in range(2, f.h - 1, 4):
+                f.rect(f.w // 2, y, 1, 2, material.deep)
+    return paint
+
+
+def piston(f):
+    f.fill(STEEL, False)
+    if f.name in SIDES:
+        f.rect(0, 0, 1, f.h, STEEL.light)
+        f.rect(0, f.h // 2, f.w, f.h - f.h // 2, GUNMETAL.base)
+        f.rect(0, f.h // 2, f.w, 1, GUNMETAL.deep)
+
+
+def actuator(material):
+    def paint(f):
+        f.fill(material)
+        if f.name == 'outer':
+            f.frame(0, 0, f.w, f.h, material.light, material.deep)
+            f.rect(f.w // 2 - 1, f.h // 2 - 1, 2, 2, STEEL.light)
+            f.rect(f.w // 2, f.h // 2, 1, 1, STEEL.deep)
+        elif f.name in SIDES:
+            f.rect(0, f.h // 2, f.w, 1, material.deep)
+    return paint
+
+
+def crystal(f, x, y, w, h, glow):
+    f.rect(x - 1, y - 1, w + 2, h + 2, GUNMETAL.deep)
+    f.rect(x, y, w, h, glow.base)
+    f.rect(x, y, 1, h, glow.light)
+    f.rect(x + w - 1, y + h // 2, 1, h - h // 2, glow.dark)
+
+
+def exosuit_work():
+    def coverall(f):
+        f.fill(COVERALL)
+        if f.name == 'front':
+            f.rect(f.w // 2, 0, 1, f.h, COVERALL.deep)
+        elif f.name in SIDES:
+            f.fold(1, 9, COVERALL)
+            f.fold(f.w - 1, 15, COVERALL, True)
+
+    def collar(f):
+        f.fill(COVERALL)
+        if f.name in SIDES:
+            f.rect(0, f.h - 1, f.w, 1, COVERALL.deep)
+
+    def harness(f):
+        f.fill(BLACK_RUBBER, False)
+        if f.name in ('front', 'back'):
+            f.rect(0, 0, 1, f.h, BLACK_RUBBER.light)
+            f.rect(0, 4, f.w, 2, STEEL.base)
+
+    def console(f):
+        f.fill(SAFETY)
+        if f.name == 'front':
+            f.frame(0, 0, f.w, f.h, SAFETY.light, SAFETY.deep)
+            f.rect(2, 2, 5, 3, BLACK_RUBBER.deep)
+            f.rect(2, 3, 3, 1, GAUGE)
+            f.rect(f.w - 4, 2, 2, 2, HELMET.light)
+            f.rect(2, f.h - 3, f.w - 4, 1, SAFETY.dark)
+
+    def hips(f):
+        f.fill(SAFETY)
+        if f.name in SIDES:
+            f.rect(0, f.h - 1, f.w, 1, SAFETY.deep)
+        if f.name == 'front':
+            f.rect(f.w // 2 - 3, 0, 6, f.h, GUNMETAL.base)
+            f.rect(f.w // 2 - 1, 1, 2, max(f.h - 2, 1), STEEL.light)
+
+    def power(f):
+        f.fill(SAFETY)
+        if f.name == 'back':
+            f.frame(0, 0, f.w, f.h, SAFETY.light, SAFETY.deep)
+            crystal(f, f.w // 2 - 2, 3, 4, 5, AMBER)
+            for y in range(f.h - 5, f.h - 1, 2):
+                f.rect(2, y, f.w - 4, 1, SAFETY.deep)
+        elif f.name in ('outer', 'inner'):
+            for y in range(3, f.h - 2, 3):
+                f.rect(1, y, f.w - 2, 1, SAFETY.deep)
+
+    def spine(f):
+        f.fill(GUNMETAL)
+        if f.name in SIDES:
+            for y in range(2, f.h, 3):
+                f.rect(0, y, f.w, 1, GUNMETAL.deep)
+
+    def yoke(f):
+        f.fill(SAFETY)
+        if f.name == 'back':
+            for x in (2, f.w - 4):
+                f.rect(x, 1, 2, max(f.h - 2, 1), STEEL.dark)
+
+    def sleeve(f):
+        f.fill(COVERALL)
+        if f.name in SIDES:
+            f.fold(1, 6, COVERALL)
+            f.fold(f.w, 12, COVERALL, True)
+
+    def cuff(f):
+        f.fill(BLACK_RUBBER)
+        if f.name in ('front', 'back'):
+            f.rect(f.w // 2 - 1, 0, 2, f.h, STEEL.dark)
+
+    def grip(f):
+        f.fill(SAFETY)
+        if f.name == 'outer':
+            for x in range(1, f.w, 3):
+                f.rect(x, 1, 1, f.h - 1, SAFETY.deep)
+
+    def leg(f):
+        f.fill(COVERALL)
+        if f.name in SIDES:
+            f.fold(1, 4, COVERALL)
+
+    def knee(f):
+        f.fill(BLACK_RUBBER)
+        if f.name == 'front':
+            f.frame(0, 0, f.w, f.h, BLACK_RUBBER.light, BLACK_RUBBER.deep)
+            f.rect(2, f.h // 2, f.w - 4, 1, BLACK_RUBBER.light)
+
+    def stirrup(f):
+        f.fill(GUNMETAL)
+        if f.name in SIDES:
+            for x in range(0, f.w, 4):
+                f.rect(x, f.h - 1, 2, 1, GUNMETAL.deep)
+
+    def toecap(f):
+        f.fill(SAFETY)
+        if f.name == 'front':
+            for x in range(1, f.w, 4):
+                f.rect(x, 0, 2, f.h, BLACK_RUBBER.base)
+
+    return [
+        Box('body', (-4.55, 4.55), (-12.5, .35), (-2.55, 2.55), coverall),
+        Box('body', (-3.9, 3.9), (-1.3, .6), (-3.5, -2.5), collar, ('back',), front=(.6, .2)),
+        Box('body', (2.2, 3.6), (-10.4, .45), (-2.9, -2.5), harness, ('back',)),
+        Box('body', (-3.6, -2.2), (-10.4, .45), (-2.9, -2.5), harness, ('back',)),
+        Box('body', (-2.9, 2.9), (-7.2, -3.4), (-3.7, -2.5), console, ('back',), front=(.2, .2)),
+        Box('body', (-5, 5), (-12.2, -10.3), (-3.1, 3.1), hips),
+        Box('body', (-1.1, 1.1), (-10.6, .6), (2.5, 3.6), spine, ('front',)),
+        Box('body', (-3.3, 3.3), (-9.4, -2.9), (3, 5.4), power, ('front',), bottom=(.4, .5)),
+        Box('body', (-6.9, 6.9), (-2.1, -.5), (2.95, 4.35), yoke),
+        Box('right_arm', (3.7, 8.5), (-9.3, .5), (-2.5, 2.5), sleeve),
+        Box('right_arm', (5.2, 9.3), (-.6, 1.3), (-2.1, 3), yoke, ('bottom',), top=(.5, .5)),
+        Box('right_arm', (8.45, 9.8), (-2.2, .9), (-1.6, 1.6), actuator(SAFETY), ('inner',), outer=(.3, .3)),
+        Box('right_arm', (8.7, 9.5), (-5.2, -2.1), (-1.2, -.1), strut(SAFETY)),
+        Box('right_arm', (8.8, 9.4), (-5.2, -2.1), (.5, 1.2), piston),
+        Box('right_arm', (8.45, 9.8), (-7.3, -5), (-1.5, 1.5), actuator(GUNMETAL), ('inner',), outer=(.3, .3)),
+        Box('right_arm', (8.7, 9.5), (-10.2, -7.2), (-.6, .6), strut(SAFETY)),
+        Box('right_arm', (3.55, 8.75), (-4.3, -3.2), (-2.7, 2.7), cuff, ('top', 'bottom')),
+        Box('right_arm', (3.55, 8.75), (-9.4, -8.2), (-2.7, 2.7), cuff),
+        Box('right_arm', (3.6, 8.45), (-12.4, -9.2), (-2.45, 2.45), glove, ('top',)),
+        Box('right_arm', (8.4, 9.3), (-12.1, -9.9), (-1.9, 1.9), grip, ('inner',), outer=(.3, .3)),
+        Box('right_leg', (-.4, 4.35), (-20, -11.7), (-2.5, 2.5), leg),
+        Box('right_leg', (4.3, 5.7), (-15, -12.5), (-1.6, 1.6), actuator(SAFETY), ('inner',), outer=(.3, .3)),
+        Box('right_leg', (4.5, 5.3), (-17.3, -14.9), (-1.2, -.1), strut(SAFETY)),
+        Box('right_leg', (4.6, 5.2), (-17.3, -14.9), (.5, 1.2), piston),
+        Box('right_leg', (4.3, 5.7), (-19.3, -17.1), (-1.5, 1.5), actuator(GUNMETAL), ('inner',), outer=(.3, .3)),
+        Box('right_leg', (4.5, 5.3), (-23.6, -19.2), (-.6, .6), strut(SAFETY)),
+        Box('right_leg', (-.5, 4.6), (-15.9, -14.9), (-2.7, 2.7), cuff, ('top', 'bottom')),
+        Box('right_leg', (.3, 3.7), (-19.1, -16.5), (-3.2, -2.4), knee, ('back',), front=(.3, .3)),
+        Box('right_leg', (-.45, 4.4), (-23.8, -19.4), (-2.65, 2.6), boot),
+        Box('right_leg', (-.5, 4.6), (-21.9, -20.9), (-2.8, 2.75), cuff, ('top', 'bottom')),
+        Box('right_leg', (-.5, 5.4), (-24.4, -23.4), (-3.4, 3.1), stirrup),
+        Box('right_leg', (-.3, 4.25), (-23.7, -21.9), (-3.8, -2.6), toecap, ('back',), front=(.3, .4)),
+    ]
+
+
+def exosuit_combat():
+    def plate(f):
+        f.fill(ARMOUR)
+        if f.name in SIDES:
+            f.frame(0, 0, f.w, f.h, ARMOUR.light, ARMOUR.deep)
+
+    def bolts(f, x, y, w, h):
+        for bx in (x, x + w - 1):
+            for by in (y, y + h - 1):
+                f.rect(bx, by, 1, 1, ARMOUR.deep)
+
+    def seam(f, y):
+        f.rect(1, y, f.w - 2, 1, ARMOUR.deep)
+        f.rect(1, y + 1, f.w - 2, 1, ARMOUR.light)
+
+    def underlayer(f):
+        f.fill(BLACK_RUBBER)
+        if f.name in SIDES:
+            for y in range(3, f.h, 4):
+                f.rect(0, y, f.w, 1, BLACK_RUBBER.deep)
+
+    def helmet(f):
+        f.fill(ARMOUR)
+        if f.name in SIDES:
+            f.rect(0, f.h - 4, f.w, 1, ARMOUR.deep)
+            f.rect(0, f.h - 3, f.w, 3, GUNMETAL.base)
+            if f.name == 'back':
+                f.frame(4, 2, f.w - 8, 6, ARMOUR.deep, ARMOUR.light)
+                bolts(f, 2, 2, f.w - 4, 6)
+
+    def dome(f):
+        f.fill(ARMOUR)
+        if f.name == 'top':
+            f.rect(f.w // 2 - 2, 0, 1, f.h, ARMOUR.dark)
+            f.rect(f.w // 2 + 1, 0, 1, f.h, ARMOUR.dark)
+        elif f.name in SIDES:
+            f.rect(0, f.h - 1, f.w, 1, ARMOUR.deep)
+
+    def mitt(f):
+        f.fill(BLACK_RUBBER)
+
+    def brace(f):
+        f.fill(STEEL, False)
+        if f.name in SIDES:
+            f.rect(f.w - 1, 0, 1, f.h, STEEL.dark)
+            for y in range(2, f.h - 1, 4):
+                f.rect(0, y, f.w, 1, GUNMETAL.deep)
+
+    def face(f):
+        f.fill(GUNMETAL)
+        if f.name == 'front':
+            f.frame(0, 0, f.w, f.h, GUNMETAL.light, GUNMETAL.deep)
+            for x in (2, f.w - 4):
+                for y in range(f.h - 6, f.h - 1, 2):
+                    f.rect(x, y, 2, 1, GUNMETAL.deep)
+
+    def visor(f):
+        f.fill(GUNMETAL)
+        if f.name == 'front':
+            f.rect(0, 0, f.w, f.h, LENS.deep)
+            f.rect(1, 1, f.w - 2, f.h - 2, LENS.base)
+            f.rect(2, 1, 4, 1, LENS.light)
+            f.rect(1, 2, 2, 1, LENS.light)
+            f.rect(f.w // 2 - 1, 0, 2, f.h, GUNMETAL.dark)
+
+    def respirator(f):
+        f.fill(BLACK_RUBBER)
+        if f.name == 'front':
+            f.frame(0, 0, f.w, f.h, GUNMETAL.light, BLACK_RUBBER.deep)
+            for y in range(2, f.h - 1, 2):
+                f.rect(2, y, f.w - 4, 1, BLACK_RUBBER.deep)
+
+    def earpiece(f):
+        f.fill(GUNMETAL)
+        if f.name in ('outer', 'inner'):
+            f.frame(0, 0, f.w, f.h, GUNMETAL.light, GUNMETAL.deep)
+            f.rect(f.w // 2 - 1, f.h // 2 - 1, 2, 2, AZURE.base)
+
+    def chest(f):
+        plate(f)
+        if f.name == 'front':
+            half = f.w // 2
+            f.rect(half - 1, 1, 1, f.h - 2, ARMOUR.light)
+            f.rect(half, 1, 1, f.h - 2, ARMOUR.deep)
+            bolts(f, 2, 2, f.w - 4, f.h - 4)
+            f.rect(3, 5, 4, 1, ARMOUR.dark)
+            f.rect(f.w - 7, 8, 4, 1, ARMOUR.dark)
+            f.rect(f.w - 7, 4, 3, 1, AZURE.base)
+
+    def abdomen(f):
+        f.fill(ARMOUR)
+        if f.name in SIDES:
+            for y in range(2, f.h, 3):
+                f.rect(0, y, f.w, 1, ARMOUR.deep)
+                f.rect(0, y + 1, f.w, 1, ARMOUR.light)
+
+    def gorget(f):
+        plate(f)
+        if f.name in SIDES:
+            f.rect(1, f.h - 2, f.w - 2, 1, GUNMETAL.deep)
+
+    def reactor(f):
+        f.fill(GUNMETAL)
+        if f.name == 'back':
+            f.frame(0, 0, f.w, f.h, GUNMETAL.light, GUNMETAL.deep)
+            f.rect(f.w // 2 - 4, 1, 8, f.h - 2, ARMOUR.base)
+            f.rect(f.w // 2 - 4, 1, 8, 1, ARMOUR.light)
+            crystal(f, f.w // 2 - 2, 4, 4, 6, AZURE)
+            f.rect(f.w // 2 - 3, f.h - 4, 6, 1, ARMOUR.deep)
+        elif f.name in ('outer', 'inner'):
+            for y in range(3, f.h - 2, 2):
+                f.rect(1, y, f.w - 3, 1, GUNMETAL.deep)
+
+    def tank(f):
+        f.fill(GUNMETAL)
+        if f.name in SIDES:
+            f.rect(0, 0, 1, f.h, GUNMETAL.light)
+            f.rect(0, 3, f.w, 1, STEEL.base)
+            f.rect(0, f.h - 4, f.w, 1, STEEL.base)
+
+    def hips(f):
+        f.fill(GUNMETAL)
+        if f.name in SIDES:
+            f.rect(0, f.h - 1, f.w, 1, GUNMETAL.deep)
+        if f.name == 'front':
+            f.rect(f.w // 2 - 3, 0, 6, f.h, ARMOUR.base)
+            f.frame(f.w // 2 - 3, 0, 6, f.h, ARMOUR.light, ARMOUR.deep)
+
+    def pauldron(f):
+        plate(f)
+        if f.name in ('front', 'back', 'outer'):
+            seam(f, f.h // 2)
+            bolts(f, 2, 2, f.w - 4, 1)
+
+    def lame(f):
+        f.fill(GUNMETAL)
+        if f.name in ('front', 'back', 'outer'):
+            f.rect(0, f.h - 2, f.w, 1, GUNMETAL.deep)
+
+    def gauntlet(f):
+        plate(f)
+        if f.name in ('front', 'back', 'outer'):
+            seam(f, f.h - 4)
+            if f.name == 'outer':
+                bolts(f, 2, 2, f.w - 4, f.h - 7)
+
+    def knuckles(f):
+        f.fill(GUNMETAL)
+        if f.name == 'outer':
+            for x in range(2, f.w, 3):
+                f.rect(x, 1, 1, f.h - 1, GUNMETAL.deep)
+
+    def thigh(f):
+        plate(f)
+        if f.name in ('front', 'outer'):
+            seam(f, f.h // 2)
+
+    def cop(f):
+        f.fill(ARMOUR)
+        if f.name == 'front':
+            f.frame(0, 0, f.w, f.h, ARMOUR.light, ARMOUR.deep)
+            f.rect(2, f.h // 2, f.w - 4, 1, ARMOUR.light)
+
+    def greave(f):
+        plate(f)
+        if f.name == 'front':
+            f.rect(f.w // 2 - 1, 1, 1, f.h - 2, ARMOUR.light)
+            f.rect(f.w // 2, 1, 1, f.h - 2, ARMOUR.dark)
+        elif f.name == 'back':
+            f.rect(f.w // 2 - 2, 1, 4, f.h - 2, GUNMETAL.base)
+            f.rect(f.w // 2 - 1, 2, 1, f.h - 4, STEEL.light)
+            f.rect(f.w // 2, 2, 1, f.h - 4, STEEL.dark)
+
+    def sabaton(f):
+        f.fill(GUNMETAL)
+        if f.name in SIDES:
+            f.rect(0, f.h - 1, f.w, 1, GUNMETAL.deep)
+
+    return [
+        Box('head', (-4.9, 4.9), (-.5, 6.6), (-4.8, 5), helmet, ('top',)),
+        Box('head', (-4.85, 4.85), (6.6, 9.2), (-4.75, 4.95), dome, ('bottom',), top=(1, 1.2)),
+        Box('head', (-4.2, 4.2), (-.7, 7), (-5.7, -4.7), face, ('back',), front=(.5, .3)),
+        Box('head', (-4.95, 4.95), (6.2, 7.4), (-6.1, -4.5), plate, ('back',), front=(.5, .1)),
+        Box('head', (-3.7, 3.7), (3.6, 6), (-6, -5.5), visor, ('back',), front=(.2, .2)),
+        Box('head', (-1.9, 1.9), (-.9, 2.5), (-6.8, -5.5), respirator, ('back',), front=(.4, .4)),
+        Box('head', (4.7, 5.7), (1.8, 5.6), (-1.7, 1.9), earpiece, ('inner',), outer=(.3, .3)),
+        Box('head', (-5.7, -4.7), (1.8, 5.6), (-1.7, 1.9), earpiece, ('outer',)),
+        Box('body', (-4.6, 4.6), (-12.5, .3), (-2.6, 2.6), underlayer),
+        Box('body', (-5.1, 5.1), (-2.5, -.75), (-4.4, 4.2), gorget, top=(.4, .4)),
+        Box('body', (-4.9, 4.9), (-7.9, -1.8), (-4.7, -2.5), chest, ('back',), front=(.7, .5)),
+        Box('body', (-4.4, 4.4), (-10.7, -7.6), (-3.7, -2.5), abdomen, ('back',), front=(.3, .1)),
+        Box('body', (-5.1, 5.1), (-12.4, -10.4), (-3.2, 3.2), hips),
+        Box('body', (-4, 4), (-10, -1.4), (2.5, 5.9), reactor, ('front',), top=(.3, .4), bottom=(.5, .6)),
+        Box('body', (2.3, 4.3), (-8.6, -.6), (4.6, 6.6), tank),
+        Box('body', (-4.3, -2.3), (-8.6, -.6), (4.6, 6.6), tank),
+        Box('right_arm', (3.65, 8.5), (-9.3, .5), (-2.5, 2.5), underlayer),
+        Box('right_arm', (4.6, 10.2), (-2.6, 1.9), (-3.7, 3.7), pauldron, ('inner',), top=(1.1, 1)),
+        Box('right_arm', (4.9, 9.4), (-4.4, -2.4), (-3.1, 3.1), lame, ('inner', 'top')),
+        Box('right_arm', (8.4, 9.9), (-6.7, -4.3), (-1.6, 1.6), actuator(GUNMETAL), ('inner',), outer=(.3, .3)),
+        Box('right_arm', (3.6, 9.3), (-10.2, -6.4), (-3, 3), gauntlet),
+        Box('right_arm', (9.2, 9.8), (-9.9, -6.6), (-.6, .6), brace, ('inner',)),
+        Box('right_arm', (3.66, 8.5), (-12.45, -10.1), (-2.5, 2.5), mitt, ('top',)),
+        Box('right_arm', (8.4, 9.2), (-12, -10.1), (-2.2, 2.2), knuckles, ('inner',), outer=(.3, .3)),
+        Box('right_leg', (-.4, 4.35), (-20, -11.7), (-2.5, 2.5), underlayer),
+        Box('right_leg', (0, 4.4), (-16.5, -12), (-3.7, -2.4), thigh, ('back',), front=(.3, .3)),
+        Box('right_leg', (4.3, 5.4), (-16.6, -12.6), (-2.5, 2.5), thigh, ('inner',), outer=(.3, .3)),
+        Box('right_leg', (4.3, 5.8), (-19, -16.8), (-1.5, 1.5), actuator(GUNMETAL), ('inner',), outer=(.3, .3)),
+        Box('right_leg', (5.3, 5.9), (-16.9, -12.9), (-.6, .6), brace, ('inner',), top=(.2, 0)),
+        Box('right_leg', (4.8, 5.6), (-22.6, -18.9), (-.6, .6), brace, ('inner',)),
+        Box('right_leg', (.9, 3.3), (-16.6, -12.2), (2.4, 3.1), thigh, ('front',)),
+        Box('right_leg', (1.6, 2.6), (-19.3, -14.6), (2.9, 3.6), piston, ('front',)),
+        Box('right_leg', (.05, 4.2), (-19.4, -16.3), (-4.3, -2.4), cop, ('back',), front=(.7, .7)),
+        Box('right_leg', (-.5, 4.9), (-22.9, -19.1), (-3.3, 3.1), greave),
+        Box('right_leg', (-.45, 4.7), (-24.4, -22.7), (-3, 2.9), sabaton),
+        Box('right_leg', (-.3, 4.55), (-24.35, -22.4), (-4.3, -2.9), cop, ('back',), front=(.4, .5)),
+    ]
+
+
 SUITS = {'gunfight_light': gunfight_light, 'gunfight_medium': gunfight_medium, 'gunfight_heavy': gunfight_heavy,
          'primitive_heavy': primitive_heavy, 'field_basic': field_basic, 'field_advanced': field_advanced,
-         'chemical_basic': chemical_basic, 'fire_basic': fire_basic, 'gas_mask': gas_mask}
+         'chemical_basic': chemical_basic, 'fire_basic': fire_basic, 'gas_mask': gas_mask,
+         'exosuit_work': exosuit_work, 'exosuit_combat': exosuit_combat}
 
 
 def main(names):

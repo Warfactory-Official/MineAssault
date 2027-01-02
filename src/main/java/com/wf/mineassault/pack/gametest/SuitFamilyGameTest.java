@@ -2,10 +2,13 @@ package com.wf.mineassault.pack.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.wf.mineassault.MineAssault;
+import com.wf.wflib.armor.api.ArmorPieceItem;
 import com.wf.wflib.armor.api.ArmorProfiles;
 import com.wf.wflib.armor.api.ArmorResolution;
 import com.wf.wflib.armor.api.ArmorStacks;
+import com.wf.wflib.armor.api.Dress;
 import com.wf.wflib.armor.api.ProtectionType;
+import com.wf.wflib.armor.api.exo.ExoSpec;
 import com.wf.wflib.backpack.api.BackpackContainer;
 import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.mist.MustardGasMistEffect;
@@ -35,6 +38,8 @@ public final class SuitFamilyGameTest {
     private static final String CHEMICAL = "ma_suits:chemical_basic";
     private static final String FIRE = "ma_suits:fire_basic";
     private static final String MASK = "ma_suits:gas_mask";
+    private static final String EXO_WORK = "ma_suits:exosuit_work";
+    private static final String EXO_COMBAT = "ma_suits:exosuit_combat";
     private static final String VEST = "ma_levka:6b45";
     private static final String BACKPACK = "ma_levka:vesh";
     private static final String PLATE = "ma_plates:rf1_steel";
@@ -149,6 +154,51 @@ public final class SuitFamilyGameTest {
         h.assertTrue(WornGear.MASK.clash(p, stack(h, MASK)).isEmpty(), "refuses the mask");
         h.assertTrue(WornGear.CARRIER.clash(p, stack(h, VEST)).isEmpty(), "refuses a vest");
         h.succeed();
+    }
+
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void workExosuitLiftsButBarelyProtects(GameTestHelper h) {
+        covers(h, EXO_WORK, false);
+        h.assertFalse(ArmorProfiles.specFor(stack(h, EXO_WORK)).sealed(), "sealed: bullets would hole it");
+        for (ProtectionType type : List.of(ProtectionType.KINETIC, ProtectionType.SHARP, ProtectionType.BLAST)) {
+            double hit = through(h, EXO_WORK, type);
+            h.assertTrue(hit < HIT && hit >= through(h, LIGHT, type), type + " through " + hit);
+        }
+        ExoSpec work = exo(h, EXO_WORK), combat = exo(h, EXO_COMBAT);
+        h.assertTrue(work.powered().canSprint() && !work.unpowered().canSprint(), "sprint");
+        h.assertTrue(work.powered().carryBonusKg() > combat.powered().carryBonusKg(), "lifts less than the combat suit");
+        ServerPlayer p = wearing(h, EXO_WORK);
+        h.assertFalse(Dress.selfAllowed(p, stack(h, EXO_WORK)), "worn without help");
+        h.assertTrue(WornGear.MASK.clash(p, stack(h, MASK)).isEmpty(), "refuses the mask");
+        h.assertTrue(WornGear.CARRIER.clash(p, stack(h, VEST)).isEmpty(), "refuses a vest");
+        h.assertFalse(WornGear.BACKPACK.clash(p, stack(h, BACKPACK)).isEmpty(), "takes a backpack");
+        h.succeed();
+    }
+
+    @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
+    public static void combatExosuitBeatsTheHeavySuitButNeverSprints(GameTestHelper h) {
+        covers(h, EXO_COMBAT, true);
+        h.assertFalse(ArmorProfiles.specFor(stack(h, EXO_COMBAT)).sealed(), "sealed: bullets would hole it");
+        for (ProtectionType type : List.of(ProtectionType.KINETIC, ProtectionType.SHARP, ProtectionType.IMPACT, ProtectionType.BLAST)) {
+            double hit = through(h, EXO_COMBAT, type);
+            h.assertTrue(hit < through(h, GUNFIGHT_HEAVY, type), type + " through " + hit);
+        }
+        ExoSpec exo = exo(h, EXO_COMBAT);
+        h.assertFalse(exo.powered().canSprint() || exo.unpowered().canSprint(), "sprints");
+        h.assertTrue(exo.powered().shoulder() && !exo.unpowered().shoulder(), "shoulder rig");
+        h.assertTrue(exo.powered().recoilComp() > 0 && exo.powered().swayComp() > 0, "no steadier aim");
+        ServerPlayer p = wearing(h, EXO_COMBAT);
+        h.assertFalse(Dress.selfAllowed(p, stack(h, EXO_COMBAT)), "worn without help");
+        h.assertFalse(WornGear.MASK.clash(p, stack(h, MASK)).isEmpty(), "takes a mask under the helmet");
+        h.assertFalse(WornGear.CARRIER.clash(p, stack(h, VEST)).isEmpty(), "takes a vest");
+        h.assertFalse(WornGear.BACKPACK.clash(p, stack(h, BACKPACK)).isEmpty(), "takes a backpack");
+        h.succeed();
+    }
+
+    private static ExoSpec exo(GameTestHelper h, String suit) {
+        ExoSpec exo = ((ArmorPieceItem) stack(h, suit).getItem()).preset().exo();
+        h.assertTrue(exo != null, suit + " has no exo block");
+        return exo;
     }
 
     @GameTest(templateNamespace = MineAssault.MOD_ID, template = "empty")
