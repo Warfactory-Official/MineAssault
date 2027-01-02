@@ -152,10 +152,6 @@ PLATES = {
     'br4': lambda w: {'quartz': 6, IRON: 4, 'diamond': 1},
     'br5': lambda w: {'quartz': 8, IRON: 6, 'diamond': 2},
 }
-EXO = {'exoskeleton_prototype': {'nether_star': 1, IRON: 32, GOLD: 8, 'piston': 4, 'redstone': 16},
-       'exoskeleton': {'nether_star': 3, 'netherite_ingot': 2, IRON: 48, GOLD: 12, 'piston': 8, 'redstone': 32}}
-
-
 # Crafted charged: vanilla has no FE source.
 CELLS = {'exo_cell': (400_000, {IRON: 2, 'copper_ingot': 4, 'redstone_block': 2}),
          'exo_cell_large': (2_000_000, {IRON: 4, GOLD: 2, 'copper_ingot': 12, 'redstone_block': 8, 'diamond': 1})}
@@ -176,8 +172,6 @@ SUITS = {'gunfight_light': {'#wool': 8, 'leather': 6, IRON: 4},
 def armor_costs(aid, piece):
     """(group, costs)."""
     name, slot, w = aid.split(':')[1], piece['slot'], piece.get('weight', 0)
-    if 'exo' in piece:
-        return 'armor/exosuits', EXO[name]
     if name in SUITS:
         return 'armor/suits', SUITS[name]
     if slot == 'insert':
@@ -282,7 +276,8 @@ def build():
         group = 'grenades/' + ('smoke' if name.startswith('m18_') else 'hand')
         put(pack, PRESS, did, recipe(PRESS, group, grenade_costs(name), did))
     for did, (pack, d) in defs('armor').items():
-        put(pack, ARMOR, did, recipe(ARMOR, *armor_costs(did, d), did))
+        if 'exo' not in d:
+            put(pack, ARMOR, did, recipe(ARMOR, *armor_costs(did, d), did))
     for did, (pack, d) in defs('backpacks').items():
         put(pack, ARMOR, did, recipe(ARMOR, 'backpacks/backpacks', backpack_costs(d), did))
     for cell, (charge, costs) in CELLS.items():
