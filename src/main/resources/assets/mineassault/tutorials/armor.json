@@ -1,0 +1,128 @@
+{
+  "title": "Body armour",
+  "size": [9, 4, 7],
+  "floor": ["minecraft:smooth_stone", "minecraft:polished_andesite"],
+  "camera": {"yaw": 35, "pitch": 12, "zoom": 2.3, "focus": [4.5, 1.05, 2.8]},
+  "steps": [
+    {
+      "title": "No armour",
+      "actions": [
+        {"do": "entity", "id": "bare", "type": "minecraft:player", "at": [4.5, 0, 2.5], "yaw": -15, "nbt": "{Inventory:[]}"},
+        {"do": "wait"},
+        {"do": "line", "from": [4.5, 1.35, 6.5], "to": [4.5, 1.3, 2.75], "color": "#F05040", "ticks": 70},
+        {"do": "sound", "sound": "minecraft:entity.player.hurt"},
+        {"do": "text", "text": "Two rifle hits to a bare chest put you down. A bare head takes one.", "at": [4.5, 1.3, 2.75]},
+        {"do": "wait"},
+        {"do": "text", "text": "A .50 kills through any body armour."}
+      ]
+    },
+    {
+      "title": "Suits",
+      "actions": [
+        {"do": "remove", "id": "bare"},
+        {"do": "entity", "id": "l", "type": "minecraft:player", "at": [2.5, 0, 2.5], "yaw": -15, "nbt": "{Inventory:[{Slot:102b,id:\"ma_suits:gunfight_light\",count:1}]}"},
+        {"do": "entity", "id": "m", "type": "minecraft:player", "at": [4.5, 0, 2.5], "yaw": -15, "nbt": "{Inventory:[{Slot:102b,id:\"ma_suits:gunfight_medium\",count:1}]}"},
+        {"do": "entity", "id": "h", "type": "minecraft:player", "at": [6.5, 0, 2.5], "yaw": -15, "nbt": "{Inventory:[{Slot:102b,id:\"ma_suits:gunfight_heavy\",count:1}]}"},
+        {"do": "camera", "zoom": 1.9, "yaw": 15},
+        {"do": "wait"},
+        {"do": "text", "text": "Light: pistol rounds and fragments. Easy to move in.", "at": [2.5, 1.4, 2.7]},
+        {"do": "wait"},
+        {"do": "text", "text": "Medium: clearly tougher, and heavier.", "at": [4.5, 1.4, 2.7]},
+        {"do": "wait"},
+        {"do": "camera", "focus": [7, 1.05, 3]},
+        {"do": "wait"},
+        {"do": "text", "text": "Heavy: the toughest and heaviest. It takes a plate straight into the suit and no vest.", "at": [6.5, 1.4, 2.7]}
+      ]
+    },
+    {
+      "title": "Vest and helmet",
+      "actions": [
+        {"do": "remove", "id": "l"},
+        {"do": "remove", "id": "m"},
+        {"do": "remove", "id": "h"},
+        {"do": "entity", "id": "v", "type": "minecraft:player", "at": [4.5, 0, 2.5], "yaw": -15, "nbt": "{Inventory:[{Slot:102b,id:\"ma_suits:gunfight_light\",count:1},{Slot:103b,id:\"ma_levka:mich2000\",count:1}],\"neoforge:attachments\":{\"wflib:worn_carrier\":{id:\"ma_levka:6b45\",count:1}}}"},
+        {"do": "camera", "zoom": 2.3, "yaw": 35, "focus": [4.5, 1.05, 2.8]},
+        {"do": "wait"},
+        {"do": "text", "text": "A vest goes over a light or medium suit. It covers the chest only.", "at": [4.5, 1.3, 2.75]},
+        {"do": "wait"},
+        {"do": "text", "text": "A helmet stops pistol rounds and fragments. Not rifles.", "at": [4.5, 1.75, 2.7]}
+      ]
+    },
+    {
+      "title": "Fit a plate",
+      "actions": [
+        {"do": "camera", "focus": [6.1, 1.05, 2.8]},
+        {"do": "item", "id": "plate", "item": "ma_plates:rf1_steel", "at": [5.9, 1.3, 3.2], "yaw": 0, "scale": 0.7},
+        {"do": "text", "text": "Without a plate the vest is only soft armour. Put a plate in its plate pouch in the inventory.", "at": [5.9, 1.3, 3.2]},
+        {"do": "wait"},
+        {"do": "camera", "focus": [4.5, 1.05, 2.8]},
+        {"do": "move", "id": "plate", "at": [4.5, 1.25, 2.75], "ticks": 15},
+        {"do": "wait"},
+        {"do": "remove", "id": "plate"},
+        {"do": "sound", "sound": "minecraft:item.armor.equip_iron"},
+        {"do": "text", "text": "One plate per vest. Each plate keeps its own condition."}
+      ]
+    },
+    {
+      "title": "Pick the plate",
+      "actions": [
+        {"do": "remove", "id": "v"},
+        {"do": "camera", "zoom": 2.3, "yaw": 10, "focus": [3.2, 1.05, 4]},
+        {"do": "item", "id": "p1", "item": "ma_plates:hg2_aramid", "at": [3, 1.1, 4], "scale": 0.8},
+        {"do": "item", "id": "p2", "item": "ma_plates:rf1_steel", "at": [4.5, 1.1, 4], "scale": 0.8},
+        {"do": "item", "id": "p3", "item": "ma_plates:rf3_sic", "at": [6, 1.1, 4], "scale": 0.8},
+        {"do": "wait"},
+        {"do": "text", "text": "HG1 and HG2: pistol rounds.", "at": [3, 1.45, 4]},
+        {"do": "wait"},
+        {"do": "camera", "focus": [4.7, 1.05, 4]},
+        {"do": "wait"},
+        {"do": "text", "text": "RF1 and RF2: rifle ball. RF2 also holds steel-tipped rounds like M855.", "at": [4.5, 1.45, 4]},
+        {"do": "wait"},
+        {"do": "camera", "focus": [6.2, 1.05, 4]},
+        {"do": "wait"},
+        {"do": "text", "text": "RF3: ceramic, made for armour-piercing rifle rounds.", "at": [6, 1.45, 4]}
+      ]
+    },
+    {
+      "title": "Stop or through",
+      "actions": [
+        {"do": "remove", "id": "p1"},
+        {"do": "remove", "id": "p2"},
+        {"do": "remove", "id": "p3"},
+        {"do": "entity", "id": "v2", "type": "minecraft:player", "at": [4.5, 0, 2.5], "yaw": -15, "nbt": "{Inventory:[{Slot:102b,id:\"ma_suits:gunfight_light\",count:1},{Slot:103b,id:\"ma_levka:mich2000\",count:1}],\"neoforge:attachments\":{\"wflib:worn_carrier\":{id:\"ma_levka:6b45\",count:1}}}"},
+        {"do": "camera", "zoom": 1.8, "yaw": 65, "focus": [4.5, 1.05, 3.4]},
+        {"do": "wait"},
+        {"do": "line", "from": [4.5, 1.35, 6.5], "to": [4.5, 1.3, 2.8], "color": "#7FD858", "ticks": 80},
+        {"do": "sound", "sound": "minecraft:block.anvil.land", "volume": 0.4, "pitch": 1.6},
+        {"do": "text", "text": "Weaker than the plate: it stops. You still get a bruise.", "at": [4.5, 1.3, 2.8]},
+        {"do": "wait"},
+        {"do": "line", "from": [4.5, 1.35, 6.5], "to": [4.5, 1.25, 0.3], "color": "#F05040", "ticks": 90},
+        {"do": "sound", "sound": "minecraft:entity.player.hurt"},
+        {"do": "text", "text": "Stronger than the plate: protection fades fast. At 15% over, the plate does nothing."},
+        {"do": "wait"},
+        {"do": "text", "text": "Rounds lose speed with distance, so the same plate holds better at long range."}
+      ]
+    },
+    {
+      "title": "Plates wear out",
+      "actions": [
+        {"do": "camera", "yaw": 35, "zoom": 2.3, "focus": [4.5, 1.05, 2.8]},
+        {"do": "text", "text": "Every stopped round wears the plate. You can hear what stopped it.", "at": [4.5, 1.3, 2.75]},
+        {"do": "wait"},
+        {"do": "text", "text": "Ceramic cracks after a few hits and then stops nothing. Steel is heavy, but takes more and keeps part of its strength."},
+        {"do": "wait"},
+        {"do": "text", "text": "Check the condition after a fight and swap the plate."}
+      ]
+    },
+    {
+      "title": "Choose your ammo",
+      "actions": [
+        {"do": "text", "text": "Hollow point: more damage to flesh and light armour, poor against plates."},
+        {"do": "wait"},
+        {"do": "text", "text": "Armour piercing: beats steel and polyethylene plates, a little less damage to the body. Ceramic is the answer to it."},
+        {"do": "wait"},
+        {"do": "text", "text": "The plate covers the chest. Arms and legs have only the suit.", "at": [4.5, 0.6, 2.7]}
+      ]
+    }
+  ]
+}
